@@ -420,8 +420,16 @@ ul.plain li { margin: 4px 0; }
 .swipe-head h1 { font-size: 22px; }
 .swipe-stage { position: relative; height: 600px; }
 .scard { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(16, 24, 40, 0.14);
-  transform: translateY(calc(var(--i) * 10px)) scale(calc(1 - var(--i) * 0.04)); transition: transform .25s ease; user-select: none; -webkit-user-select: none; }
-.scard.top { cursor: grab; touch-action: pan-y; z-index: 3; }
+  --at: max(0, var(--i) - var(--pull, 0));
+  transform: translateY(calc(var(--at) * 10px)) scale(calc(1 - var(--at) * 0.04));
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), opacity .2s ease-out; user-select: none; -webkit-user-select: none; }
+/* The front card answers to the finger alone (no page scroll grabbing the gesture mid-swipe). */
+.scard.top { cursor: grab; touch-action: none; z-index: 3; will-change: transform; }
+.scard.top { --at: 0; }
+.scard.leaving { z-index: 4; pointer-events: none; }
+.scard.entering { opacity: 0; --at: 3; }
+/* While a card is held, the ones behind follow --pull at once instead of easing. */
+.swipe-stage.dragging .scard:not(.top) { transition: none; }
 .scard.top:active { cursor: grabbing; }
 .scard:not(.top) { pointer-events: none; }
 .scard-hero { position: relative; height: 250px; flex: none; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; }

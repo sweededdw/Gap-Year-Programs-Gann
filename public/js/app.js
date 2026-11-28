@@ -1737,7 +1737,7 @@
     }
     $app.innerHTML =
       '<section class="swipe">' +
-      '<div class="swipe-head"><div><h1>Your matches</h1><p class="small muted">' + (seen + 1) + " of " + all.length + " · " + savedHere + ' saved</p></div>' +
+      '<div class="swipe-head"><div><h1>Your matches</h1><p class="small muted swipe-count">' + swipeCount(all) + "</p></div>" +
       '<div class="swipe-head-actions"><button class="btn ghost sm" data-act="retake">Change answers</button></div></div>' +
       '<div class="swipe-stage">' + d.slice(0, 3).map(swipeCard).reverse().join("") + "</div>" +
       '<div class="swipe-actions">' +
@@ -1747,35 +1747,103 @@
       '<button class="sbtn like" data-act="swipe-like" aria-label="Save for later" title="Save (→)">' + I("heart", true) + '</button>' +
       "</div>" +
       "</section>";
-    bindDrag();
+    bindTop();
+  }
+  function swipeCount(all) {
+    const d = deck(), saved = all.filter((m) => state.saved[m.p.id]).length;
+    return Math.min(all.length - d.length + 1, all.length) + " of " + all.length + " · " + saved + " saved";
   }
 
-  let animating = false;
-  // After a trackpad swipe, ignore wheel events until the trackpad's momentum stream goes quiet,
-  // so one swipe never carries over to the next card.
+  // ---------- The deck ----------
+  // The page is drawn once; after that each swipe only moves cards: the top card flies off from where it
+  // is, at the speed it was thrown, the cards behind step forward (CSS transition on --i), and one new card
+  // joins at the back. Nothing is rebuilt, so the next card never snaps or reloads its picture.
+  // Motion stays within the site's rule: 300ms or less, eased out, no overshoot.
+  const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let wheelLocked = false, wheelUnlockTimer = null;
   function lockWheel() {
     wheelLocked = true;
     clearTimeout(wheelUnlockTimer);
-    wheelUnlockTimer = setTimeout(() => { wheelLocked = false; }, 250);
+    wheelUnlockTimer = setTimeout(() => { wheelLocked = false; }, 400); // the momentum stream has to go quiet first
   }
-  function decide(kind) {
-    const card = $app.querySelector(".scard.top");
-    if (!card || animating) return;
-    const id = card.dataset.id;
-    animating = true;
-    card.style.transition = "transform .28s ease-in, opacity .28s ease-in";
-    card.style.transform = "translate(" + (kind === "like" ? 140 : -140) + "%, 30px) rotate(" + (kind === "like" ? 22 : -22) + "deg)";
-    card.style.opacity = "0";
+  const stageEl = () => $app.querySelector(".swipe-stage");
+  const topCard = () => $app.querySelector(".swipe-stage .scard.top");
+  function setPull(card, x, y) {
+    card._x = x; card._y = y;
+    card.style.transform = "translate(" + x + "px," + y + "px) rotate(" + x / 16 + "deg)";
+    card.style.setProperty("--like", Math.max(0, Math.min(1, x / 110)));
+    card.style.setProperty("--nope", Math.max(0, Math.min(1, -x / 110)));
+    // The card behind grows toward the front as this one is pulled away.
+    const st = stageEl(); if (st) st.style.setProperty("--pull", Math.min(1, Math.abs(x) / 140).toFixed(3));
+  }
+  function springBack(card) {
+    const st = stageEl();
+    if (st) st.classList.remove("dragging");
+    card.style.transition = "transform .22s cubic-bezier(.2, .8, .2, 1)";
+    card.style.transform = "";
+    card._x = card._y = 0;
+    card.style.setProperty("--like", 0); card.style.setProperty("--nope", 0);
+    if (st) st.style.setProperty("--pull", 0);
+  }
+  function decide(kind, speed) {
+    const card = topCard(), st = stageEl();
+    if (!card || !st) return;
+    const id = card.dataset.id, dir = kind === "like" ? 1 : -1;
+    if (kind === "like") state.saved[id] = true;
+    else (state.passed = state.passed || {})[id] = true;
+    state.swipeHistory = (state.swipeHistory || []).concat([{ id: id, kind: kind }]).slice(-30);
+    save();
+    const hadFocus = card.contains(document.activeElement);
+    // The leaving card: no longer the top, above everything, on its way out.
+    card.classList.remove("top"); card.classList.add("leaving");
+    card.setAttribute("aria-hidden", "true");
+    const x0 = card._x || 0, y0 = card._y || 0;
+    // It only needs to clear the stage: it fades out on the way.
+    const dist = card.offsetWidth * 1.15;
+    const ms = reduceMotion() ? 0 : 260;
+    // Start the fly-out at the speed the card was let go, so it carries on instead of lurching or stalling:
+    // the ease-out curve's starting slope (y1 / x1) is set to that speed. From a button or key, a plain ease-out.
+    const v = speed ? Math.max(0.5, Math.abs(speed)) : 0; // never slower than 0.5px/ms, so it can't stall
+    const y1 = v ? Math.max(0.04, Math.min(1, 0.3 * v * ms / dist)) : 0.7;
+    const ease = "cubic-bezier(" + (v ? 0.3 : 0.25) + ", " + y1.toFixed(3) + ", 0.3, 1)";
     card.style.setProperty(kind === "like" ? "--like" : "--nope", 1);
-    setTimeout(() => {
-      animating = false;
-      if (kind === "like") state.saved[id] = true;
-      else (state.passed = state.passed || {})[id] = true;
-      state.swipeHistory = (state.swipeHistory || []).concat([{ id: id, kind: kind }]).slice(-30);
-      save();
-      render();
-    }, 260);
+    if (ms) {
+      card.style.transition = "transform " + ms + "ms " + ease + ", opacity " + ms + "ms cubic-bezier(.5, 0, .9, .6)";
+      const x1 = dir * (Math.abs(x0) + dist);
+      card.style.transform = "translate(" + x1 + "px," + (y0 + 30) + "px) rotate(" + x1 / 16 + "deg)";
+      card.style.opacity = "0";
+      setTimeout(() => card.remove(), ms + 30);
+    } else card.remove();
+    st.classList.remove("dragging");
+    st.style.setProperty("--pull", 0);
+    // The rest step forward, and one more joins at the back.
+    const d = deck();
+    const live = [...st.querySelectorAll(".scard:not(.leaving)")].reverse(); // front first
+    live.forEach((c, k) => c.style.setProperty("--i", k));
+    const have = live.length;
+    if (have < 3 && d[have]) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = swipeCard(d[have], have);
+      const fresh = tmp.firstElementChild;
+      fresh.classList.add("entering");
+      st.prepend(fresh);
+      requestAnimationFrame(() => requestAnimationFrame(() => fresh.classList.remove("entering")));
+    }
+    const next = st.querySelector(".scard:not(.leaving)");
+    const front = live[0];
+    if (front) {
+      front.classList.add("top");
+      front.removeAttribute("aria-hidden");
+      front.setAttribute("tabindex", "0");
+      front.setAttribute("aria-label", (byId[front.dataset.id] || {}).name || "");
+      front.querySelectorAll("a").forEach((a) => a.setAttribute("tabindex", "0"));
+      if (hadFocus) front.focus({ preventScroll: true });
+      bindTop();
+    }
+    const cnt = $app.querySelector(".swipe-count"); if (cnt) cnt.textContent = swipeCount(matches());
+    const badge = document.getElementById("saved-count"); if (badge) badge.textContent = savedCount();
+    const undo = $app.querySelector('[data-act="swipe-undo"]'); if (undo) undo.disabled = false;
+    if (!next) setTimeout(() => { if (current.view === "swipe") render(); }, ms + 40); // that was the last one
   }
   function undoSwipe() {
     const h = state.swipeHistory || [];
@@ -1786,63 +1854,61 @@
     save();
     if (current.view !== "swipe") location.hash = "#/swipe"; else render();
   }
-  function bindDrag() {
-    const card = $app.querySelector(".scard.top");
-    if (!card) return;
-    let sx = 0, sy = 0, dx = 0, dy = 0, down = false;
+  function bindTop() {
+    const card = topCard(), st = stageEl();
+    if (!card || card._bound) return;
+    card._bound = true;
+    let sx = 0, sy = 0, dx = 0, dy = 0, down = false, raf = 0, trail = [];
+    const paint = () => { raf = 0; setPull(card, dx, dy * 0.4); };
     card.addEventListener("pointerdown", (e) => {
-      if (animating || e.button > 0 || e.target.closest("a, button")) return; // let links work normally
-      down = true; sx = e.clientX; sy = e.clientY; dx = dy = 0;
+      if (!card.classList.contains("top") || e.button > 0 || e.target.closest("a, button")) return; // let links work normally
+      down = true; sx = e.clientX; sy = e.clientY; dx = dy = 0; trail = [[e.timeStamp, 0]];
       card.setPointerCapture(e.pointerId);
       card.style.transition = "none";
+      if (st) st.classList.add("dragging");
     });
     card.addEventListener("pointermove", (e) => {
       if (!down) return;
       dx = e.clientX - sx; dy = e.clientY - sy;
-      card.style.transform = "translate(" + dx + "px," + dy * 0.4 + "px) rotate(" + dx / 16 + "deg)";
-      card.style.setProperty("--like", Math.max(0, Math.min(1, dx / 110)));
-      card.style.setProperty("--nope", Math.max(0, Math.min(1, -dx / 110)));
+      trail.push([e.timeStamp, dx]); if (trail.length > 6) trail.shift();
+      if (!raf) raf = requestAnimationFrame(paint); // one update per frame, however fast the pointer reports
     });
-    const end = () => {
+    const end = (e) => {
       if (!down) return;
       down = false;
-      if (dx > 100) return decide("like");
-      if (dx < -100) return decide("pass");
-      card.style.transition = "transform .2s ease";
-      card.style.transform = "";
-      card.style.setProperty("--like", 0);
-      card.style.setProperty("--nope", 0);
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) location.hash = "#/program/" + card.dataset.id; // a tap opens details
+      if (raf) { cancelAnimationFrame(raf); raf = 0; paint(); }
+      // Speed over the last ~100ms of the drag, so a quick flick counts even if it's short.
+      const now = e && e.timeStamp || performance.now();
+      const old = trail.find((t) => now - t[0] <= 100) || trail[0];
+      const vx = old && now > old[0] ? (dx - old[1]) / (now - old[0]) : 0;
+      const flick = Math.abs(dx) > 30 && Math.abs(vx) > 0.45 && Math.sign(vx) === Math.sign(dx);
+      if (dx > 100 || (flick && dx > 0)) return decide("like", vx);
+      if (dx < -100 || (flick && dx < 0)) return decide("pass", vx);
+      springBack(card);
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && e && e.type === "pointerup") location.hash = "#/program/" + card.dataset.id; // a tap opens details
     };
     card.addEventListener("pointerup", end);
     card.addEventListener("pointercancel", end);
-
-    // Two-finger trackpad swipe (Mac) and horizontal mouse wheels: the card follows your fingers.
-    const stage = $app.querySelector(".swipe-stage");
-    let wx = 0, idle = null;
-    stage.addEventListener("wheel", (e) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical scrolling still scrolls the page
-      e.preventDefault(); // also stops the browser's swipe-to-go-back gesture
-      if (animating || wheelLocked) { lockWheel(); return; } // still inside the last swipe's momentum
-      wx -= e.deltaX;
-      card.style.transition = "none";
-      card.style.transform = "translate(" + wx + "px,0) rotate(" + wx / 16 + "deg)";
-      card.style.setProperty("--like", Math.max(0, Math.min(1, wx / 110)));
-      card.style.setProperty("--nope", Math.max(0, Math.min(1, -wx / 110)));
-      clearTimeout(idle);
-      if (Math.abs(wx) > 120) {
-        lockWheel();
-        return decide(wx > 0 ? "like" : "pass");
-      }
-      idle = setTimeout(() => { // fingers lifted before the threshold: spring back
-        wx = 0;
-        card.style.transition = "transform .2s ease";
-        card.style.transform = "";
-        card.style.setProperty("--like", 0);
-        card.style.setProperty("--nope", 0);
-      }, 180);
-    }, { passive: false });
     card.addEventListener("keydown", (e) => { if (e.key === "Enter") location.hash = "#/program/" + card.dataset.id; });
+    if (st && !st._wheel) {
+      // Two-finger trackpad swipe (Mac) and horizontal mouse wheels: the top card follows your fingers.
+      st._wheel = true;
+      let wx = 0, idle = null, wlast = 0, wv = 0;
+      st.addEventListener("wheel", (e) => {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical scrolling still scrolls the page
+        e.preventDefault(); // also stops the browser's swipe-to-go-back gesture
+        const c = topCard();
+        if (!c || wheelLocked) { lockWheel(); return; } // still inside the last swipe's momentum
+        const dt = e.timeStamp - wlast; wlast = e.timeStamp;
+        wv = dt > 0 && dt < 80 ? -e.deltaX / dt : 0;
+        wx -= e.deltaX;
+        c.style.transition = "none"; st.classList.add("dragging");
+        setPull(c, wx, 0);
+        clearTimeout(idle);
+        if (Math.abs(wx) > 120) { lockWheel(); const k = wx > 0 ? "like" : "pass"; wx = 0; return decide(k, wv); }
+        idle = setTimeout(() => { wx = 0; const t = topCard(); if (t) springBack(t); }, 180); // fingers lifted before the threshold
+      }, { passive: false });
+    }
   }
   document.addEventListener("keydown", (e) => {
     if (current.view !== "swipe" || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) return;
