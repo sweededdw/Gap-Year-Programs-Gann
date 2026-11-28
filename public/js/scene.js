@@ -52,9 +52,8 @@
     place.textContent = s.dataset.place;
     credit.textContent = "Photo: " + s.dataset.by + " / Unsplash";
     credit.href = s.dataset.href;
-    scene.style.setProperty("--sky-h", (parseFloat(s.dataset.sky) || 0) * 100 + "%");
     load(at + 1); // the next one is ready before it's needed
-    load(at - 1); // and so is the one before, for the back arrow
+    load(at - 1); // and so is the one before, for going back
     document.dispatchEvent(new CustomEvent("scene:change", { detail: { index: at, place: s.dataset.place, sound: s.dataset.sound } }));
     schedule();
   }
@@ -65,7 +64,7 @@
     timer = setTimeout(() => go(at + 1), HOLD);
   }
 
-  // Arrows and the two halves of the photo.
+  // A tap on either half of the photo goes back or forward.
   scene.querySelectorAll("[data-step]").forEach((el) => {
     el.addEventListener("click", () => step(+el.dataset.step));
   });
@@ -89,7 +88,6 @@
   document.documentElement.style.setProperty("--scene-hold", HOLD + "ms");
   dotEls[0].classList.add("on");
   dotEls[0].setAttribute("aria-current", "true");
-  scene.style.setProperty("--sky-h", (parseFloat(slides[0].dataset.sky) || 0) * 100 + "%");
   // Start the rest loading once the first photo is up, then begin the cycle.
   const first = slides[0].querySelector("img");
   const begin = () => { load(1); schedule(); };

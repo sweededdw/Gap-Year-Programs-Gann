@@ -35,29 +35,26 @@
   </details></div>
 
   <main class="auth-split">
-    <!-- Scenes from Israel: slow crossfades with a gentle drift. Arrows, dots, swipes, a tap on the photo or the
-         arrow keys move through them. Every photo is tinted by the live sky over Jerusalem (js/sky.js), and the
-         sound button plays the scene's ambience: waves, birds or desert wind (js/ambient.js). Photos from Unsplash.
-         data-sky is how much of the frame (from the top) is open sky, so stars only show where sky would be. -->
+    <!-- Scenes from Israel: slow crossfades with a gentle drift. Dots, swipes, a tap on either side of the photo
+         or the arrow keys move through them. The chip shows Jerusalem's time and weather (js/sky.js), and the
+         sound button plays the scene's ambience: waves, birds or desert wind (js/ambient.js). Photos from Unsplash. -->
     <section class="scene" aria-label="Scenes from Israel" aria-roledescription="carousel">
       <div class="scene-stack">
-        <figure class="scene-slide on" data-place="Dead Sea" data-by="Sammy Leigh Scholl" data-href="https://unsplash.com/photos/eTa53Uf0StE" data-sound="wind" data-sky="0.4"><img src="/media/scenes/dead-sea.jpg" alt="The Dead Sea, turquoise water beside pale salt and sand" fetchpriority="high" /></figure>
-        <figure class="scene-slide" data-place="Western Wall, Jerusalem" data-by="Stock Birken" data-href="https://unsplash.com/photos/Bqq7RxbR6a0" data-sound="birds" data-sky="0"><img data-src="/media/scenes/western-wall.jpg" alt="Crowds praying at the Western Wall in Jerusalem" /></figure>
-        <figure class="scene-slide" data-place="Tel Aviv beach" data-by="Marat Badykov" data-href="https://unsplash.com/photos/2gfa7vVkjQg" data-sound="waves" data-sky="0.45"><img data-src="/media/scenes/tel-aviv-beach.jpg" alt="A crowded Tel Aviv beach with the city skyline behind it" /></figure>
-        <figure class="scene-slide" data-place="Mitzpe Ramon" data-by="goni nachmani" data-href="https://unsplash.com/photos/j-g3z4-7V3w" data-sound="wind" data-sky="0.1"><img data-src="/media/scenes/ramon.jpg" alt="Desert canyon walls at Mitzpe Ramon" /></figure>
-        <figure class="scene-slide" data-place="Bahá’í Gardens, Haifa" data-by="Roman Kurnovskii" data-href="https://unsplash.com/photos/Skk0vwkV5r0" data-sound="birds" data-sky="0.3"><img data-src="/media/scenes/haifa.jpg" alt="Terraced gardens climbing to a golden dome in Haifa" /></figure>
-        <figure class="scene-slide" data-place="Sea of Galilee" data-by="Sylvain Brison" data-href="https://unsplash.com/photos/X_aF9qf2lIk" data-sound="waves" data-sky="0.5"><img data-src="/media/scenes/galilee.jpg" alt="A wooden boat on the Sea of Galilee" /></figure>
-        <figure class="scene-slide" data-place="Masada" data-by="Yanny Mishchuk" data-href="https://unsplash.com/photos/03Ltxc0w2Y4" data-sound="wind" data-sky="0.2"><img data-src="/media/scenes/masada.jpg" alt="The desert and the Dead Sea seen through a stone window at Masada" /></figure>
-        <figure class="scene-slide" data-place="Tel Aviv market" data-by="Joshi Milestoner" data-href="https://unsplash.com/photos/b3CHQWq3ryY" data-sound="birds" data-sky="0"><img data-src="/media/scenes/tel-aviv-market.jpg" alt="Shoppers walking between stalls in a busy Tel Aviv market" /></figure>
-        <figure class="scene-slide" data-place="Eilat" data-by="Yoad Shejtman" data-href="https://unsplash.com/photos/6yP-GsXDUFo" data-sound="waves" data-sky="0.5"><img data-src="/media/scenes/eilat.jpg" alt="Clear Red Sea water at a palm-lined beach in Eilat" /></figure>
-        <figure class="scene-slide" data-place="Ein Gedi" data-by="Robert Bye" data-href="https://unsplash.com/photos/VkZuNpXxdIg" data-sound="birds" data-sky="0.3"><img data-src="/media/scenes/ein-gedi.jpg" alt="Boulders and green shrubs in the Ein Gedi canyon" /></figure>
-        <figure class="scene-slide" data-place="Jaffa" data-by="Shai Pal" data-href="https://unsplash.com/photos/lpQwaLWhw9Q" data-sound="waves" data-sky="0.15"><img data-src="/media/scenes/jaffa.jpg" alt="Old Jaffa from above, with the Tel Aviv coastline curving behind it" /></figure>
-        <figure class="scene-slide" data-place="Golan Heights" data-by="Aviv Ben Or" data-href="https://unsplash.com/photos/g_Abgn1slAM" data-sound="birds" data-sky="0.45"><img data-src="/media/scenes/golan.jpg" alt="Yellow wildflowers on a hillside in the Golan Heights" /></figure>
-        <figure class="scene-slide" data-place="Caesarea" data-by="Heather Afable" data-href="https://unsplash.com/photos/hfCR_df1Kvs" data-sound="waves" data-sky="0"><img data-src="/media/scenes/caesarea.jpg" alt="The sea through an arch of the Roman aqueduct at Caesarea" /></figure>
-        <figure class="scene-slide" data-place="Tel Aviv" data-by="Levi Meir Clancy" data-href="https://unsplash.com/photos/U-0GzSly-i8" data-sound="waves" data-sky="0.6"><img data-src="/media/scenes/tel-aviv.jpg" alt="The sun setting over the sea at Tel Aviv" /></figure>
+        <figure class="scene-slide on" data-place="Dead Sea" data-by="Sammy Leigh Scholl" data-href="https://unsplash.com/photos/eTa53Uf0StE" data-sound="lapping breeze:0.8"><img src="/media/scenes/dead-sea.jpg" alt="The Dead Sea, turquoise water beside pale salt and sand" fetchpriority="high" /></figure>
+        <figure class="scene-slide" data-place="Western Wall, Jerusalem" data-by="Stock Birken" data-href="https://unsplash.com/photos/Bqq7RxbR6a0" data-sound="chatter feet:0.8 birds:0.35"><img data-src="/media/scenes/western-wall.jpg" alt="Crowds praying at the Western Wall in Jerusalem" /></figure>
+        <figure class="scene-slide" data-place="Tel Aviv beach" data-by="Marat Badykov" data-href="https://unsplash.com/photos/2gfa7vVkjQg" data-sound="waves chatter:0.6 gulls:0.7"><img data-src="/media/scenes/tel-aviv-beach.jpg" alt="A crowded Tel Aviv beach with the city skyline behind it" /></figure>
+        <figure class="scene-slide" data-place="Mitzpe Ramon" data-by="goni nachmani" data-href="https://unsplash.com/photos/j-g3z4-7V3w" data-sound="wind"><img data-src="/media/scenes/ramon.jpg" alt="Desert canyon walls at Mitzpe Ramon" /></figure>
+        <figure class="scene-slide" data-place="Bahá’í Gardens, Haifa" data-by="Roman Kurnovskii" data-href="https://unsplash.com/photos/Skk0vwkV5r0" data-sound="birds water:0.7 breeze:0.5"><img data-src="/media/scenes/haifa.jpg" alt="Terraced gardens climbing to a golden dome in Haifa" /></figure>
+        <figure class="scene-slide" data-place="Sea of Galilee" data-by="Sylvain Brison" data-href="https://unsplash.com/photos/X_aF9qf2lIk" data-sound="lapping breeze:0.6 birds:0.4"><img data-src="/media/scenes/galilee.jpg" alt="A wooden boat on the Sea of Galilee" /></figure>
+        <figure class="scene-slide" data-place="Masada" data-by="Yanny Mishchuk" data-href="https://unsplash.com/photos/03Ltxc0w2Y4" data-sound="wind"><img data-src="/media/scenes/masada.jpg" alt="The desert and the Dead Sea seen through a stone window at Masada" /></figure>
+        <figure class="scene-slide" data-place="Tel Aviv market" data-by="Joshi Milestoner" data-href="https://unsplash.com/photos/b3CHQWq3ryY" data-sound="chatter feet:0.9 clinks:0.8"><img data-src="/media/scenes/tel-aviv-market.jpg" alt="Shoppers walking between stalls in a busy Tel Aviv market" /></figure>
+        <figure class="scene-slide" data-place="Eilat" data-by="Yoad Shejtman" data-href="https://unsplash.com/photos/6yP-GsXDUFo" data-sound="waves gulls:0.7 breeze:0.5"><img data-src="/media/scenes/eilat.jpg" alt="Clear Red Sea water at a palm-lined beach in Eilat" /></figure>
+        <figure class="scene-slide" data-place="Ein Gedi" data-by="Robert Bye" data-href="https://unsplash.com/photos/VkZuNpXxdIg" data-sound="water birds:0.8"><img data-src="/media/scenes/ein-gedi.jpg" alt="Boulders and green shrubs in the Ein Gedi canyon" /></figure>
+        <figure class="scene-slide" data-place="Jaffa" data-by="Shai Pal" data-href="https://unsplash.com/photos/lpQwaLWhw9Q" data-sound="waves gulls:0.8 chatter:0.35"><img data-src="/media/scenes/jaffa.jpg" alt="Old Jaffa from above, with the Tel Aviv coastline curving behind it" /></figure>
+        <figure class="scene-slide" data-place="Golan Heights" data-by="Aviv Ben Or" data-href="https://unsplash.com/photos/g_Abgn1slAM" data-sound="breeze birds:0.8 bees:0.8"><img data-src="/media/scenes/golan.jpg" alt="Yellow wildflowers on a hillside in the Golan Heights" /></figure>
+        <figure class="scene-slide" data-place="Caesarea" data-by="Heather Afable" data-href="https://unsplash.com/photos/hfCR_df1Kvs" data-sound="waves breeze:0.6"><img data-src="/media/scenes/caesarea.jpg" alt="The sea through an arch of the Roman aqueduct at Caesarea" /></figure>
+        <figure class="scene-slide" data-place="Tel Aviv" data-by="Levi Meir Clancy" data-href="https://unsplash.com/photos/U-0GzSly-i8" data-sound="waves gulls:0.6"><img data-src="/media/scenes/tel-aviv.jpg" alt="The sun setting over the sea at Tel Aviv" /></figure>
       </div>
-      <!-- The live sky over Jerusalem: a warm glow near sunrise and sunset, a deep blue with stars at night. -->
-      <div class="sky" aria-hidden="true"><div class="sky-gold"></div><div class="sky-glow"></div><div class="sky-night"></div><div class="sky-grey"></div><div class="sky-stars"><i></i><i></i></div></div>
       <div class="scene-tap scene-tap-prev" data-step="-1"></div>
       <div class="scene-tap scene-tap-next" data-step="1"></div>
       <a class="scene-brand" href="/" aria-label="My Israel Gap Year, home"><img class="scene-mark" src="/static/logo-mark.svg" alt="" width="44" height="44" /><span class="wordmark"><span class="wm-sub">My</span><span class="wm-title">Israel Gap Year</span></span></a>
@@ -69,9 +66,7 @@
         <p class="scene-title" aria-hidden="true">Your year<br />in Israel<br />starts here.</p>
         <p class="scene-place" aria-live="polite"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="scene-place">Dead Sea</span><a id="scene-credit" class="scene-credit" href="https://unsplash.com/photos/eTa53Uf0StE" target="_blank" rel="noopener">Photo: Sammy Leigh Scholl / Unsplash</a></p>
         <div class="scene-nav">
-          <button class="scene-arrow" type="button" data-step="-1" aria-label="Previous photo"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
           <div class="scene-dots" role="group" aria-label="Choose a scene"></div>
-          <button class="scene-arrow" type="button" data-step="1" aria-label="Next photo"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
       </div>
     </section>
