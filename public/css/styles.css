@@ -1114,6 +1114,10 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .ph.has-logo .ph-mark, .scard-hero.has-logo .scard-mark { display: none; }
 .cmp-ph.has-logo { display: grid; place-items: center; }
 .logo.has-logo-img { background: var(--logo-panel); padding: 6px; }
+/* A logo tile always uses the logo panel, never the community color the initials tiles get (those rules are
+   theme-scoped, so match their weight here). White logos keep the dark panel. */
+:root:not([data-theme="daylight"]) .logo.has-logo-img, :root[data-theme="daylight"] .logo.has-logo-img { background: var(--logo-panel); }
+:root:not([data-theme="daylight"]) .logo.has-logo-img:has(img[src$="#dark"]), :root[data-theme="daylight"] .logo.has-logo-img:has(img[src$="#dark"]) { background: var(--logo-panel-dark); }
 .logo.has-logo-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
 /* ---------- Theme picker ---------- */
@@ -2000,3 +2004,26 @@ a { text-underline-offset: .2em; }
 @media (max-width: 520px) {
   .ct-kinds.qseg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
 }
+
+/* ---------- Saved list: order, handles, select ---------- */
+.list-head { align-items: center; }
+.list-tools { display: flex; gap: 8px; align-items: center; }
+.list-tools select.input { min-height: 36px; width: auto; padding: 6px 30px 6px 12px; border-radius: 10px; font-size: 14px; }
+.list-tools .btn.sm { min-height: 36px; padding: 6px 14px; border-radius: 10px; }
+.list-table th.l-lead, .list-table td.l-lead { width: 52px; min-width: 0; padding-right: 0; }
+.list-table td.l-lead + td { min-width: 220px; }
+@media (max-width: 600px) { .list-table th.l-lead, .list-table td.l-lead { width: 40px; padding-left: 10px; } }
+.list-table th.l-lead + th, .list-table td.l-lead + td { padding-left: 10px; }
+.l-lead input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.grip { display: grid; place-items: center; width: 32px; height: 40px; margin-left: -6px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: grab; touch-action: none; font-size: 18px; }
+.grip:hover { color: var(--text); background: var(--surface-2); }
+.grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.list-table tr { position: relative; }
+.list-table tr.lifting { z-index: 2; background: var(--surface-2); box-shadow: 0 10px 28px rgba(0, 0, 0, .28); }
+.list-table tr.lifting .grip { cursor: grabbing; color: var(--text); }
+.list-table tr.picked { background: var(--accent-soft); }
+.list-bulk { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 10px; width: max-content; max-width: 100%; margin: 14px auto 0; padding: 8px 8px 8px 18px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 12px 32px rgba(0, 0, 0, .3); font-size: 14px; font-weight: 600; }
+.list-bulk .btn.sm { min-height: 36px; padding: 6px 14px; border-radius: 999px; }
+@media (max-width: 600px) { .list-tools { width: 100%; } .list-tools .list-sort { flex: 1; } .list-tools select.input { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .list-table tr { transition: none !important; } }

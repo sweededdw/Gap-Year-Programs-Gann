@@ -69,5 +69,17 @@ const ban = await ev(`(()=>{const b=document.querySelector(".detail-banner"); co
 ok('detail page: the whole photo shows, nothing cropped '+JSON.stringify(ban), ban.fit==="contain" && ban.fill && ban.shade==="none" && (!ban.loaded || Math.abs(ban.boxAr-ban.ar)<0.03 || ban.h>=ban.maxH-1 || ban.h<=201));
 await shot('b-detail');
 await vp(390,900); await cmd('Page.navigate',{url:B+'#/browse'}); await sleep(1500); await shot('b-mobile');
+// Saved list: small logos where a program has one, initials otherwise; white logos on the dark panel.
+await vp(1280,900);
+const noLogo = await ev(`(window.GYF_DATA.programs.find(p=>!p.logo)||{}).id`);
+await ev(`localStorage.setItem("gyf:v1", JSON.stringify({saved:{"year-course":true, shapells:true, "${noLogo}":true},colleges:[],p:{},filters:{},quiz:{v:3,done:true,step:0,answers:{}}})); true`);
+await cmd('Page.navigate',{url:'about:blank'}); await sleep(100); await cmd('Page.navigate',{url:B+'#/my-list'}); await sleep(1800);
+if (process.env.DBG) console.log('DBG', await ev('location.href'), await ev('document.title'));
+const rows = await ev(`[...document.querySelectorAll('#app tbody tr')].map(tr=>{ const a=tr.querySelector('a[href^="#/program/"]'), box=tr.querySelector('.logo'), img=box&&box.querySelector('img'); return {id:a.getAttribute('href').split('/').pop(), img: img ? img.getAttribute('src') : null, txt: box.textContent, w: box.getBoundingClientRect().width, bg: getComputedStyle(box).backgroundColor}; })`);
+const R = (id) => rows.find(r=>r.id===id) || {};
+ok('saved list: a program with a logo shows it small in its row '+JSON.stringify(R('year-course')), !!R('year-course').img && R('year-course').img===(await ev(`window.GYF_DATA.programs.find(p=>p.id==='year-course').logo`)) && R('year-course').w<=44 && !R('year-course').txt);
+ok('saved list: a white logo sits on the dark panel '+JSON.stringify(R('shapells')), !!R('shapells').img && R('shapells').bg===(await ev(`(()=>{const d=document.createElement('i'); d.style.backgroundColor='var(--logo-panel-dark)'; document.body.appendChild(d); const c=getComputedStyle(d).backgroundColor; d.remove(); return c})()`)));
+ok('saved list: a program without a logo keeps its initials '+JSON.stringify(R(noLogo)), R(noLogo).img===null && (R(noLogo).txt||'').length>0);
+await shot('b-saved-logos');
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 console.log(out.join('\n')); process.exit(0);

@@ -597,6 +597,7 @@
     quote: '<path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.5-1.5 4-4 5M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.5-1.5 4-4 5"/>',
     mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
+    grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
     sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
@@ -1282,24 +1283,171 @@
   }
 
   // ---------- My list ----------
+  // A small logo when the program has one (white logos sit on the dark panel); otherwise its initials.
+  // If the image fails to load, the fallback handler puts the initials back.
+  function listLogo(p) {
+    return p.logo
+      ? '<span class="logo sm has-logo-img o-' + p.orientation + '" data-short="' + esc(p.short) + '"><img src="' + esc(p.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1"></span>'
+      : '<span class="logo sm o-' + p.orientation + '">' + esc(p.short) + "</span>";
+  }
+  // ---------- Saved list: your own order, select and remove ----------
+  // The order is kept in state.listOrder (saved with the account); programs saved later go to the end.
+  // Drag a row by its handle (or focus the handle and use the arrow keys) to move it. Select picks several
+  // to remove at once, with Undo.
+  let listSelecting = false, listPicked = {};
+  function listInOrder() {
+    const ids = Object.keys(state.saved).filter((k) => state.saved[k] && byId[k]);
+    const have = new Set(ids);
+    const ord = (state.listOrder || []).filter((id, i, a) => have.has(id) && a.indexOf(id) === i);
+    ids.forEach((id) => { if (ord.indexOf(id) < 0) ord.push(id); });
+    return ord.map((id) => byId[id]);
+  }
+  const LIST_SORTS = [["mine", "Your order"], ["deadline", "Next deadline"], ["name", "Name"]];
   function renderList() {
-    const list = D.programs.filter((p) => state.saved[p.id]);
+    const sort = state.listSort || "mine";
+    let list = listInOrder();
+    if (sort === "deadline") {
+      const k = (p) => { const nd = nextDeadline(p); return nd.kind === "date" ? nd.d.date : "9999"; };
+      list = list.slice().sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
+    } else if (sort === "name") list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+    Object.keys(listPicked).forEach((id) => { if (!state.saved[id]) delete listPicked[id]; });
+    if (!list.length) listSelecting = false;
+    const canMove = sort === "mine" && !listSelecting && list.length > 1;
+    const picked = list.filter((p) => listPicked[p.id]).length;
     const resultLabel = (v) => (RESULT_STATUS.find((r) => r[0] === (v || "")) || RESULT_STATUS[0])[1];
+    const lead = listSelecting
+      ? '<th class="l-lead"><input type="checkbox" data-l="all" aria-label="Select all"' + (picked && picked === list.length ? " checked" : "") + "></th>"
+      : canMove ? '<th class="l-lead"><span class="sr-only">Move</span></th>' : "";
     $app.innerHTML =
-      '<div class="hero-intro"><div><h1>Saved programs</h1></div></div>' +
+      '<section class="list-page">' +
+      '<div class="hero-intro list-head"><div><h1>Saved programs</h1></div>' +
+      (list.length ? '<div class="list-tools">' +
+        '<label class="list-sort"><span class="sr-only">Order</span><select class="input" data-l="sort">' +
+        LIST_SORTS.map((o) => '<option value="' + o[0] + '"' + (o[0] === sort ? " selected" : "") + ">" + o[1] + "</option>").join("") + "</select></label>" +
+        '<button class="btn sm' + (listSelecting ? " primary" : "") + '" type="button" data-l="select" aria-pressed="' + listSelecting + '">' + (listSelecting ? "Done" : "Select") + "</button></div>" : "") +
+      "</div>" +
       (list.length
-        ? '<div class="card table-wrap"><table class="tbl list-table"><thead><tr><th>Program</th><th>Next deadline</th><th>Tuition</th><th>Progress</th><th>Result</th></tr></thead><tbody>' +
-          list.sort((a, b) => {
-            const k = (p) => { const nd = nextDeadline(p); return nd.kind === "date" ? nd.d.date : "9999"; };
-            return k(a) < k(b) ? -1 : 1;
-          }).map((p) => {
-            const pr = progress(p);
-            return '<tr><td><a href="#/program/' + p.id + '" style="display:flex;gap:14px;align-items:center;color:var(--text)"><span class="logo sm o-' + p.orientation + '">' + esc(p.short) + "</span><span><strong>" + esc(p.name) + '</strong><br><span class="small muted">' + esc(L.type[p.type][1]) + " · " + esc(L.orientation[p.orientation]) + "</span></span></a></td>" +
+        ? '<div class="card table-wrap"><table class="tbl list-table' + (listSelecting ? " selecting" : "") + '"><thead><tr>' + lead + "<th>Program</th><th>Next deadline</th><th>Tuition</th><th>Progress</th><th>Result</th></tr></thead><tbody>" +
+          list.map((p) => {
+            const pr = progress(p), on = !!listPicked[p.id];
+            const first = listSelecting
+              ? '<td class="l-lead"><input type="checkbox" data-l="pick" data-id="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (on ? " checked" : "") + "></td>"
+              : canMove ? '<td class="l-lead"><button type="button" class="grip" data-l="grip" aria-label="Move ' + esc(p.name) + ', use the up and down arrow keys">' + I("grip") + "</button></td>" : "";
+            return '<tr data-id="' + p.id + '"' + (on ? ' class="picked"' : "") + ">" + first +
+              '<td><a href="#/program/' + p.id + '" style="display:flex;gap:14px;align-items:center;color:var(--text)">' + listLogo(p) + "<span><strong>" + esc(p.name) + '</strong><br><span class="small muted">' + esc(L.type[p.type][1]) + " · " + esc(L.orientation[p.orientation]) + "</span></span></a></td>" +
               "<td>" + deadlineSummary(p) + "</td><td>" + esc(shortCost(p)) + "</td>" +
               '<td style="min-width:120px"><div class="small">' + pr.pct + '%</div><div class="route-bar' + (pr.pct >= 100 ? " done" : "") + '"><div class="progress-bar"><span style="width:' + pr.pct + '%"></span></div>' + I("flag", pr.pct >= 100) + "</div></td>" +
               "<td>" + esc(resultLabel(ps(p.id).result)) + "</td></tr>";
-          }).join("") + "</tbody></table></div>"
-        : '<div class="card empty">Nothing saved yet. Save a program with its heart and it shows up here. <a href="#/browse">Browse all programs</a></div>');
+          }).join("") + "</tbody></table></div>" +
+          (listSelecting ? '<div class="list-bulk" role="group" aria-label="Selected programs"><span class="lb-count">' + picked + ' selected</span>' +
+            '<button class="btn sm danger" type="button" data-l="remove"' + (picked ? "" : " disabled") + ">Remove</button>" +
+            '<button class="btn sm ghost" type="button" data-l="cancel">Cancel</button></div>' : "")
+        : '<div class="card empty">Nothing saved yet. Save a program with its heart and it shows up here. <a href="#/browse">Browse all programs</a></div>') +
+      '<p class="sr-only" aria-live="polite" id="list-live"></p></section>';
+    wireList();
+  }
+  function wireList() {
+    const root = $app.querySelector(".list-page");
+    if (!root) return;
+    const tbody = root.querySelector("tbody");
+    const live = (t) => { const el = document.getElementById("list-live"); if (el) el.textContent = t; };
+    const keep = (fn) => { const y = window.scrollY; fn(); window.scrollTo(0, y); };
+    const saveOrder = () => {
+      state.listOrder = [...tbody.querySelectorAll("tr[data-id]")].map((r) => r.dataset.id);
+      state.listSort = "mine";
+      save();
+    };
+    const syncPicked = () => {
+      const rows = [...tbody.querySelectorAll("tr[data-id]")];
+      const n = rows.filter((r) => listPicked[r.dataset.id]).length;
+      rows.forEach((r) => r.classList.toggle("picked", !!listPicked[r.dataset.id]));
+      const c = root.querySelector(".lb-count"); if (c) c.textContent = n + " selected";
+      const rm = root.querySelector('[data-l="remove"]'); if (rm) rm.disabled = !n;
+      const all = root.querySelector('[data-l="all"]'); if (all) { all.checked = n === rows.length; all.indeterminate = n > 0 && n < rows.length; }
+    };
+    root.addEventListener("change", (e) => {
+      const el = e.target;
+      if (el.dataset.l === "sort") { state.listSort = el.value; save(); keep(render); const ns = $app.querySelector('[data-l="sort"]'); if (ns) ns.focus(); return; }
+      if (el.dataset.l === "pick") { if (el.checked) listPicked[el.dataset.id] = true; else delete listPicked[el.dataset.id]; return syncPicked(); }
+      if (el.dataset.l === "all") { tbody.querySelectorAll('[data-l="pick"]').forEach((c) => { c.checked = el.checked; if (el.checked) listPicked[c.dataset.id] = true; else delete listPicked[c.dataset.id]; }); return syncPicked(); }
+    });
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-l]");
+      if (!b || b.tagName === "INPUT" || b.tagName === "SELECT") return;
+      const act = b.dataset.l;
+      if (act === "select") { listSelecting = !listSelecting; listPicked = {}; keep(render); const t = $app.querySelector('[data-l="select"]'); if (t) t.focus(); return; }
+      if (act === "cancel") { listSelecting = false; listPicked = {}; keep(render); return; }
+      if (act === "remove") {
+        const ids = Object.keys(listPicked).filter((id) => state.saved[id]);
+        if (!ids.length) return;
+        ids.forEach((id) => { delete state.saved[id]; });
+        listSelecting = false; listPicked = {};
+        save(); keep(render);
+        undoToast("Removed " + (ids.length === 1 ? (byId[ids[0]] || {}).name || "1 program" : ids.length + " programs") + " from Saved.", () => {
+          ids.forEach((id) => { state.saved[id] = true; }); save(); keep(render);
+        });
+      }
+    });
+    if (!tbody || !tbody.querySelector(".grip")) return;
+    // Move a row, sliding the rows it passes into their new places (FLIP: measure, move, animate back to 0).
+    const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    function moveRow(row, before) {
+      if (row === before || row.nextElementSibling === before) return false;
+      const rows = [...tbody.querySelectorAll("tr[data-id]")];
+      const was = new Map(rows.map((r) => [r, r.getBoundingClientRect().top]));
+      tbody.insertBefore(row, before);
+      if (reduce) return true;
+      rows.forEach((r) => {
+        const dy = was.get(r) - r.getBoundingClientRect().top;
+        if (!dy) return;
+        r.style.transition = "none"; r.style.transform = "translateY(" + dy + "px)";
+        void r.offsetHeight;
+        r.style.transition = "transform .18s cubic-bezier(.2, .8, .2, 1)"; r.style.transform = "";
+      });
+      return true;
+    }
+    const position = (row) => [...tbody.children].indexOf(row) + 1;
+    tbody.querySelectorAll(".grip").forEach((g) => {
+      const row = g.closest("tr");
+      g.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+        e.preventDefault();
+        const moved = e.key === "ArrowUp" ? (row.previousElementSibling && moveRow(row, row.previousElementSibling)) : (row.nextElementSibling && moveRow(row, row.nextElementSibling.nextElementSibling));
+        if (!moved) return;
+        g.focus({ preventScroll: false });
+        saveOrder();
+        live("Moved to " + position(row) + " of " + tbody.children.length);
+      });
+      g.addEventListener("pointerdown", (e) => {
+        if (e.button > 0) return;
+        e.preventDefault();
+        // Follow the pointer on the whole page: moving the row in the page would drop a pointer capture.
+        const pid = e.pointerId;
+        row.classList.add("lifting");
+        const start = position(row);
+        let lastY = e.clientY, raf = 0;
+        const step = () => {
+          raf = 0;
+          const others = [...tbody.children].filter((r) => r !== row);
+          let before = null;
+          // Where rows sit in the layout, not where their slide animation has them right now.
+          for (const r of others) {
+            const base = (r.offsetParent || tbody).getBoundingClientRect().top - ((r.offsetParent || {}).scrollTop || 0);
+            if (lastY < base + r.offsetTop + r.offsetHeight / 2) { before = r; break; }
+          }
+          moveRow(row, before);
+        };
+        const move = (ev) => { if (ev.pointerId !== pid) return; ev.preventDefault(); lastY = ev.clientY; if (!raf) raf = requestAnimationFrame(step); };
+        const up = (ev) => {
+          if (ev && ev.pointerId !== pid) return;
+          document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+          if (raf) { cancelAnimationFrame(raf); step(); }
+          row.classList.remove("lifting");
+          if (position(row) !== start) { saveOrder(); live("Moved to " + position(row) + " of " + tbody.children.length); }
+        };
+        document.addEventListener("pointermove", move, { passive: false }); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+      });
+    });
   }
 
   // ---------- College gap year policies ----------
@@ -2196,7 +2344,7 @@
     if (t && t.tagName === "IMG" && t.dataset.fallback) {
       const box = t.parentNode;
       const fill = box && box.querySelector(".ph-fill"); if (fill) fill.remove();
-      if (box) { box.classList.remove("has-photo", "has-logo", "has-logo-img"); if (box.classList.contains("logo") && !box.textContent) box.textContent = (byId[current.id] || {}).short || ""; }
+      if (box) { box.classList.remove("has-photo", "has-logo", "has-logo-img"); if (box.classList.contains("logo") && !box.textContent) box.textContent = (byId[box.dataset.short ? "" : current.id] || {}).short || box.dataset.short || ""; }
       t.remove();
     }
   }, true);
