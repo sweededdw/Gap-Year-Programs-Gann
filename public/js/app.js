@@ -484,6 +484,9 @@
   }
 
   // ---------- Home: the promo video, with its credits underneath (no shortcuts; the menu does the navigating) ----------
+  // The promo video is made once and moved back in on every visit to Home, so its poster and loaded frames
+  // don't flash and reload each time (a video taken out of the page pauses; it resumes from the same spot).
+  let homeVideo = null;
   function renderHome() {
     $app.innerHTML =
       '<section class="home-video">' +
@@ -497,6 +500,8 @@
       '<p><strong>Video footage:</strong> stock clips of Israel. <strong>Music:</strong> an original score made for this video.</p>' +
       '<p><strong>Program logos</strong> belong to their organizations (Young Judaea Year Course, Kivunim, Hevruta (Shalom Hartman Institute), Aardvark Israel, Tel Aviv University, FZY, Israel XP at Bar-Ilan University, World Bnei Akiva, the Hebrew University of Jerusalem and Tzofim) and appear only to show programs listed on this site. None of these programs has endorsed Israel Gap Year Finder.</p>' +
       '</section>';
+    const fresh = $app.querySelector("video.promo-video");
+    if (homeVideo && fresh) fresh.replaceWith(homeVideo); else homeVideo = fresh;
   }
 
   // ---------- Finder ----------
@@ -2302,6 +2307,8 @@
       document.getElementById("storage-note").textContent = "Your tracking data is saved to your account.";
     }
     route();
+    // Fetch Community's data while the browser is idle, so the tab opens straight to its content.
+    (window.requestIdleCallback || ((f) => setTimeout(f, 400)))(() => { Promise.resolve(COMM.load()).catch(() => {}); });
   }
   init();
 })();

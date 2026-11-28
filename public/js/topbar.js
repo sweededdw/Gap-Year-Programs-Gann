@@ -1,9 +1,10 @@
 /*
  * The top bar on index.html (it also ran the parked map page, parked/map/map.html).
  * Modeled on thenextgeninnovators.org's header: the bar slides in, the links sit in one pill,
- * a glowing highlight follows the link under the pointer (and rests on the current page),
- * and a link with sub-pages (Home: Overview, Contact) swaps the pill's contents for them, with Back.
- * On phones the Menu button opens the bar full screen, and Home expands in place.
+ * and a glowing highlight follows the link under the pointer (and rests on the current page).
+ * On wide screens every link, Home included, just goes to its page: the bar never changes shape between
+ * tabs, and Home's sub-pages (Overview, Contact) are tabs at the top of the page, like Discover's.
+ * On phones the Menu button opens the bar full screen, and Home expands in place to its sub-pages.
  * Motion follows the site's rule: 300ms or less, no overshoot, none at all with reduced motion.
  */
 (function () {
@@ -115,9 +116,13 @@
     else sub.classList.remove("open");
     if (trigger) { trigger.setAttribute("aria-expanded", "false"); if (focusTrigger) trigger.focus(); }
   }
+  // Home is a group only in the phone menu; on wide screens it's a plain link to the homepage.
+  function groupMode() {
+    nav.querySelectorAll("[data-group]").forEach((g) => { if (wide()) g.removeAttribute("aria-expanded"); else if (!g.hasAttribute("aria-expanded")) g.setAttribute("aria-expanded", "false"); });
+  }
   nav.addEventListener("click", (e) => {
     const g = e.target.closest("[data-group]");
-    if (g) { e.preventDefault(); openGroup(g, e.detail === 0); return; }
+    if (g && !wide()) { e.preventDefault(); openGroup(g, e.detail === 0); return; }
     if (e.target.closest(".nav-back")) { closeGroup(e.detail === 0); return; }
     if (e.target.closest("a")) setMenu(false);
   });
@@ -144,6 +149,7 @@
     nav.classList.remove("in-group", "from-group");
     nav.querySelectorAll(".nav-sub.open").forEach((s) => s.classList.remove("open"));
     nav.querySelectorAll("[data-group]").forEach((g) => g.setAttribute("aria-expanded", "false"));
+    groupMode();
     place(false);
   });
 
@@ -152,6 +158,7 @@
   if (window.ResizeObserver) new ResizeObserver(syncH).observe(bar);
   syncH();
 
+  groupMode();
   markSub();
   place(false);
 })();

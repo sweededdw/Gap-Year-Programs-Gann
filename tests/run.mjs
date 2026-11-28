@@ -68,6 +68,8 @@ for (const s of suites) {
   if (process.platform === "linux") flags.push("--no-sandbox", "--disable-dev-shm-usage");
   // The map draws with WebGL2; headless Chrome only offers it through software rendering.
   if (s === "map") flags.splice(flags.indexOf("--disable-gpu"), 1, "--enable-unsafe-swiftshader");
+  // The tab-switch test needs real scrollbars that take room, to catch the page shifting sideways.
+  if (s === "tabs") flags.splice(flags.indexOf("--hide-scrollbars"), 1);
   browser = spawn(chrome, [...flags, "about:blank"], { stdio: "ignore" });
   for (let i = 0; i < 60; i++) { try { await fetch("http://localhost:" + PORT + "/json/version"); break; } catch { await sleep(250); } }
   res = await run(process.execPath, [path.join(HERE, "e2e", s + ".mjs"), OUT, ROOT]);

@@ -121,7 +121,10 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+/* Always show the scrollbar's track, so going between a short page and a long one doesn't nudge the header
+   and the page sideways on systems whose scrollbars take up space (Windows, or macOS set to always show them).
+   overflow-y: scroll rather than scrollbar-gutter: it works in every browser, older Safari included. */
+html { -webkit-text-size-adjust: 100%; overflow-y: scroll; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--text); font: 15px/1.5 var(--font);
   background: radial-gradient(ellipse 90% 55% at 85% -10%, var(--bg-glow), transparent 65%),
               radial-gradient(ellipse 70% 45% at -5% 0%, var(--bg-glow-2), transparent 60%), var(--bg);
@@ -1736,6 +1739,8 @@ a { text-underline-offset: .2em; }
 /* Home has sub-pages: a small chevron says so. */
 .topnav > a[data-group]::after { content: ""; width: 6px; height: 6px; margin-left: 2px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: .7; transition: transform .2s ease; }
 .nav-back .ic { font-size: 16px; margin-left: -4px; }
+/* On wide screens Home is a plain link (its sub-pages are tabs on the page), so no chevron. */
+@media (min-width: 861px) { .topnav > a[data-group]::after { display: none; } }
 
 /* The highlight: soft at rest on the current page, the sea blue with a glow under the pointer. */
 .nav-pill { border-radius: 999px; background: var(--accent-soft); box-shadow: none;
