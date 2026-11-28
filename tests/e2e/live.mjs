@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-const [SP, ROOT] = process.argv.slice(2); const B = 'https://israel-gap-year-finder.vercel.app';
+const [SP, ROOT] = process.argv.slice(2); const B = 'https://www.myisraelgapyear.com';
 let list; for (let i=0;i<40;i++){ try { list = await (await fetch('http://localhost:9342/json/list')).json(); break; } catch { await new Promise(r=>setTimeout(r,250)); } }
 const ws = new WebSocket(list.find(t=>t.type==='page').webSocketDebuggerUrl); await new Promise(r=>ws.onopen=r);
 let id=0; const pend=new Map(); const errs=[];

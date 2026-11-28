@@ -1,5 +1,5 @@
 {
-  "name": "israel-gap-year-finder",
+  "name": "my-israel-gap-year",
   "version": "0.3.0",
   "private": true,
   "description": "Find and track Israel gap year programs, with Supabase accounts. Deployed on Vercel.",

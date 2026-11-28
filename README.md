@@ -1,4 +1,4 @@
-# Israel Gap Year Finder
+# My Israel Gap Year
 
 A website for Jewish high school seniors. Create an account, log in, and browse every Israel gap year program: pluralistic programs, Conservative and Reform programs, mechinot, and yeshivot and seminaries. Each program has a page for tracking its application: deadlines, essays, recommendations, documents, aid, visa, college deferral and decision.
 
@@ -45,15 +45,15 @@ This site has **its own Supabase project, "Gap Year Finder"** (project ID `boeoa
 ### Supabase (https://supabase.com/dashboard/project/boeoagusepvnpuhtdagy)
 3. **Run the schema:** SQL Editor → New query → paste `supabase/schema.sql` → Run. Choose "Run query" if it warns about destructive operations; it only touches this site's table. It's safe to run again. (Done on 2026-11-24.)
 4. **URLs:** Authentication → URL Configuration.
-   - **Site URL:** `https://israel-gap-year-finder.vercel.app`
-   - **Redirect URLs:** add `https://israel-gap-year-finder.vercel.app/login`. Also add `https://*-sweededdws-projects.vercel.app/login` if you want preview deployments to work.
+   - **Site URL:** `https://www.myisraelgapyear.com`
+   - **Redirect URLs:** add `https://www.myisraelgapyear.com/login` and keep `https://israel-gap-year-finder.vercel.app/login`. Also add `https://*-sweededdws-projects.vercel.app/login` if you want preview deployments to work.
 5. **Email confirmation:** Authentication → Sign In / Providers → Email.
    - **Confirm email ON** (recommended): new users must click a link before logging in. The site handles this ("check your email", "resend").
    - **OFF:** users get in immediately after signing up.
 6. **Emails that actually arrive:** Supabase's built-in email is rate-limited and meant for testing. For real users, add SMTP (for example Resend, Postmark or SendGrid) under Authentication → Emails → SMTP Settings, and customize the Confirm signup and Reset password templates.
 
 ### Vercel
-7. **Deployment Protection:** Settings → Deployment Protection. Make sure the production domain is public, or visitors will hit a Vercel login wall. `israel-gap-year-finder.vercel.app` is public today.
+7. **Deployment Protection:** Settings → Deployment Protection. Make sure the production domain is public, or visitors will hit a Vercel login wall. `www.myisraelgapyear.com` (bought through Vercel; `myisraelgapyear.com` redirects to it) and `israel-gap-year-finder.vercel.app` are public today.
 
 ### GitHub
 8. The Vercel project is linked to `sweededdw/Gap-Year-Programs-Gann`. Every push to `main` deploys to production, and every other branch or PR gets a preview URL.

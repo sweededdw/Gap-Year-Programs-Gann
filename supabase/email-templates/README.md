@@ -4,10 +4,10 @@ Paste each file into **Supabase → Authentication → Emails → Templates** fo
 
 | Template in Supabase | File | Subject |
 |---|---|---|
-| Confirm signup | `confirm-signup.html` | Confirm your email for Israel Gap Year Finder |
-| Reset password | `reset-password.html` | Reset your Israel Gap Year Finder password |
-| Change email address | `change-email.html` | Confirm your new email for Israel Gap Year Finder |
-| Magic link | `magic-link.html` | Your Israel Gap Year Finder login link |
+| Confirm signup | `confirm-signup.html` | Confirm your email for My Israel Gap Year |
+| Reset password | `reset-password.html` | Reset your My Israel Gap Year password |
+| Change email address | `change-email.html` | Confirm your new email for My Israel Gap Year |
+| Magic link | `magic-link.html` | Your My Israel Gap Year login link |
 
 - `{{ .ConfirmationURL }}` is filled in by Supabase. Keep it exactly as written.
 - The logo is a PNG hosted on the site (`/static/logo-email.png`), because Gmail and Outlook don't show SVG images.

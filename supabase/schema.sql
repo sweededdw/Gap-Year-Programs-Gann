@@ -1,4 +1,4 @@
--- Israel Gap Year Finder: run once in Supabase → SQL Editor → New query → Run.
+-- My Israel Gap Year: run once in Supabase → SQL Editor → New query → Run.
 -- Safe to run again. Accounts themselves live in Supabase Auth (auth.users);
 -- this table only stores each user's tracker progress (saved programs, statuses, notes, colleges).
 

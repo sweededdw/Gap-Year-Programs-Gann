@@ -21,11 +21,11 @@ How accounts, data and email work, and the dashboard settings to check. The site
 
 ## Dashboard settings to check (Supabase → Gap Year Finder project)
 1. **Authentication → URL Configuration**
-   - Site URL: `https://israel-gap-year-finder.vercel.app`
-   - Redirect URLs: `https://israel-gap-year-finder.vercel.app/login` (and `http://localhost:3001/login` for local testing)
+   - Site URL: `https://www.myisraelgapyear.com`
+   - Redirect URLs: `https://www.myisraelgapyear.com/login`, `https://israel-gap-year-finder.vercel.app/login` (and `http://localhost:3001/login` for local testing)
 2. **Authentication → Emails → SMTP Settings** (Gmail)
    - Host `smtp.gmail.com`, port `465`, username = the Gmail address, password = its **App Password** (never your normal password; don't share it with anyone).
-   - Sender email = the same Gmail address. Sender name: `Israel Gap Year Finder`.
+   - Sender email = the same Gmail address. Sender name: `My Israel Gap Year`.
    - Gmail limits sending to roughly 500 emails a day. If signups grow past that, switch to a sending service such as Resend or Postmark on your own domain.
 3. **Authentication → Emails → Templates:** paste the four templates from `supabase/email-templates/` (subjects are in that folder's README).
 4. **Authentication → Sign In / Providers → Email**
@@ -43,7 +43,7 @@ How accounts, data and email work, and the dashboard settings to check. The site
 3. **Turn on Delete my account.** Supabase → Project Settings → API Keys → Secret keys → create one (name it `vercel-delete-account`) and copy it. Vercel → project → Settings → Environment Variables → add `SUPABASE_SECRET_KEY`, environment **Production**, mark **Sensitive**. Redeploy. Never paste it anywhere else (not in chat, not in code, never with a `NEXT_PUBLIC_` name).
 4. **Turn on Analytics.** Vercel → project → Analytics → Enable (free tier is fine).
 5. **Turn on bot protection** (before inviting lots of students):
-   1. Cloudflare dashboard → Turnstile → Add widget. Hostname `israel-gap-year-finder.vercel.app` (add your own domain later), mode **Managed**.
+   1. Cloudflare dashboard → Turnstile → Add widget. Hostnames `www.myisraelgapyear.com`, `myisraelgapyear.com` and `israel-gap-year-finder.vercel.app`, mode **Managed**.
    2. Vercel → add `TURNSTILE_SITE_KEY` = the **site key** (Production). Redeploy, open `/login` and check the security box appears.
    3. Only then: Supabase → Authentication → Attack Protection → enable CAPTCHA → Turnstile → paste the **secret key**.
 6. **Faster email** (when ready): buy a domain, set up Resend on it, and put Resend's SMTP details in Supabase → Authentication → Emails → SMTP.

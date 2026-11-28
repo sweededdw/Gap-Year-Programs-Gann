@@ -1,5 +1,5 @@
 /*
- * Gap Year Finder — program data
+ * My Israel Gap Year — program data
  * Research date: 2026-11-24. Cycle: programs starting fall 2027 (2027–28).
  *
  * Rule: only put facts here that came from a source. Anything a program does not

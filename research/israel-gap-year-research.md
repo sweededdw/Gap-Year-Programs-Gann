@@ -1,6 +1,6 @@
 # Israel Gap Year Programs: Research Notes
 
-*Compiled 2026-11-24 for the Gap Year Finder. Prices are what programs published at that date; confirm with each program before quoting to families.*
+*Compiled 2026-11-24 for My Israel Gap Year. Prices are what programs published at that date; confirm with each program before quoting to families.*
 
 ---
 

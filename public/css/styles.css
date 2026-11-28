@@ -787,11 +787,11 @@ html, body { overscroll-behavior-x: none; }
 .logo-mark { display: block; flex: none; height: 40px; width: 40px; }
 .wordmark { display: flex; flex-direction: column; line-height: 1; }
 .wm-title { font-family: "Fraunces", Georgia, serif; font-weight: 700; color: var(--wm-title); font-size: 20px; letter-spacing: -0.005em; }
-.wm-sub { font-family: var(--font); font-weight: 600; color: var(--wm-sub); font-size: 7.5px; letter-spacing: 0.5em; text-transform: uppercase; margin-top: 4px; margin-right: -0.5em; }
+.wm-sub { font-family: var(--font); font-weight: 600; color: var(--wm-sub); font-size: 7.5px; letter-spacing: 0.5em; text-transform: uppercase; margin-bottom: 4px; margin-right: -0.5em; }
 .auth-brand { gap: 14px; }
 .auth-brand .logo-mark { height: 64px; width: 64px; }
 .wm-auth .wm-title { font-size: 30px; }
-.wm-auth .wm-sub { font-size: 10.5px; margin-top: 6px; }
+.wm-auth .wm-sub { font-size: 10.5px; margin-bottom: 6px; }
 
 /* Daily life bullets */
 .life-item > div { min-width: 0; }
@@ -1145,7 +1145,7 @@ a.acct-item { color: var(--text); text-decoration: none; }
   .brand { gap: 8px; }
   .brand .logo-mark { width: 34px; height: 34px; }
   .wm-header .wm-title { font-size: 17px; }
-  .wm-header .wm-sub { font-size: 6.5px; margin-top: 3px; }
+  .wm-header .wm-sub { font-size: 6.5px; margin-bottom: 3px; }
   .topbar-tools { margin-left: auto; }
   .topbar .theme-label { display: none; }
   .nav-toggle { display: inline-flex; }

@@ -74,7 +74,7 @@ await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,
 
 // Undo instead of "Are you sure?", copy-link buttons, page titles, the empty Saved list.
 await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.colleges=[{name:"Brandeis University",policy:"",deadline:"",status:"",app:"",plan:"",appDeadline:"",notes:""}]; s.saved={}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/results"; location.reload(); return true})()`); await sleep(1300);
-ok('page title names the page', await ev(`document.title`)==='Your top 3 · Israel Gap Year Finder');
+ok('page title names the page', await ev(`document.title`)==='Your top 3 · My Israel Gap Year');
 await ev(`document.querySelector(".results [data-act=restart]").click(); true`); await sleep(500);
 ok('restarting the quiz asks nothing and offers Undo', await ev(`location.hash==="#/start" && !!document.querySelector(".undo-toast .ut-undo") && JSON.parse(localStorage.getItem("gyf:v1")).quiz.done===false`));
 await ev(`document.querySelector(".undo-toast .ut-undo").click(); true`); await sleep(500);
@@ -122,7 +122,7 @@ ok('Discover pages show Swipe · Top 3 · Saved ('+tabsTxt+')', tabsTxt==='Swipe
 const sp1 = await ev(`(()=>{const p=document.querySelector(".subtabs .sub-pill"), a=document.querySelector(".subtabs a.on"); return p&&a ? Math.abs(p.getBoundingClientRect().left-a.getBoundingClientRect().left) : -1})()`);
 await ev(`document.querySelector('.subtabs a[data-sub="list"]').click(); true`); await sleep(700);
 const sv = await ev(`(()=>{const p=document.querySelector(".subtabs .sub-pill"), a=document.querySelector(".subtabs a.on"); return {hash:location.hash, on:a.dataset.sub, cur:a.getAttribute("aria-current"), dx:Math.abs(p.getBoundingClientRect().left-a.getBoundingClientRect().left), navActive:document.querySelector(".topnav a.active").dataset.nav, title:document.title}})()`);
-ok('Saved tab opens the saved list, and Discover stays lit up top '+JSON.stringify(sv), sp1>=0 && sp1<2 && sv.hash==='#/my-list' && sv.on==='list' && sv.cur==='page' && sv.dx<2 && sv.navActive==='discover' && sv.title==='Saved · Israel Gap Year Finder');
+ok('Saved tab opens the saved list, and Discover stays lit up top '+JSON.stringify(sv), sp1>=0 && sp1<2 && sv.hash==='#/my-list' && sv.on==='list' && sv.cur==='page' && sv.dx<2 && sv.navActive==='discover' && sv.title==='Saved · My Israel Gap Year');
 await ev(`location.hash="#/browse"; true`); await sleep(500);
 
 // Quiz pickers: segmented single choices, check chips, the budget ruler, the card scroller, the floating bar.

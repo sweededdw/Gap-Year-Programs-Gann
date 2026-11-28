@@ -62,7 +62,7 @@
       '<section class="ct-card ct-email" aria-labelledby="ct-email-h">' +
       '<h2 id="ct-email-h">Email us</h2>' +
       '<p class="ct-addr">' + EMAIL + "</p>" +
-      '<div class="ct-actions"><a class="btn primary" href="' + mailto("Israel Gap Year Finder") + '">' + MAIL + " Write an email</a>" +
+      '<div class="ct-actions"><a class="btn primary" href="' + mailto("My Israel Gap Year") + '">' + MAIL + " Write an email</a>" +
       '<button class="btn copy-btn" type="button" data-ct="copy"><span class="cp-a">' + COPY + ' Copy address</span><span class="cp-b" aria-hidden="true">' + CHECK + " Copied</span></button></div>" +
       "</section>" +
       '<section class="ct-card ct-suggest" id="suggest" aria-labelledby="ct-suggest-h">' +

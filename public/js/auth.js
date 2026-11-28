@@ -73,7 +73,7 @@
     document.querySelectorAll("[data-show]").forEach((el) => {
       el.hidden = el.dataset.show.split(" ").indexOf(m) < 0;
     });
-    document.title = (c.doc || c.title) + " · Israel Gap Year Finder";
+    document.title = (c.doc || c.title) + " · My Israel Gap Year";
     document.body.dataset.mode = m; // the photo shrinks on phones once a form is open
     if (!keepMessage) hideMsg();
     riseIn();

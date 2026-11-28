@@ -1,4 +1,4 @@
-/* Israel Gap Year Finder — app logic (no build step, no dependencies). */
+/* My Israel Gap Year — app logic (no build step, no dependencies). */
 (function () {
   "use strict";
 
@@ -278,7 +278,7 @@
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), account: email || null, data: state, community: community }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "gap-year-finder-my-data.json";
+    a.download = "my-israel-gap-year-data.json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -476,7 +476,7 @@
   const TITLES = { quiz: "Find your year", swipe: "Discover", results: "Your top 3", finder: "All programs", list: "Saved", colleges: "Colleges", compare: "Compare", community: "Community", contact: "Contact", admin: "Edit site data" };
   function navState() {
     const pageName = current.view === "detail" && byId[current.id] ? byId[current.id].name : TITLES[current.view];
-    document.title = (pageName ? pageName + " · " : "") + "Israel Gap Year Finder";
+    document.title = (pageName ? pageName + " · " : "") + "My Israel Gap Year";
     document.querySelectorAll("[data-nav]").forEach((a) => {
       a.classList.toggle("active", a.dataset.nav === NAV_FOR[current.view]);
     });
@@ -490,7 +490,7 @@
   function renderHome() {
     $app.innerHTML =
       '<section class="home-video">' +
-      '<video class="promo-video" controls playsinline preload="metadata" poster="media/promo-poster.jpg" width="1920" height="1080" aria-label="Israel Gap Year Finder video">' +
+      '<video class="promo-video" controls playsinline preload="metadata" poster="media/promo-poster.jpg" width="1920" height="1080" aria-label="My Israel Gap Year video">' +
       '<source src="media/israel-gap-year-finder-promo.mp4" type="video/mp4"></video>' +
       '</section>' +
       '<p class="home-cta"><a class="btn primary big" href="' + (quiz().done ? "#/results" : "#/start") + '">' + (quiz().done ? "See your top 3" : "Find your year") + "</a>" +
@@ -498,7 +498,7 @@
       '<section class="video-credits" aria-label="Video credits"><h2>Video credits</h2>' +
       '<p><strong>Photos</strong> from Unsplash, used under the <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash License</a>: <a href="https://unsplash.com/photos/PiU7uW9ZX9c" target="_blank" rel="noopener">Thomas Vogel</a>, <a href="https://unsplash.com/photos/TgUs0JOtXZA" target="_blank" rel="noopener">Bruno Aguirre</a>, <a href="https://unsplash.com/photos/d_so1tRFKJk" target="_blank" rel="noopener">Sander Crombach</a>, <a href="https://unsplash.com/photos/mNkxc_7yX-o" target="_blank" rel="noopener">Maayan Nemanov</a>, <a href="https://unsplash.com/photos/qgyyK3QVy9g" target="_blank" rel="noopener">menachem weinreb</a>, <a href="https://unsplash.com/photos/iuynaSIE7Tg" target="_blank" rel="noopener">Jonny Gios</a>, <a href="https://unsplash.com/photos/VkZuNpXxdIg" target="_blank" rel="noopener">Robert Bye</a>, <a href="https://unsplash.com/photos/eTa53Uf0StE" target="_blank" rel="noopener">Sammy Leigh Scholl</a>, <a href="https://unsplash.com/photos/j-g3z4-7V3w" target="_blank" rel="noopener">goni nachmani</a>, <a href="https://unsplash.com/photos/X_aF9qf2lIk" target="_blank" rel="noopener">Sylvain Brison</a>, Roi Solomon (<a href="https://unsplash.com/photos/4zfLHZ-g5p4" target="_blank" rel="noopener">1</a>, <a href="https://unsplash.com/photos/7fPQWx4Jkic" target="_blank" rel="noopener">2</a>), <a href="https://unsplash.com/photos/ZQ-e8l9ULVA" target="_blank" rel="noopener">Vera Gorbunova</a>, <a href="https://unsplash.com/photos/6iQYuGo42Uo" target="_blank" rel="noopener">Viktor SOLOMONIK</a>, <a href="https://unsplash.com/photos/IB3ssMDyDSY" target="_blank" rel="noopener">Arno Smit</a>, Micah Camper (<a href="https://unsplash.com/photos/HeOkiMENrw4" target="_blank" rel="noopener">1</a>, <a href="https://unsplash.com/photos/_Ou7g0w3wUU" target="_blank" rel="noopener">2</a>, <a href="https://unsplash.com/photos/jK6Z2dupM3U" target="_blank" rel="noopener">3</a>), PIERRE LEMON (<a href="https://unsplash.com/photos/h_bPuESqmDY" target="_blank" rel="noopener">1</a>, <a href="https://unsplash.com/photos/JvSUjAMKA6s" target="_blank" rel="noopener">2</a>), <a href="https://unsplash.com/photos/aZ8kboPshm8" target="_blank" rel="noopener">Piotr Musioł</a>, <a href="https://unsplash.com/photos/7pkwUyKVNTM" target="_blank" rel="noopener">Noam Cohen</a>, <a href="https://unsplash.com/photos/U-0GzSly-i8" target="_blank" rel="noopener">Levi Meir Clancy</a>, <a href="https://unsplash.com/photos/3k3l2brxmwQ" target="_blank" rel="noopener">Joel Muniz</a>.</p>' +
       '<p><strong>Video footage:</strong> stock clips of Israel. <strong>Music:</strong> an original score made for this video.</p>' +
-      '<p><strong>Program logos</strong> belong to their organizations (Young Judaea Year Course, Kivunim, Hevruta (Shalom Hartman Institute), Aardvark Israel, Tel Aviv University, FZY, Israel XP at Bar-Ilan University, World Bnei Akiva, the Hebrew University of Jerusalem and Tzofim) and appear only to show programs listed on this site. None of these programs has endorsed Israel Gap Year Finder.</p>' +
+      '<p><strong>Program logos</strong> belong to their organizations (Young Judaea Year Course, Kivunim, Hevruta (Shalom Hartman Institute), Aardvark Israel, Tel Aviv University, FZY, Israel XP at Bar-Ilan University, World Bnei Akiva, the Hebrew University of Jerusalem and Tzofim) and appear only to show programs listed on this site. None of these programs has endorsed My Israel Gap Year.</p>' +
       '</section>';
     const fresh = $app.querySelector("video.promo-video");
     if (homeVideo && fresh) fresh.replaceWith(homeVideo); else homeVideo = fresh;

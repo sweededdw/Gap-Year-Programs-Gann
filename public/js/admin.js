@@ -338,7 +338,7 @@
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), programs, colleges }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "gap-year-finder-site-data-" + today() + ".json";
+    a.download = "my-israel-gap-year-site-data-" + today() + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }

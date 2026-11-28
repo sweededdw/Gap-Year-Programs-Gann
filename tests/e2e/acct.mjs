@@ -57,7 +57,7 @@ await ev(`document.getElementById('account').open=true; true`); await sleep(150)
 await shot('acct-menu', 1280, 400);
 ok('account menu (not an admin): download, delete data, delete account, log out', (await ev(`[...document.querySelectorAll('.acct-item')].filter(b=>!b.hidden).map(b=>b.textContent).join('|')`))==='Download my data|Delete my saved data|Delete my account|Log out');
 await ev(`window.__dl=null; HTMLAnchorElement.prototype.click=function(){ window.__dl=this.download; window.__href=this.href; }; document.getElementById('acct-download').click(); true`); await sleep(200);
-ok('download gives a JSON file of your data', (await ev('window.__dl'))==='gap-year-finder-my-data.json' && /^blob:/.test(await ev('window.__href')));
+ok('download gives a JSON file of your data', (await ev('window.__dl'))==='my-israel-gap-year-data.json' && /^blob:/.test(await ev('window.__href')));
 await ev(`window.confirm=()=>true; document.getElementById('acct-delete').click(); true`); await sleep(900);
 r = await rows();
 ok('delete wipes the account copy and this browser', Object.keys(r['uid-0'].state.saved||{}).length===0 && await savedCount()==='0' && /deleted/.test(await ev(`document.getElementById('banner').textContent`)) && !(await ev(`Object.keys(localStorage).some(k=>k.indexOf('gyf:v1:uid-0')===0 && Object.keys(JSON.parse(localStorage.getItem(k)).saved||{}).length)`)));
