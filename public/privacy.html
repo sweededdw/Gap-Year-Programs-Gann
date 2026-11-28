@@ -37,7 +37,7 @@
 
     <article class="card legal-card">
       <h1>Privacy</h1>
-      <p class="muted">Last updated November 26, 2026</p>
+      <p class="muted">Last updated November 28, 2026</p>
 
       <h2>What we store</h2>
       <ul>
@@ -46,6 +46,7 @@
         <li><strong>What you save on the site:</strong> programs you save or pass on, your quiz answers, application progress and notes, and the colleges you track.</li>
         <li><strong>Community profile (only if you make one):</strong> the name you choose to show, and optionally your school and graduation year, the groups you join (like BBYO or NCSY), and the programs on your list if you choose to share it (sharing is off until you turn it on). Your profile is private until you turn on "Show my profile to other students". Once it's on, logged-in students on this site can see it. Logged-out visitors never can. You can make it private or delete it any time on the Community page.</li>
         <li><strong>Student groups and reports:</strong> groups you create (name, description and type) are seen only by you and the site admins until an admin approves them. If you report a group or a profile, only the admins see your report and its reason. Names and descriptions with hateful wording are refused automatically.</li>
+        <li><strong>Email settings (only if you turn on deadline emails):</strong> whether reminders are on, and a record of which reminders we already sent, so you never get the same one twice.</li>
         <li><strong>Error reports:</strong> when something breaks in your browser, the site records the page address, the error message and your browser type, linked to your account. Only the site's admins can see these, and they're used only to fix problems.</li>
         <li><strong>Visit counts:</strong> we use Vercel Web Analytics to count page views. It doesn't use cookies.</li>
       </ul>
@@ -55,7 +56,7 @@
         <li>Accounts and saved data are stored with <strong>Supabase</strong> (our database and login provider). Database rules make sure your account can read and change only your own saved data, and that other students see only the community profiles people chose to show. Site admins can hide a community profile that breaks the rules.</li>
         <li>The site runs on <strong>Vercel</strong>.</li>
         <li>A copy of what you save is also kept in your own browser, so it still works if the connection drops.</li>
-        <li>Emails to confirm your account or reset your password are sent through our login provider.</li>
+        <li>Emails to confirm your account or reset your password are sent through our login provider. Deadline reminders and a one-time welcome email are sent through <strong>Resend</strong>, which receives only your email address and the email itself. Every reminder has a link to turn them off.</li>
         <li>The log-in page may show a short security check from <strong>Cloudflare Turnstile</strong> to stop bots creating accounts.</li>
       </ul>
 

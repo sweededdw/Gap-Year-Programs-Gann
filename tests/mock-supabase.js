@@ -153,6 +153,18 @@ window.supabase = { createClient: function () {
       const key = 'mock:t:' + name, all = J(key, '[]');
       const hit = (r) => q.filters.every(([c, v]) => String(r[c]) === String(v));
       if (COMMUNITY[name]) return community(name, q, hit);
+      if (name === 'email_prefs') {
+        // Each student sees and sets only their own switch (0008_emails.sql).
+        const me = uidNow();
+        if (!me) return { data: null, error: { code: '42501', message: 'permission denied for table email_prefs' } };
+        if (q.op === 'upsert') {
+          if (q.payload.user_id !== me) return { data: null, error: { code: '42501', message: 'new row violates row-level security policy for table "email_prefs"' } };
+          const rest = all.filter((r) => r.user_id !== me);
+          rest.push({ user_id: me, reminders: !!q.payload.reminders, updated_at: stamp() }); W(key, rest); return { data: null, error: null };
+        }
+        const out = all.filter((r) => r.user_id === me).filter(hit);
+        return { data: q.single ? out[0] || null : out, error: null };
+      }
       if (name === 'suggestions') {
         // Anyone can send; only admins read or delete (0007_suggestions.sql).
         const admin0 = !!LS.getItem('mock:admin');
@@ -200,6 +212,8 @@ window.supabase = { createClient: function () {
     const api = {
       select() { return api; },
       insert(p) { q.op = 'insert'; q.payload = p; return api; },
+      upsert(p) { q.op = 'upsert'; q.payload = p; return api; },
+      maybeSingle() { q.single = true; return api; },
       update(p) { q.op = 'update'; q.payload = p; return api; },
       delete() { q.op = 'delete'; return api; },
       eq(c, v) { q.filters.push([c, v]); return api; },

@@ -8,3 +8,4 @@ node_modules/
 
 # Test screenshots and browser profiles
 tests/out/
+node_modules

@@ -193,3 +193,23 @@ ok("creator deletes the group; memberships and reports go with it", r.rows.lengt
 r = await as("f", `insert into student_groups (name, description, kind) values ('Camp Ramah Poconos alumni', 'Campers and staff from recent summers', 'camp') returning id, status, kind`);
 ok("student creates a camp group; it starts pending", !r.error && r.rows[0].kind === "camp" && r.rows[0].status === "pending");
 ok("unknown group type refused", !!(await as("f", `insert into student_groups (name, kind) values ('Mystery crew', 'cult')`)).error);
+
+// ---- 0008: email switch + send log ----
+{
+  const S = "00000000-0000-0000-0000-0000000000b8", A = "00000000-0000-0000-0000-00000000000a";
+  await db.exec(`insert into auth.users values ('${S}', 'mail@x')`);
+  USERS.m = S;
+  ok("student turns deadline emails on", !(await as("m", `insert into email_prefs (user_id, reminders) values ('${S}', true)`)).error);
+  ok("can't turn them on for someone else", !!(await as("m", `insert into email_prefs (user_id, reminders) values ('${A}', true)`)).error);
+  let r = await as("m", `insert into email_prefs (user_id, reminders) values ('${S}', false) on conflict (user_id) do update set user_id = excluded.user_id, reminders = excluded.reminders returning reminders`);
+  ok("the site's upsert works (turn off again)", !r.error && r.rows[0].reminders === false);
+  ok("student can't read the unsubscribe token", !!(await as("m", "select unsub_token from email_prefs")).error);
+  ok("student can't set the unsubscribe token", !!(await as("m", `update email_prefs set unsub_token = gen_random_uuid() where user_id = '${S}'`)).error);
+  ok("other students can't see the switch", (await as("admin", "select user_id from email_prefs")).rows.length === 0);
+  ok("anon can't read it", !!(await as("anon", "select user_id from email_prefs")).error);
+  ok("server can find a row by token", (await db.query("select count(*)::int n from email_prefs where unsub_token is not null")).rows[0].n === 1);
+  ok("students can't read or write the send log", !!(await as("m", "select * from email_log")).error && !!(await as("m", `insert into email_log (kind, key) values ('welcome', 'x')`)).error);
+  await db.query(`insert into email_log (kind, key, user_id) values ('welcome', '${S}', '${S}')`);
+  r = await db.query(`insert into email_log (kind, key, user_id) values ('welcome', '${S}', '${S}') on conflict (kind, key) do nothing returning id`);
+  ok("same email can't be logged twice", r.rows.length === 0);
+}

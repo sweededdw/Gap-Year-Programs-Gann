@@ -3,6 +3,12 @@
   "framework": null,
   "outputDirectory": "public",
   "cleanUrls": true,
+  "crons": [
+    { "path": "/api/cron/emails", "schedule": "0 13 * * *" }
+  ],
+  "functions": {
+    "api/cron/emails.js": { "includeFiles": "public/js/data.js", "maxDuration": 60 }
+  },
   "redirects": [
     { "source": "/map", "destination": "/", "permanent": false }
   ],

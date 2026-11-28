@@ -16,6 +16,8 @@ replacing old rules with the same ones; choose **Run this query**.
 | `migrations/0004_student_groups.sql` | Student-created groups with admin review, a hateful-wording filter (`blocked_terms`, editable in the table editor), reports, and limits | Run after 0003 |
 | `migrations/0005_list_sharing.sql` | "Interested" = on your list; a student chooses to share their list (off by default) | Run after 0004 |
 | `migrations/0006_camp_groups.sql` | "Camp" as a type of student-created group | Run after 0005 |
+| `migrations/0007_suggestions.sql` | Contact-page suggestions (admins read them) | Run after 0006 |
+| `migrations/0008_emails.sql` | Deadline-email switch per student, and a log so no email is sent twice | Run after 0007 |
 
 New database changes always go in a new numbered file (`0003_...sql`), never by editing an old one, so every
 copy of the database (production, a staging copy, a fresh project) can be brought to the same state.

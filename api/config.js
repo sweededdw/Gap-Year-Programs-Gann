@@ -28,6 +28,7 @@ module.exports = (req, res) => {
       // (Only says WHETHER the secret key exists; the key itself never leaves the server.)
       accountDeletion: !!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY),
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
+      emails: !!process.env.RESEND_API_KEY, // deadline emails (api/cron/emails.js)
     })
   );
 };

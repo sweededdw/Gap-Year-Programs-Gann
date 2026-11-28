@@ -17,7 +17,7 @@ function serve(port, mode) {
     let u = decodeURIComponent(new URL(q.url, "http://x").pathname);
     if (u === "/api/config") {
       if (mode === "noconfig" || mode === "csp") return json(r, 503, { error: "Supabase is not configured", missing: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] });
-      return json(r, 200, { url: "https://mock.supabase.co", key: "sb_publishable_test", accountDeletion: true, turnstileSiteKey: mode === "turnstile" ? "1x00000000000000000000AA" : null });
+      return json(r, 200, { url: "https://mock.supabase.co", key: "sb_publishable_test", accountDeletion: true, emails: true, turnstileSiteKey: mode === "turnstile" ? "1x00000000000000000000AA" : null });
     }
     if (u === "/api/delete-account") {
       if (q.method !== "POST") return json(r, 405, { error: "Use POST." });

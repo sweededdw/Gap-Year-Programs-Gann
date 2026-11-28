@@ -965,6 +965,10 @@ table.cmp { font-size: 15px; line-height: 1.55; min-width: 780px; }
 .acct-item:hover { background: var(--surface-2); }
 .acct-item.danger { color: var(--bad); }
 a.acct-item { color: var(--text); text-decoration: none; }
+.acct-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.acct-state { font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 8px; border-radius: 999px; background: var(--surface-2); }
+.acct-toggle[aria-pressed="true"] .acct-state { color: var(--ok); }
+.acct-toggle[aria-busy="true"] { opacity: .6; }
 #banner .btn { margin-left: 8px; }
 @media (max-width: 600px) {
   .acct-menu .user-name { display: none; }

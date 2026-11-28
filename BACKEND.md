@@ -23,10 +23,10 @@ How accounts, data and email work, and the dashboard settings to check. The site
 1. **Authentication → URL Configuration**
    - Site URL: `https://www.myisraelgapyear.com`
    - Redirect URLs: `https://www.myisraelgapyear.com/login`, `https://israel-gap-year-finder.vercel.app/login` (and `http://localhost:3001/login` for local testing)
-2. **Authentication → Emails → SMTP Settings** (Gmail)
-   - Host `smtp.gmail.com`, port `465`, username = the Gmail address, password = its **App Password** (never your normal password; don't share it with anyone).
-   - Sender email = the same Gmail address. Sender name: `My Israel Gap Year`.
-   - Gmail limits sending to roughly 500 emails a day. If signups grow past that, switch to a sending service such as Resend or Postmark on your own domain.
+2. **Authentication → Emails → SMTP Settings** (Resend, on myisraelgapyear.com; see "Automated emails" below for setting up Resend)
+   - Host `smtp.resend.com`, port `465`, username `resend`, password = your Resend API key.
+   - Sender email `hello@myisraelgapyear.com`. Sender name: `My Israel Gap Year`.
+   - Until Resend is set up, the old Gmail settings keep working (host `smtp.gmail.com`, port `465`, the Gmail address and its App Password), with a limit of about 500 emails a day.
 3. **Authentication → Emails → Templates:** paste the four templates from `supabase/email-templates/` (subjects are in that folder's README).
 4. **Authentication → Sign In / Providers → Email**
    - Keep **Confirm email** on (it is now).
@@ -46,6 +46,26 @@ How accounts, data and email work, and the dashboard settings to check. The site
    1. Cloudflare dashboard → Turnstile → Add widget. Hostnames `www.myisraelgapyear.com`, `myisraelgapyear.com` and `israel-gap-year-finder.vercel.app`, mode **Managed**.
    2. Vercel → add `TURNSTILE_SITE_KEY` = the **site key** (Production). Redeploy, open `/login` and check the security box appears.
    3. Only then: Supabase → Authentication → Attack Protection → enable CAPTCHA → Turnstile → paste the **secret key**.
-6. **Faster email** (when ready): buy a domain, set up Resend on it, and put Resend's SMTP details in Supabase → Authentication → Emails → SMTP.
+6. **Email from your own domain and automated emails:** see "Automated emails" below.
 7. **Optional staging copy:** see `supabase/README.md`.
 8. **Privacy page contact:** decide which email students should write to; it gets added to `/privacy`.
+
+## Automated emails (added 2026-11-28)
+A daily job (`api/cron/emails.js`, scheduled in `vercel.json` for 13:00 UTC, 8am Eastern in winter) sends through Resend:
+- **Deadline reminders**, only to students who turn on **Deadline emails** in the account menu. Covers the programs on their list (application deadlines until they apply, deposit, their interview, decision release while waiting, commit date once accepted) and their colleges' deferral request dates. One email a week ahead (2-7 days left) and one the day before or the day of. Each has an unsubscribe link (`/api/unsubscribe`) and the one-click unsubscribe header that Gmail and Apple Mail show.
+- **A welcome email**, once, to each account confirmed in the last 3 days.
+- **New Contact-page suggestions**, to every admin's email (or `ADMIN_EMAIL` if there are no admins).
+
+Every email is recorded in `email_log` before it goes out, so nothing is ever sent twice, even if the job runs again. The job reads program dates from `public/js/data.js` plus admin edits, so the reminders match what the site shows.
+
+**To switch it on:**
+1. **Run migration 0008.** SQL editor → paste `supabase/migrations/0008_emails.sql` → Run.
+2. **Resend:** sign up at resend.com → Domains → Add `myisraelgapyear.com` (region US East). Add the DNS records it shows in Vercel → Domains → myisraelgapyear.com → DNS Records, and wait for "Verified". Then API Keys → create a key with sending access.
+3. **Vercel → Settings → Environment Variables** (Production, type Sensitive):
+   - `RESEND_API_KEY` = the Resend key. The account-menu switch appears once this is set.
+   - `CRON_SECRET` = any long random string (run `openssl rand -hex 24` in Terminal). Vercel sends it to the job so nobody else can trigger it.
+   - Optional: `EMAIL_FROM` (default `My Israel Gap Year <hello@myisraelgapyear.com>`), `EMAIL_REPLY_TO` (default the site's Gmail), `ADMIN_EMAIL`.
+4. Redeploy. Vercel → project → Settings → Cron Jobs lists the job, with a **Run** button for a test.
+5. To preview without sending: `curl -H "Authorization: Bearer <CRON_SECRET>" "https://www.myisraelgapyear.com/api/cron/emails?dry=1"` lists who would get what.
+
+**Receiving email at the domain:** Resend only sends. To read replies at `hello@myisraelgapyear.com`, set up forwarding (for example ImprovMX, free) and add its MX and SPF records in Vercel DNS.

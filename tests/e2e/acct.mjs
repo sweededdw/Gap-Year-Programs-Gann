@@ -55,7 +55,7 @@ ok("'Keep mine' overwrites with this device's data", Object.keys((await rows())[
 // account menu
 await ev(`document.getElementById('account').open=true; true`); await sleep(150);
 await shot('acct-menu', 1280, 400);
-ok('account menu (not an admin): download, delete data, delete account, log out', (await ev(`[...document.querySelectorAll('.acct-item')].filter(b=>!b.hidden).map(b=>b.textContent).join('|')`))==='Download my data|Delete my saved data|Delete my account|Log out');
+ok('account menu (not an admin): deadline emails, download, delete data, delete account, log out', (await ev(`[...document.querySelectorAll('.acct-item')].filter(b=>!b.hidden).map(b=>b.textContent).join('|')`))==='Deadline emailsOff|Download my data|Delete my saved data|Delete my account|Log out');
 await ev(`window.__dl=null; HTMLAnchorElement.prototype.click=function(){ window.__dl=this.download; window.__href=this.href; }; document.getElementById('acct-download').click(); true`); await sleep(200);
 ok('download gives a JSON file of your data', (await ev('window.__dl'))==='my-israel-gap-year-data.json' && /^blob:/.test(await ev('window.__href')));
 await ev(`window.confirm=()=>true; document.getElementById('acct-delete').click(); true`); await sleep(900);
