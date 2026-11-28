@@ -167,6 +167,13 @@
   let conflict = false;    // true while another device's newer save is waiting for a decision
 
   const localKey = () => STORE_KEY + (userId ? ":" + userId : "");
+  // Demo account: each login starts fresh at the quiz, and nothing it does is kept. Its progress lives only in
+  // this tab (sessionStorage), so a refresh mid-demo keeps your place, and closing the tab or logging out drops it.
+  // To make another account a demo, add its email here.
+  const DEMO_EMAILS = ["israelgapyearfinder@gmail.com"];
+  const DEMO_STARTED = "gyf:demo-started";
+  let demo = false;
+  const box = () => (demo ? sessionStorage : localStorage);
   // Guests browse without an account; their list stays in this browser (under the plain key) until they sign up.
   const GUEST_KEY = "gyf:guest";
   const isGuest = () => {
@@ -179,7 +186,7 @@
   }
   function loadLocal() {
     try {
-      const raw = localStorage.getItem(localKey());
+      const raw = box().getItem(localKey());
       if (raw) {
         const s = JSON.parse(raw);
         if (s && typeof s === "object") return Object.assign(blankState(), s);
@@ -188,7 +195,7 @@
     return blankState();
   }
   function saveLocal() {
-    try { localStorage.setItem(localKey(), JSON.stringify(state)); } catch (e) { /* ignore */ }
+    try { box().setItem(localKey(), JSON.stringify(state)); } catch (e) { /* ignore */ }
   }
   function banner(text) {
     const b = document.getElementById("banner");
@@ -295,7 +302,7 @@
   }
   function save() {
     saveLocal(); // always keep a local copy as a safety net
-    if (sb && COMM) COMM.syncSaved(); // the shared list follows the saved list (if the student shares it)
+    if (sb && COMM && !demo) COMM.syncSaved(); // the shared list follows the saved list (if the student shares it)
     if (sb && remoteOk) {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(pushRemote, 500); // batch rapid typing into one request
@@ -2483,11 +2490,19 @@
     document.getElementById("acct-delete").addEventListener("click", deleteData);
     flushErrors();
     document.getElementById("logout").addEventListener("click", async () => {
+      try { sessionStorage.removeItem(DEMO_STARTED); } catch (e) { /* ignore */ }
       await pushRemote();
       await sb.auth.signOut();
       location.replace("/login");
     });
-    sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") location.replace("/login"); });
+    sb.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_OUT") return;
+      try { sessionStorage.removeItem(DEMO_STARTED); } catch (e) { /* ignore */ }
+      location.replace("/login");
+    });
+
+    demo = DEMO_EMAILS.indexOf(String(user.email || "").toLowerCase()) !== -1;
+    if (demo) return startDemo(user);
 
     const [{ data: row, error }] = await Promise.all([
       sb.from(TABLE).select("state, updated_at").eq("user_id", userId).maybeSingle(),
@@ -2519,6 +2534,31 @@
     route();
     // Fetch Community's data while the browser is idle, so the tab opens straight to its content.
     (window.requestIdleCallback || ((f) => setTimeout(f, 400)))(() => { Promise.resolve(COMM.load()).catch(() => {}); });
+  }
+  // The demo account: wipe anything left from before (the account copy, this browser's copies, community
+  // data) once per login, open the quiz, and never write to the account while the demo runs.
+  async function startDemo(user) {
+    remoteOk = false;
+    let fresh = true;
+    try { fresh = sessionStorage.getItem(DEMO_STARTED) !== user.id; } catch (e) { /* storage blocked: always fresh */ }
+    await Promise.all([loadEdits().catch((e) => logError("Loading edits failed: " + (e && e.message))), checkAdmin()]);
+    if (fresh) {
+      state = blankState();
+      try {
+        Object.keys(localStorage).filter((k) => k.indexOf(STORE_KEY) === 0).forEach((k) => localStorage.removeItem(k));
+        sessionStorage.removeItem(localKey());
+        sessionStorage.setItem(DEMO_STARTED, user.id);
+      } catch (e) { /* ignore */ }
+      try { await sb.from(TABLE).update({ state: blankState(), updated_at: new Date().toISOString() }).eq("user_id", userId); } catch (e) { /* no row yet */ }
+      if (COMM) { try { await COMM.deleteAll(); } catch (e) { /* the tables may not exist yet */ } }
+      saveLocal();
+      if (location.hash !== "#/start") history.replaceState(null, "", "/#/start");
+    } else {
+      state = loadLocal();
+    }
+    banner("Demo account: you start fresh at the quiz each time you log in, and nothing is kept.");
+    document.getElementById("storage-note").textContent = "This is the demo account, so nothing you do here is saved.";
+    route();
   }
   init();
 })();

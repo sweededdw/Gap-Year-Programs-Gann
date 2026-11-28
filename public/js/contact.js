@@ -3,7 +3,7 @@
 // them on the admin page). If that can't be reached, the same message opens as an email instead.
 (function () {
   "use strict";
-  const EMAIL = "israelgapyearfinder@gmail.com";
+  const EMAIL = "contact@myisraelgapyear.com";
   const KINDS = [["program", "A program"], ["feature", "A feature"], ["fix", "A fix"], ["other", "Something else"]];
   const PROMPTS = {
     program: "Which program, and a link to its site if you have one",

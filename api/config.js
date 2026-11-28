@@ -28,7 +28,8 @@ module.exports = (req, res) => {
       // (Only says WHETHER the secret key exists; the key itself never leaves the server.)
       accountDeletion: !!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY),
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
-      emails: !!process.env.RESEND_API_KEY, // deadline emails (api/cron/emails.js)
+      // Deadline emails (api/cron/emails.js). The key's name is matched in any letter case (e.g. Resend_API_Key).
+      emails: !!Object.keys(process.env).find((k) => k.toUpperCase() === "RESEND_API_KEY" && process.env[k]),
     })
   );
 };

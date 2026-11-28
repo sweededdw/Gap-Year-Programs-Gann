@@ -34,7 +34,7 @@ await nav(B+'/?guest=1#/contact');
 ok('#/contact opens the Contact page with the Home tabs on Contact', /Contact/.test(await text('.contact-page h1')) && await ev(`document.querySelector('#app .subtabs a.on').dataset.sub==='contact'`));
 ok('the page title says Contact', await ev('document.title')==='Contact · My Israel Gap Year');
 ok('the top bar marks Home', await ev(`document.querySelector('.topnav a.active').dataset.nav==='home'`));
-ok('the email card shows the address and a mail link', /israelgapyearfinder@gmail\.com/.test(await text('.ct-addr')) && await ev(`document.querySelector('.ct-email a.btn').getAttribute('href').indexOf('mailto:israelgapyearfinder@gmail.com')===0`));
+ok('the email card shows the address and a mail link', /contact@myisraelgapyear\.com/.test(await text('.ct-addr')) && await ev(`document.querySelector('.ct-email a.btn').getAttribute('href').indexOf('mailto:contact@myisraelgapyear.com')===0`));
 ok('there is a suggestion section with four kinds', await shown('.ct-suggest') && await ev(`[...document.querySelectorAll('[data-ct=kind]')].map(b=>b.textContent).join(',')`)==='A program,A feature,A fix,Something else');
 ok('on wide screens the two cards sit side by side', await ev(`(()=>{const a=document.querySelector('.ct-email').getBoundingClientRect(), b=document.querySelector('.ct-suggest').getBoundingClientRect(); return a.right<=b.left && Math.abs(a.top-b.top)<2})()`));
 await sleep(600);

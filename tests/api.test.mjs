@@ -111,7 +111,7 @@ test("delete-account: odd user ids are refused", async () => {
 const E = require("../api/_emails.js");
 const cron = require("../api/cron/emails.js");
 const unsubscribe = require("../api/unsubscribe.js");
-const ENV2 = ["CRON_SECRET", "RESEND_API_KEY", "EMAIL_FROM", "EMAIL_REPLY_TO", "ADMIN_EMAIL"];
+const ENV2 = ["CRON_SECRET", "RESEND_API_KEY", "Resend_API_Key", "EMAIL_FROM", "EMAIL_REPLY_TO", "ADMIN_EMAIL"];
 async function call2(handler, { method = "GET", url = "/", headers = {} } = {}) {
   const res = { statusCode: 200, headers: {}, body: "", setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b || ""; } };
   await handler({ method, url, headers }, res);
@@ -250,4 +250,11 @@ test("unsubscribe: bad tokens are refused without touching the database", async 
 test("config: emails flag follows RESEND_API_KEY", async () => {
   env2(BASE); assert.equal((await call2(config)).json.emails, false);
   env2({ ...BASE, RESEND_API_KEY: "re_x" }); assert.equal((await call2(config)).json.emails, true);
+});
+test("config + cron: the Resend key works under any letter case (Resend_API_Key)", async () => {
+  env2({ ...BASE, Resend_API_Key: "re_x" }); assert.equal((await call2(config)).json.emails, true);
+  env2({ ...CRON, RESEND_API_KEY: "", Resend_API_Key: "re_x" });
+  const { sent } = emailWorld({ claimed: false });
+  const r = await call2(cron, { headers: { authorization: "Bearer cs" } });
+  assert.equal(r.status, 200); assert.ok(!r.json.skipped && sent.length >= 1);
 });

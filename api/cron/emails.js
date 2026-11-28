@@ -24,13 +24,14 @@ module.exports = async (req, res) => {
 
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const resendKey = process.env.RESEND_API_KEY;
+  // Matched in any letter case, so a key saved in Vercel as Resend_API_Key still works.
+  const resendKey = process.env[Object.keys(process.env).find((k) => k.toUpperCase() === "RESEND_API_KEY" && process.env[k]) || "RESEND_API_KEY"];
   const dry = /[?&]dry=1\b/.test(req.url || "");
   if (!url || !secret) return json(res, 503, { error: "Supabase secret key isn't set." });
   if (!resendKey && !dry) return json(res, 200, { skipped: "RESEND_API_KEY isn't set, so no emails are sent yet." });
 
   const from = process.env.EMAIL_FROM || E.NAME + " <hello@myisraelgapyear.com>";
-  const replyTo = process.env.EMAIL_REPLY_TO || "israelgapyearfinder@gmail.com";
+  const replyTo = process.env.EMAIL_REPLY_TO || "contact@myisraelgapyear.com";
   const H = secret.startsWith("sb_secret_") ? { apikey: secret } : { apikey: secret, Authorization: "Bearer " + secret };
 
   async function rest(pathAndQuery, opts = {}) {

@@ -64,8 +64,8 @@ Every email is recorded in `email_log` before it goes out, so nothing is ever se
 3. **Vercel → Settings → Environment Variables** (Production, type Sensitive):
    - `RESEND_API_KEY` = the Resend key. The account-menu switch appears once this is set.
    - `CRON_SECRET` = any long random string (run `openssl rand -hex 24` in Terminal). Vercel sends it to the job so nobody else can trigger it.
-   - Optional: `EMAIL_FROM` (default `My Israel Gap Year <hello@myisraelgapyear.com>`), `EMAIL_REPLY_TO` (default the site's Gmail), `ADMIN_EMAIL`.
+   - Optional: `EMAIL_FROM` (default `My Israel Gap Year <hello@myisraelgapyear.com>`), `EMAIL_REPLY_TO` (default `contact@myisraelgapyear.com`), `ADMIN_EMAIL`.
 4. Redeploy. Vercel → project → Settings → Cron Jobs lists the job, with a **Run** button for a test.
 5. To preview without sending: `curl -H "Authorization: Bearer <CRON_SECRET>" "https://www.myisraelgapyear.com/api/cron/emails?dry=1"` lists who would get what.
 
-**Receiving email at the domain:** Resend only sends. To read replies at `hello@myisraelgapyear.com`, set up forwarding (for example ImprovMX, free) and add its MX and SPF records in Vercel DNS.
+**Receiving email at the domain:** Resend only sends. The site lists `contact@myisraelgapyear.com` as its contact address and replies go there, so set up forwarding (for example ImprovMX, free) and add its MX and SPF records in Vercel DNS.
