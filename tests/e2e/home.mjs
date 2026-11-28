@@ -44,7 +44,7 @@ const bar = await ev('(()=>{const b=document.querySelector(".topbar").getBoundin
 ok('the bar sits lower and taller, with the links in one pill left of center (room on its right for a long name) '+JSON.stringify(bar), bar.h>=80 && bar.navTop>=18 && bar.center<=-10 && bar.center>-160 && bar.toolsGap>=24 && bar.radius>=20 && Math.abs(bar.barVar-bar.h)<3);
 await ev('document.querySelector("[data-nav=compare]").dispatchEvent(new PointerEvent("pointerover",{bubbles:true,pointerType:"mouse"})); true'); await sleep(320);
 const glow = await ev('(()=>{const p=document.querySelector(".nav-pill"), a=document.querySelector("[data-nav=compare]"), pr=p.getBoundingClientRect(), ar=a.getBoundingClientRect(); return {glow:p.classList.contains("glow"), dx:Math.abs(pr.left-ar.left), dw:Math.abs(pr.width-ar.width)}})()');
-ok('hovering a link glides the glowing highlight under it '+JSON.stringify(glow), glow.glow && glow.dx<2 && glow.dw<2);
+ok('hovering a link puts the glowing highlight under it '+JSON.stringify(glow), glow.glow && glow.dx<2 && glow.dw<2);
 await ev('document.querySelector(".topnav").dispatchEvent(new PointerEvent("pointerleave",{pointerType:"mouse"})); true'); await sleep(320);
 ok('leaving the bar returns the highlight to the current page', await ev('(()=>{const p=document.querySelector(".nav-pill"), a=document.querySelector(".topnav > a.active"), pr=p.getBoundingClientRect(), ar=a.getBoundingClientRect(); return !p.classList.contains("glow") && Math.abs(pr.left-ar.left)<2 && a.dataset.nav==="home"})()'));
 await ev('location.hash="#/browse"; true'); await sleep(300);

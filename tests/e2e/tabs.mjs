@@ -22,11 +22,17 @@ await cmd('Emulation.setDeviceMetricsOverride',{width:1366,height:820,deviceScal
 // Scrollbars that take room, as on Windows or macOS set to always show them (headless Chrome hides them).
 await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style'); s.textContent='::-webkit-scrollbar{width:15px}::-webkit-scrollbar-thumb{background:#888}'; document.head.appendChild(s);});`});
 
-const SAMPLER = `(()=>{ window.__sample=(ms)=>new Promise(res=>{ const out=[], t0=performance.now();
+const SAMPLER = `(()=>{ if (!window.__ctl) { window.__ctl=1; document.addEventListener('click', ()=>{ window.__ct=performance.now(); }, true); }
+  const accent=(()=>{const d=document.createElement('i'); d.style.color='var(--accent)'; document.body.appendChild(d); const c=getComputedStyle(d).color; d.remove(); return c;})();
+  window.__sample=(ms, to)=>new Promise(res=>{ const out=[], t0=performance.now(); window.__ct=Infinity;
   const desc=(el)=>!el||!el.tagName?String(el):el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(el.classList.length?'.'+[...el.classList].slice(0,2).join('.'):'');
   const tick=()=>{ const t=performance.now()-t0, app=document.getElementById('app');
     const r=(s)=>{const b=document.querySelector(s).getBoundingClientRect(); return [b.left,b.top,b.width,b.height].map(Math.round).join(',')};
-    out.push({ t:Math.round(t), bar:r('.topbar'), brand:r('.topbar .brand'), nav:r('.topnav'), tools:r('.topbar-tools'), y:Math.round(scrollY),
+    const p=document.querySelector('.topnav .nav-pill'), dest=to&&document.querySelector('.topnav > a[data-nav='+to+']'), pr=p.getBoundingClientRect(), dr=dest?dest.getBoundingClientRect():null;
+    const navMoving=document.getAnimations().filter(a=>a.playState==='running'&&a.effect&&a.effect.target&&a.effect.target.closest&&a.effect.target.closest('.topnav')).map(a=>desc(a.effect.target)+':'+(a.transitionProperty||a.animationName));
+    out.push({ after: performance.now() >= window.__ct, pillOnDest: !!dr && Math.abs(pr.left-dr.left)<1 && Math.abs(pr.width-dr.width)<1, glow: p.classList.contains('glow'),
+      destYellow: !!dest && getComputedStyle(dest).color===accent, activeIsDest: !!dest && dest.classList.contains('active') && document.querySelectorAll('.topnav > a.active').length===1, navMoving,
+      t:Math.round(t), bar:r('.topbar'), brand:r('.topbar .brand'), nav:r('.topnav'), tools:r('.topbar-tools'), y:Math.round(scrollY),
       txt:(app.innerText||'').trim().length, loading:/Loading/.test((app.firstElementChild||{}).textContent||''),
       anims:document.getAnimations().filter(a=>a.playState==='running'&&a.animationName).map(a=>desc(a.effect&&a.effect.target)+':'+a.animationName) });
     if (t<ms) requestAnimationFrame(tick); else res(out); };
@@ -42,13 +48,13 @@ const HASH = { home:'#/', finder:'#/browse', compare:'#/compare', colleges:'#/co
 
 async function everySwitch(who) {
   await ev(SAMPLER);
-  const bad = { moved:[], anim:[], empty:[], loading:[], scroll:[], hash:[] };
+  const bad = { moved:[], anim:[], empty:[], loading:[], scroll:[], hash:[], instant:[], still:[] };
   let switches = 0;
   for (const from of TABS) for (const to of TABS) {
     if (from === to) continue;
     await ev(`location.hash=${JSON.stringify(HASH[from])}; true`); await sleep(250);
     await ev('window.scrollTo(0, 500); true'); await sleep(60);
-    const p = ev('window.__sample(450)'); await sleep(16);
+    const p = ev(`window.__sample(450, ${JSON.stringify(to)})`); await sleep(16);
     await mouseClick(`.topnav > a[data-nav=${to}]`);
     const f = await p; await sleep(80);
     switches++;
@@ -56,12 +62,18 @@ async function everySwitch(who) {
     for (const k of ['bar','brand','nav','tools']) if (new Set(f.map(x=>x[k])).size > 1) bad.moved.push(key + ' ' + k + ' ' + [...new Set(f.map(x=>x[k]))].slice(0,3).join(' | '));
     const a = [...new Set(f.flatMap(x=>x.anims))].filter(n=>/topbar|topnav|nav-sub|^a[.:]/.test(n) || /tb-in|nav-swap/.test(n)); if (a.length) bad.anim.push(key + ' ' + a.join(' '));
     if (f.some(x=>x.txt<40)) bad.empty.push(key);
+    const post = f.filter(x=>x.after);
+    const wrong = post.filter(x=>!(x.pillOnDest && !x.glow && x.destYellow && x.activeIsDest));
+    if (!post.length || wrong.length) bad.instant.push(key + ' ' + JSON.stringify(wrong[0] && {pill:wrong[0].pillOnDest, glow:wrong[0].glow, yellow:wrong[0].destYellow, active:wrong[0].activeIsDest}));
+    const mv = [...new Set(f.flatMap(x=>x.navMoving))]; if (mv.length) bad.still.push(key + ' ' + mv.join(' '));
     if (f.some(x=>x.loading)) bad.loading.push(key);
     if (f[f.length-1].y !== 0) bad.scroll.push(key + ' y=' + f[f.length-1].y);
     if (await ev('location.hash') !== HASH[to]) bad.hash.push(key + ' ' + await ev('location.hash'));
   }
   ok(`${who}: ${switches} tab switches, header, logo, nav and tools never move ${JSON.stringify(bad.moved.slice(0,3))}`, bad.moved.length===0);
   ok(`${who}: nothing in the header animates in on a switch ${JSON.stringify(bad.anim.slice(0,3))}`, bad.anim.length===0);
+  ok(`${who}: from the click on, the new tab is yellow with the highlight already on it, never blue or in between ${JSON.stringify(bad.instant.slice(0,3))}`, bad.instant.length===0);
+  ok(`${who}: nothing in the nav slides or fades during a switch ${JSON.stringify(bad.still.slice(0,3))}`, bad.still.length===0);
   ok(`${who}: the page body is never blank mid-switch ${JSON.stringify(bad.empty.slice(0,3))}`, bad.empty.length===0);
   ok(`${who}: no "Loading" placeholder on any switch ${JSON.stringify(bad.loading.slice(0,3))}`, bad.loading.length===0);
   ok(`${who}: every switch lands at the top ${JSON.stringify(bad.scroll.slice(0,3))}`, bad.scroll.length===0);

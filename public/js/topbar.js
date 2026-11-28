@@ -54,12 +54,15 @@
     if (pill.classList.contains("no-anim")) { void pill.offsetWidth; pill.classList.remove("no-anim"); }
   }
   const items = "a, .nav-back";
+  let picked = null; // the tab just clicked: no hover glow on it until the pointer goes elsewhere
   nav.addEventListener("pointerover", (e) => {
     if (e.pointerType === "touch" || !wide()) return;
     const a = e.target.closest(items);
+    if (a && a === picked) return;
+    picked = null;
     if (a && nav.contains(a) && a !== hoverEl) { hoverEl = a; place(true); }
   });
-  nav.addEventListener("pointerleave", () => { if (hoverEl) { hoverEl.removeAttribute("data-hover"); hoverEl = null; place(true); } });
+  nav.addEventListener("pointerleave", () => { picked = null; if (hoverEl) { hoverEl.removeAttribute("data-hover"); hoverEl = null; place(true); } });
   nav.addEventListener("focusin", (e) => {
     const a = e.target.closest(items);
     if (a && wide() && a.matches(":focus-visible")) { hoverEl = a; place(true); }
@@ -124,7 +127,18 @@
     const g = e.target.closest("[data-group]");
     if (g && !wide()) { e.preventDefault(); openGroup(g, e.detail === 0); return; }
     if (e.target.closest(".nav-back")) { closeGroup(e.detail === 0); return; }
-    if (e.target.closest("a")) setMenu(false);
+    const a = e.target.closest("a");
+    if (a) {
+      // The picked tab shows as the current page the moment it's clicked: yellow, with the highlight
+      // already behind it (no blue hover glow, no slide). The page itself follows on the next frame.
+      if (a.parentElement === nav && a.hasAttribute("data-nav") && wide()) {
+        nav.querySelectorAll(":scope > a[data-nav]").forEach((x) => x.classList.toggle("active", x === a));
+        picked = a;
+      }
+      if (hoverEl) { hoverEl.removeAttribute("data-hover"); hoverEl = null; }
+      place(false);
+      setMenu(false);
+    }
   });
 
   // ---------- 4. Phones: the Menu button opens the bar full screen ----------
