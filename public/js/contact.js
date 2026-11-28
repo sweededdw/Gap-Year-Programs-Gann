@@ -45,7 +45,7 @@
       KINDS.map((k) => '<button type="button" class="qchip' + (k[0] === kind ? " on" : "") + '" role="radio" aria-checked="' + (k[0] === kind) + '" data-ct="kind" data-k="' + k[0] + '">' + k[1] + "</button>").join("") +
       "</div>" +
       '<label class="field">Your suggestion<textarea class="input ct-msg" name="message" rows="5" maxlength="' + MAX + '" placeholder="' + esc(PROMPTS[kind]) + '" required></textarea></label>' +
-      '<label class="field"><span>Your email <span class="ct-opt">(optional, if you\'d like a reply)</span></span><input class="input" type="email" name="contact" maxlength="200" autocomplete="email" placeholder="you@example.com" /></label>' +
+      '<label class="field"><span>Your email <span class="ct-opt">(optional)</span></span><input class="input" type="email" name="contact" maxlength="200" autocomplete="email" placeholder="you@example.com" /></label>' +
       // Left empty by people; bots that fill every field are ignored.
       '<label class="ct-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>' +
       '<p class="ct-note small" role="status" hidden></p>' +
@@ -57,18 +57,16 @@
     sent = false;
     $app.insertAdjacentHTML("beforeend",
       '<section class="contact-page">' +
-      '<header class="ct-head"><h1>Contact</h1><p class="muted">Questions, ideas, or something we got wrong.</p></header>' +
+      '<header class="ct-head"><h1>Contact</h1></header>' +
       '<div class="ct-grid">' +
       '<section class="ct-card ct-email" aria-labelledby="ct-email-h">' +
       '<h2 id="ct-email-h">Email us</h2>' +
       '<p class="ct-addr">' + EMAIL + "</p>" +
-      '<p class="small muted">We reply within a few days.</p>' +
       '<div class="ct-actions"><a class="btn primary" href="' + mailto("Israel Gap Year Finder") + '">' + MAIL + " Write an email</a>" +
       '<button class="btn copy-btn" type="button" data-ct="copy"><span class="cp-a">' + COPY + ' Copy address</span><span class="cp-b" aria-hidden="true">' + CHECK + " Copied</span></button></div>" +
       "</section>" +
       '<section class="ct-card ct-suggest" id="suggest" aria-labelledby="ct-suggest-h">' +
       '<h2 id="ct-suggest-h">Suggest something to add</h2>' +
-      '<p class="small muted">A program we\'re missing, a feature you\'d use, or a detail to fix.</p>' +
       '<div class="ct-form-wrap">' + formHtml() + "</div>" +
       "</section>" +
       "</div></section>");

@@ -55,7 +55,7 @@ await shot('c-compare');
 // share link restores the same comparison
 await go('#/compare/kivunim,hevruta');
 ok('share link #/compare/a,b loads those programs', (await ev('[...document.querySelectorAll(".cmp-name")].map(a=>a.textContent).join("|")'))==='Kivunim|Hevruta Gap-Year Program');
-ok('identical rows hidden by default (Kivunim vs Hevruta: both Pluralistic)', !(await ev('[...document.querySelectorAll(".cmp tbody th")].some(t=>t.textContent==="Community")')) && /hidden because the programs match/.test(await ev('document.body.textContent')));
+ok('identical rows hidden by default (Kivunim vs Hevruta: both Pluralistic)', !(await ev('[...document.querySelectorAll(".cmp tbody th")].some(t=>t.textContent==="Community")')));
 await ev('(()=>{const c=document.querySelector("[data-act=cmp-same]"); c.checked=true; c.dispatchEvent(new Event("change",{bubbles:true})); return true})()'); await sleep(250);
 ok('toggle shows them again', await ev('[...document.querySelectorAll(".cmp tbody th")].some(t=>t.textContent==="Community")'));
 await ev('document.querySelector("[data-act=cmp-remove]").click(); true'); await sleep(200);

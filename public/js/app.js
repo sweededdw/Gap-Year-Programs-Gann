@@ -494,7 +494,7 @@
       '<source src="media/israel-gap-year-finder-promo.mp4" type="video/mp4"></video>' +
       '</section>' +
       '<p class="home-cta"><a class="btn primary big" href="' + (quiz().done ? "#/results" : "#/start") + '">' + (quiz().done ? "See your top 3" : "Find your year") + "</a>" +
-      (quiz().done ? "" : '<span class="small muted">Two quick screens, then your top 3 matches.</span>') + "</p>" +
+      "</p>" +
       '<section class="video-credits" aria-label="Video credits"><h2>Video credits</h2>' +
       '<p><strong>Photos</strong> from Unsplash, used under the <a href="https://unsplash.com/license" target="_blank" rel="noopener">Unsplash License</a>: <a href="https://unsplash.com/photos/PiU7uW9ZX9c" target="_blank" rel="noopener">Thomas Vogel</a>, <a href="https://unsplash.com/photos/TgUs0JOtXZA" target="_blank" rel="noopener">Bruno Aguirre</a>, <a href="https://unsplash.com/photos/d_so1tRFKJk" target="_blank" rel="noopener">Sander Crombach</a>, <a href="https://unsplash.com/photos/mNkxc_7yX-o" target="_blank" rel="noopener">Maayan Nemanov</a>, <a href="https://unsplash.com/photos/qgyyK3QVy9g" target="_blank" rel="noopener">menachem weinreb</a>, <a href="https://unsplash.com/photos/iuynaSIE7Tg" target="_blank" rel="noopener">Jonny Gios</a>, <a href="https://unsplash.com/photos/VkZuNpXxdIg" target="_blank" rel="noopener">Robert Bye</a>, <a href="https://unsplash.com/photos/eTa53Uf0StE" target="_blank" rel="noopener">Sammy Leigh Scholl</a>, <a href="https://unsplash.com/photos/j-g3z4-7V3w" target="_blank" rel="noopener">goni nachmani</a>, <a href="https://unsplash.com/photos/X_aF9qf2lIk" target="_blank" rel="noopener">Sylvain Brison</a>, Roi Solomon (<a href="https://unsplash.com/photos/4zfLHZ-g5p4" target="_blank" rel="noopener">1</a>, <a href="https://unsplash.com/photos/7fPQWx4Jkic" target="_blank" rel="noopener">2</a>), <a href="https://unsplash.com/photos/ZQ-e8l9ULVA" target="_blank" rel="noopener">Vera Gorbunova</a>, <a href="https://unsplash.com/photos/6iQYuGo42Uo" target="_blank" rel="noopener">Viktor SOLOMONIK</a>, <a href="https://unsplash.com/photos/IB3ssMDyDSY" target="_blank" rel="noopener">Arno Smit</a>, Micah Camper (<a href="https://unsplash.com/photos/HeOkiMENrw4" target="_blank" rel="noopener">1</a>, <a href="https://unsplash.com/photos/_Ou7g0w3wUU" target="_blank" rel="noopener">2</a>, <a href="https://unsplash.com/photos/jK6Z2dupM3U" target="_blank" rel="noopener">3</a>), PIERRE LEMON (<a href="https://unsplash.com/photos/h_bPuESqmDY" target="_blank" rel="noopener">1</a>, <a href="https://unsplash.com/photos/JvSUjAMKA6s" target="_blank" rel="noopener">2</a>), <a href="https://unsplash.com/photos/aZ8kboPshm8" target="_blank" rel="noopener">Piotr Musioł</a>, <a href="https://unsplash.com/photos/7pkwUyKVNTM" target="_blank" rel="noopener">Noam Cohen</a>, <a href="https://unsplash.com/photos/U-0GzSly-i8" target="_blank" rel="noopener">Levi Meir Clancy</a>, <a href="https://unsplash.com/photos/3k3l2brxmwQ" target="_blank" rel="noopener">Joel Muniz</a>.</p>' +
       '<p><strong>Video footage:</strong> stock clips of Israel. <strong>Music:</strong> an original score made for this video.</p>' +
@@ -631,7 +631,7 @@
   function ratingsBox(p) {
     const prefs = quiz().answers.prefs;
     const keys = Object.keys(L.categories);
-    return '<div class="fields-box ratings"><h3>How it rates <span class="small muted" style="font-weight:400">· 1–5 · ≈ = our estimate from the program type</span></h3>' +
+    return '<div class="fields-box ratings"><h3>How it rates <span class="small muted" style="font-weight:400">· ≈ = estimate</span></h3>' +
       keys.map((k) => {
         const c = L.categories[k], r = p.profile[k], want = prefs[k] && +prefs[k].weight ? prefs[k].want : 0;
         const dots = [1, 2, 3, 4, 5].map((n) => '<span class="rdot' + (r && n <= r.v ? " on" : "") + (want === n ? " want" : "") + '"></span>').join("");
@@ -664,7 +664,7 @@
     const filterSummary = (f.type ? TYPE_PLURAL[f.type] : "All types") + (activeFilters ? " · " + activeFilters + " more" : "") + " · " + list.length + " shown";
     $app.innerHTML =
       '<div class="browse-head"><div><h1>All programs</h1>' +
-      '<p class="muted">' + D.programs.length + ' Israel gap years. Not sure where to start? <a href="#/start">Take the 1-minute quiz</a>.</p></div></div>' +
+      '<p class="muted">' + D.programs.length + ' programs</p></div></div>' +
       '<div class="toolbar"><input class="search" type="search" placeholder="Search by name or city…" aria-label="Search programs" data-act="search" value="' + esc(f.q || "") + '">' +
       '<select class="select" aria-label="Sort" data-act="sort">' +
       [["featured", "Featured"], ["deadline", "Next deadline"], ["cost", "Lowest tuition"], ["name", "A–Z"]].map((o) => '<option value="' + o[0] + '"' + ((f.sort || "featured") === o[0] ? " selected" : "") + ">Sort: " + o[1] + "</option>").join("") +
@@ -929,7 +929,7 @@
         (w.length ? '<div class="best-at">Best at: ' + esc(w.slice(0, 3).join(" · ")) + (w.length > 3 ? " +" + (w.length - 3) : "") + "</div>" : '<div class="best-at muted">No outright wins</div>') + "</td>";
     }).join("") + "</tr>" : "";
     $app.innerHTML =
-      '<div class="browse-head cmp-headline"><div><h1>Compare programs</h1><p class="muted">Up to three programs head to head. The winner of each row is highlighted.</p></div>' +
+      '<div class="browse-head cmp-headline"><div><h1>Compare programs</h1></div>' +
       (n > 1 ? '<label class="check small"><input type="checkbox" data-act="cmp-same"' + (showSame ? " checked" : "") + "> Show rows where they're the same</label>" : "") + "</div>" +
       (n ? '<div class="cmp-pin" aria-hidden="true">' + slots.map((q) => "<span>" + (q ? esc(q.name) : "") + "</span>").join("") + "</div>" : "") +
       '<div class="card table-wrap cmp-wrap"><table class="cmp"><thead>' + head + "</thead><tbody>" + board +
@@ -938,7 +938,6 @@
       "</tbody></table></div>" +
       (n ? '<details class="cmp-more"><summary>More details: ' + (answered.length ? "other ratings, " : "ratings, ") + "housing, meals, internships, applying</summary>" +
         '<div class="card table-wrap cmp-wrap"><table class="cmp"><tbody>' + more + "</tbody></table></div></details>" : "") +
-      (n && hidden ? '<p class="small muted" style="margin-top:8px">' + hidden + " row" + (hidden === 1 ? " is" : "s are") + " hidden because the programs match.</p>" : "") +
       (n ? "" : '<div class="card empty" style="margin-top:12px">Choose programs above, or tap "Compare" on any program page. <a href="#/results">Compare your Top 3</a>.</div>') +
       (n ? '<p class="cmp-share">' + shareBtn("#/compare/" + ids.join(","), "Program comparison", "Copy link to this comparison", "sm") + "</p>" : "");
     pinCompareNames();
@@ -1038,7 +1037,7 @@
       '<h4 class="contacts-h">Talk to someone who went</h4>' +
       (ct.length ? '<div class="contacts">' + ct.map((c) => '<div class="contact"><div><strong>' + esc(c.name) + "</strong>" + (c.role ? '<div class="small muted">' + esc(c.role) + "</div>" : "") + (c.note ? '<p class="small">' + esc(c.note) + "</p>" : "") + "</div>" +
           (c.email ? '<a class="btn sm" href="mailto:' + esc(c.email) + '">' + I("mail") + " Email</a>" : "") + "</div>").join("") + "</div>"
-        : '<div class="placeholder">' + I("users") + '<div><strong>Alumni contacts coming soon</strong><p class="small muted">Past participants who are happy to answer questions will be listed here.</p></div></div>')]);
+        : '<div class="placeholder">' + I("users") + '<div><strong>Alumni contacts coming soon</strong></div></div>')]);
     return out;
   }
 
@@ -1172,7 +1171,7 @@
           conflicts.map((c) => esc(c.name)).join(", ") + " " + (conflicts.length > 1 ? "don't" : "doesn't") +
           " allow credit-bearing study during a deferral. Skip the credit option or ask the college before you enroll.</div></div>"
         : "") +
-      '<p class="small muted" style="margin-top:12px">Your colleges appear on every program page, so you only enter them once. <a href="#/colleges">See every college\'s gap year policy →</a></p>' +
+      '<p class="small" style="margin-top:12px"><a href="#/colleges">Every college\'s gap year policy</a></p>' +
       (state.colleges.length
         ? '<div class="table-wrap" style="margin-top:8px"><table class="tbl"><thead><tr><th>College</th><th>Gap year policy</th><th>Request deferral by</th><th>Status</th><th></th></tr></thead><tbody>' +
           state.colleges.map((c, i) => {
@@ -1253,7 +1252,7 @@
       '<a href="#grp-app" data-jump="grp-app">Application</a><button class="btn ghost sm acc-all" data-act="acc-all" type="button">Open all</button></nav>' +
       '<div class="detail"><div class="sections">' +
       '<h2 class="group-h" id="grp-about">About the program</h2>' +
-      acc("overview", "<h2>Overview</h2>" + '<span class="small muted acc-sub">Facts, fields and how it rates</span>',
+      acc("overview", "<h2>Overview</h2>",
       (p.audience ? '<div class="callout warn" style="margin-bottom:12px"><span aria-hidden="true">' + I("users") + '</span><div><strong>Who it\'s for:</strong> ' + esc(p.audience) + "</div></div>" : "") +
       "<p>" + esc(p.blurb) + "</p>" +
       '<div class="facts"><div class="fact"><div class="k">Community</div><div class="v">' + esc(L.orientation[p.orientation]) + '</div></div><div class="fact"><div class="k">Where</div><div class="v">' + esc(p.base) + "</div></div>" +
@@ -1261,7 +1260,7 @@
       '<div class="fact"><div class="k">College credit</div><div class="v">' + (p.credit === true ? "Yes" : p.credit === false ? "No" : "Not researched") + '</div></div><div class="fact"><div class="k">Israeli peers</div><div class="v">' + esc(L.israeliPeers[p.israeliPeers]) + "</div></div>" +
       '<div class="fact"><div class="k">Website</div><div class="v"><a href="' + esc(p.website) + '" target="_blank" rel="noopener">' + esc(p.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")) + " ↗</a></div></div></div>" + fieldsBox(p) + ratingsBox(p)) +
       (yearOnly.length ? '<h2 class="group-h" id="grp-year">The year</h2>' + yearOnly.map((x) => infoSection(x[0], x[1], x[2])).join("") : "") +
-      (costSec ? '<h2 class="group-h" id="grp-cost">Cost</h2>' + infoSection(costSec[0], costSec[1], costSec[2], "After grants, with flights and extras") : "") +
+      (costSec ? '<h2 class="group-h" id="grp-cost">Cost</h2>' + infoSection(costSec[0], costSec[1], costSec[2]) : "") +
       '<h2 class="group-h" id="grp-app">Application</h2>' +
       sections.map((x, i) => section(i, SECTIONS[i][0], SECTIONS[i][1], x[0], x[1])).join("") +
       "</div>" +
@@ -1276,8 +1275,8 @@
       }).join("") + "</div></div>" +
       '<div class="card"><h3>Key dates</h3>' + (tl.length ? '<div class="timeline">' + tl.map((t) =>
         '<div class="tl-item' + (daysUntil(t.date) < 0 ? " past" : "") + '"><div class="tl-date">' + fmtDate(t.date, { month: "short", day: "numeric" }) + '</div><div class="tl-what">' + esc(t.what) + "<br>" + countdown(t.date) + "</div></div>"
-      ).join("") + "</div>" : '<p class="small muted">No dated deadlines yet. Add your interview, commit and college deferral dates and they will show up here.</p>') + "</div>" +
-      '<div class="card" id="sources"><h3>Sources</h3><p class="small muted">Last checked ' + fmtDate(checkedOn(p.id)) + ". Confirm details with the program.</p><div class=\"sources\">" +
+      ).join("") + "</div>" : '<p class="small muted">No dates yet.</p>') + "</div>" +
+      '<div class="card" id="sources"><h3>Sources</h3><p class="small muted">Checked ' + fmtDate(checkedOn(p.id)) + ".</p><div class=\"sources\">" +
       allSources.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>").join("") + "</div></div>" +
       "</aside></div>";
   }
@@ -1287,7 +1286,7 @@
     const list = D.programs.filter((p) => state.saved[p.id]);
     const resultLabel = (v) => (RESULT_STATUS.find((r) => r[0] === (v || "")) || RESULT_STATUS[0])[1];
     $app.innerHTML =
-      '<div class="hero-intro"><div><h1>Saved programs</h1><p>Sorted by next deadline. Open one to work on its application.</p></div></div>' +
+      '<div class="hero-intro"><div><h1>Saved programs</h1></div></div>' +
       (list.length
         ? '<div class="card table-wrap"><table class="tbl list-table"><thead><tr><th>Program</th><th>Next deadline</th><th>Tuition</th><th>Progress</th><th>Result</th></tr></thead><tbody>' +
           list.sort((a, b) => {
@@ -1421,16 +1420,16 @@
     }
     $app.innerHTML =
       '<div class="browse-head"><div><h1>Colleges</h1>' +
-      '<p class="muted">Track the colleges you\'re applying to and their gap year deferral rules. Policies come from each college\'s own website (researched ' + fmtDate(COLLEGES.asOf) + "). Always confirm with the college.</p></div></div>" +
+      '<p class="small muted">From each college\'s own site, checked ' + fmtDate(COLLEGES.asOf) + ".</p></div></div>" +
       '<section class="mycols"><div class="sec-head"><h2>My colleges</h2>' + (summary ? '<span class="small muted">' + summary + "</span>" : "") + "</div>" +
       (mine.length ? '<div class="mycol-list">' + mine.map(myCollegeCard).join("") + "</div>"
         : '<div class="card empty">No colleges yet. Search below and add the schools you\'re applying to. Each one gets its own tracker for the application and the gap year deferral.</div>') +
       "</section>" +
       '<section class="colsearch"><div class="sec-head"><h2>Find a college</h2></div>' +
-      '<input class="search" type="search" placeholder="Search by college name, e.g. Michigan" aria-label="Search colleges" data-act="college-search" value="' + esc(raw) + '">' +
+      '<input class="search" type="search" placeholder="Search colleges" aria-label="Search colleges" data-act="college-search" value="' + esc(raw) + '">' +
       (q.length >= 2 ? results
-        : '<p class="small muted" style="margin-top:10px">Type at least 2 letters. We have sourced policies for ' + COLLEGES.colleges.length + " colleges, including " + COLLEGES.colleges.filter((c) => c.hillel && c.hillel.rank <= (COLLEGES.top || 100)).length + " of the " + (COLLEGES.top || 100) + " with the most Jewish students (Hillel International).</p>" +
-          '<div class="callout info" style="margin-top:12px"><span aria-hidden="true">' + I("info") + '</span><div><strong>Why credit matters:</strong> Israel programs that give college credit (Year Course, Kivunim, Aardvark/JTS, TAU, Hebrew U, Bar-Ilan) can clash with colleges marked <span class="pbadge bad">No college credit</span>. Skip the credit option or get written approval first.</div></div>') +
+        : '' +
+          '<div class="callout info" style="margin-top:12px"><span aria-hidden="true">' + I("info") + '</span><div>Programs that give college credit can clash with colleges marked <span class="pbadge bad">No college credit</span>.</div></div>') +
       "</section>";
   }
 
@@ -1611,7 +1610,6 @@
       $app.innerHTML =
         '<section class="quiz quiz-intro">' +
         "<h1>Find your year in Israel</h1>" +
-        '<p class="muted">Two quick screens, then your top 3 matches.</p>' +
         '<button class="btn primary big" data-act="quiz-next">Start the quiz</button>' +
         '<p class="small muted">or <a href="#/browse">browse all ' + D.programs.length + " programs</a>" +
         (q.done ? ' · <a href="#/results">back to my top 3</a>' : "") + "</p></section>";
@@ -1622,10 +1620,9 @@
     let body;
     if (q.step === 1) {
       body = "<h1>The basics</h1>" +
-        '<p class="muted">These rule programs out.</p>' +
         Object.keys(DEAL).map((k) => choiceGroup(k, DEAL[k], a.deal[k] || [], "deal-pick") +
           (k === "orientation" ? '<div class="qgroup' + (a.deal.max ? " answered" : "") + '"><h3>Tuition budget</h3>' + budgetRuler(a.deal.max) +
-            '<p class="small muted" style="margin-top:6px">Programs that haven\'t posted a US-dollar price stay in.</p></div>' : "")).join("");
+            '</div>' : "")).join("");
     } else {
       body = "<h1>What matters to you?</h1>" +
         prefScroller() +
@@ -1749,7 +1746,6 @@
       '<button class="sbtn small info" data-act="swipe-info" aria-label="See full details" title="Details (↑)">' + I("info") + '</button>' +
       '<button class="sbtn like" data-act="swipe-like" aria-label="Save for later" title="Save (→)">' + I("heart", true) + '</button>' +
       "</div>" +
-      '<p class="swipe-hint small muted">Drag the card right to save, left to pass, or tap it for full details. Arrow keys work too.</p>' +
       "</section>";
     bindDrag();
   }
@@ -2260,7 +2256,7 @@
       if (location.search) history.replaceState(null, "", "/" + location.hash);
       state = loadLocal();
       document.getElementById("guest-tools").hidden = false;
-      document.getElementById("storage-note").textContent = "You're browsing as a guest, so your list is saved only in this browser. Create a free account to keep it on every device.";
+      document.getElementById("storage-note").textContent = "As a guest, your list stays in this browser.";
       await loadEdits().catch(() => {});
       return route();
     }
@@ -2304,7 +2300,7 @@
           Promise.resolve(pushRemote()).then(() => banner("Welcome! Everything you saved as a guest is now in your account."));
         }
       }
-      document.getElementById("storage-note").textContent = "Your tracking data is saved to your account.";
+      document.getElementById("storage-note").textContent = "";
     }
     route();
     // Fetch Community's data while the browser is idle, so the tab opens straight to its content.

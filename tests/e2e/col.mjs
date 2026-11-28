@@ -12,7 +12,7 @@ const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
 await cmd('Page.enable'); await cmd('Runtime.enable');
 await cmd('Page.navigate',{url:B+'#/colleges'}); await sleep(700); await ev('localStorage.clear(); location.reload(); true'); await sleep(800);
 const typeQ=async v=>{ await ev(`(()=>{const s=document.querySelector("[data-act=college-search]"); s.value=${JSON.stringify(v)}; s.dispatchEvent(new Event("input",{bubbles:true})); return true})()`); await sleep(200); };
-ok('search-only: no policy cards until you type', await ev('document.querySelectorAll(".college").length')===0 && /Type at least 2 letters/.test(await ev('document.body.textContent')));
+ok('search-only: no policy cards until you type', await ev('document.querySelectorAll(".college").length')===0);
 ok('My colleges starts empty with a hint', /No colleges yet/.test(await ev('document.querySelector(".mycols").textContent')));
 ok('nav "Colleges" active', await ev('document.querySelector("[data-nav=colleges]").classList.contains("active")'));
 await shot('c-page');

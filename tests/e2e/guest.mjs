@@ -28,7 +28,7 @@ await ev('document.getElementById("guest").click(); true'); await sleep(1300);
 ok('guest lands on the site (homepage video)', await path()==='/' && !!(await ev('!!document.querySelector("video.promo-video")')));
 ok('address bar is tidied (no ?guest=1)', (await ev('location.search'))==='');
 ok('header shows Log in / Sign up, no account menu', !(await ev('document.getElementById("guest-tools").hidden')) && await ev('document.getElementById("account").hidden'));
-ok('footer says the list stays in this browser', /browsing as a guest/.test(await txt('#storage-note')));
+ok('footer says the list stays in this browser', /As a guest, your list stays in this browser/.test(await txt('#storage-note')));
 await nav(B+'/#/browse');
 await ev(`document.querySelector('.bcard .heart').click(); true`); await sleep(500);
 const savedId = await ev(`Object.keys(JSON.parse(localStorage.getItem('gyf:v1')).saved)[0]`);

@@ -121,7 +121,7 @@
         years.sort().map((y) => '<option value="' + y + '"' + (p && p.grad_year === y ? " selected" : "") + ">" + y + "</option>").join("") + "</select></label></div>" +
         '<label class="check"><input type="checkbox" id="cp-visible"' + (p && p.visible ? " checked" : "") + "> Show my profile to other students on this site</label>" +
         '<label class="check"><input type="checkbox" id="cp-share"' + (p && p.share_list ? " checked" : "") + "> Show the programs on my list</label>" +
-        '<p class="small muted comm-note">Only logged-in students can see profiles. Don\'t add your phone number, address or social media.</p>' +
+        '<p class="small muted comm-note">Only logged-in students see profiles. Don\'t add your phone, address or social media.</p>' +
         '<div class="comm-actions"><button class="btn primary" data-act="comm-save">Save profile</button>' +
         (p ? '<button class="btn ghost" data-act="comm-cancel">Cancel</button>' : "") + "</div></div>";
     }
@@ -131,7 +131,6 @@
       S.flash = "";
       if (!p || S.editing) {
         return '<section class="card sec comm-profile"><div class="sec-head"><h2>' + (p ? "Edit your profile" : "Make your profile") + "</h2></div>" +
-          (p ? "" : '<p class="muted" style="margin:0 0 12px">Let other students see which gap years you\'re looking at and which groups you\'re in. Your profile stays private until you turn it on.</p>') +
           profileForm(p) + "</section>";
       }
       const sub = [p.school, p.grad_year ? "Class of " + p.grad_year : ""].filter(Boolean).join(" · ");
@@ -174,7 +173,7 @@
       const list = Object.keys(S.groups).map((id) => org("g-" + id)).filter((o) => o.group.status === "approved" || o.group.created_by === uid())
         .sort((a, b) => (b.group.created_by === uid()) - (a.group.created_by === uid()) || membersOf(b.id).length - membersOf(a.id).length || a.name.localeCompare(b.name));
       return '<h2 class="group-h" id="student-groups">Student groups</h2>' +
-        '<p class="small muted" style="margin:4px 0 12px">Groups made by students, like a chapter, a school club or friends heading to Israel. Every group is checked by an admin before others can see it.</p>' +
+        '<p class="small muted" style="margin:4px 0 12px">Checked by an admin before others see them.</p>' +
         (S.groupForm ? groupForm() : me() ? '<p><button class="btn" data-act="comm-group-new">+ Create a group</button></p>'
           : '<p class="small muted">Make a profile above to create a group.</p>') +
         (list.length ? '<div class="org-grid">' + list.map(orgCard).join("") + "</div>" : '<p class="small muted">No student groups yet.</p>');
@@ -229,13 +228,13 @@
       const kinds = Object.keys(ORGS.kinds);
       const hidden = ctx.isAdmin() ? Object.keys(S.bans).filter((id) => S.profiles[id]) : [];
       $app.innerHTML =
-        '<div class="browse-head"><h1>Community</h1><p class="muted">See which gap years other students have on their lists. Join the groups you\'re part of, choose whether to share your own list, and find students from your groups.</p></div>' +
+        '<div class="browse-head"><h1>Community</h1></div>' +
         '<div class="detail comm"><div class="sections">' +
         profileCard() +
         (myOrgs.length ? '<section class="card sec"><div class="sec-head"><h2>Students in your groups</h2><span class="small muted">' + myOrgs.map((o) => esc(label(o))).join(", ") + "</span></div>" +
           (peers.length ? '<ul class="people">' + peers.slice(0, 40).map((id) => personRow(id)).join("") + "</ul>"
             : '<p class="small muted">Nobody else from your groups has a visible profile yet. Share the site with friends from ' + esc(label(myOrgs[0])) + ".</p>") + "</section>" : "") +
-        '<h2 class="group-h" id="orgs">Organizations</h2><p class="small muted" style="margin:4px 0 12px">Tap one to learn more and join. Anyone can join any group here, so treat it as what students say, not an official membership list.</p>' +
+        '<h2 class="group-h" id="orgs">Organizations</h2><p class="small muted" style="margin:4px 0 12px">Memberships are self-reported.</p>' +
         kinds.map((k) => {
           const list = ORGS.orgs.filter((o) => o.kind === k);
           return list.length ? '<h3 class="comm-kind">' + esc(ORGS.kinds[k]) + '</h3><div class="org-grid">' + list.map(orgCard).join("") + "</div>" : "";
@@ -247,7 +246,7 @@
         '<div class="card"><h3>Your list</h3>' + (myList.length
           ? '<ul class="comm-mine">' + myList.map((p) => '<li><a href="#/program/' + p.id + '">' + esc(p.name) + "</a></li>").join("") + "</ul>" +
             '<p class="small muted">' + (me() && me().share_list && meShown() ? "Shared with other students." : me() && me().share_list ? "Shared, but your profile is private, so no one else sees it yet." : "Private. Only you can see it.") + "</p>"
-          : '<p class="small muted">Save programs with the heart and they show up here.</p>') + "</div>" +
+          : '<p class="small muted">Nothing saved yet.</p>') + "</div>" +
         adminCards() +
         (hidden.length ? '<div class="card"><h3>Hidden profiles (admin)</h3><ul class="people">' + hidden.map((id) =>
           '<li class="person"><span class="avatar" aria-hidden="true">' + esc(initials(S.profiles[id].display_name)) + '</span><div class="person-body"><strong>' + esc(S.profiles[id].display_name) + '</strong></div><button class="btn sm" data-act="comm-unhide" data-id="' + esc(id) + '">Unhide</button></li>').join("") + "</ul></div>" : "") +

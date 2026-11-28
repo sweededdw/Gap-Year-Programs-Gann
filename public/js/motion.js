@@ -117,7 +117,6 @@
       '<input class="qs-input" type="text" placeholder="Search programs, cities, pages" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="qs-list" aria-autocomplete="list" />' +
       '<kbd class="qs-kbd">Esc</kbd></div>' +
       '<div class="qs-list" id="qs-list" role="listbox"></div>' +
-      '<div class="qs-foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> move</span><span><kbd>Enter</kbd> open</span></div>' +
       "</div>";
     document.body.appendChild(pal);
     const input = pal.querySelector(".qs-input");

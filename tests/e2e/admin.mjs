@@ -65,7 +65,7 @@ ok('save: writes one row with the change and today as checked date', rows.length
 ok('save: says it is live', /Saved/.test(await note()));
 await nav(B+'/#/program/aardvark');
 ok('site: the program page shows the edit', /TEST cost text \$1/.test(await text('#app')));
-ok('site: "Last checked" shows today', (await text('#app')).includes('Last checked ' + new Date(TODAY+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})));
+ok('site: "Checked" shows today', (await text('#app')).includes('Checked ' + new Date(TODAY+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})));
 await nav(B+'/#/swipe');
 await ev(`localStorage.setItem('mock:admin',''); true`);
 await nav(B+'/#/program/aardvark');

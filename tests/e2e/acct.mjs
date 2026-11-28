@@ -30,7 +30,7 @@ await fill({name:'Noa Levi',email:'noa@example.com',password:'short'}); await su
 ok('short password -> error', /8 characters/.test(await msg()));
 await fill({password:'gapyear2027'}); await submit();
 ok('signup -> app, name in account menu', await path()==='/' && await ev(`document.getElementById('user-name').textContent`)==='Noa Levi');
-ok('storage note says account', /saved to your account/.test(await ev(`document.getElementById('storage-note').textContent`)));
+ok('signed in: no storage note in the footer', (await ev(`document.getElementById('storage-note').textContent`))==='');
 await nav(B+'/#/browse');
 await ev(`document.querySelector('.bcard .heart').click(); true`); await sleep(900);
 let r = await rows();
