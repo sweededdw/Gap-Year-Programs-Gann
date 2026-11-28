@@ -1886,11 +1886,64 @@ a { text-underline-offset: .2em; }
 /* The theme button floats over the photo on phones: glassy so it reads there. */
 .auth-v2 .theme-corner .theme-menu > summary { background: rgba(10, 14, 18, .35); color: #fff; border-color: rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 
+/* Click-through: arrows beside the dots, and the photo's left and right parts step back and forward. */
+.scene { touch-action: pan-y; }
+.scene-tap { position: absolute; top: 0; bottom: 0; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.scene-tap-prev { left: 0; width: 34%; }
+.scene-tap-next { right: 0; width: 66%; }
+.scene-nav { display: flex; align-items: center; gap: 10px; }
+.scene-nav .scene-dots { flex: 1; min-width: 0; gap: 4px; }
+.scene-arrow { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .26); border-radius: 50%; background: rgba(10, 14, 18, .3); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background-color .15s ease-out, scale .15s ease-out; }
+.scene-arrow .ic { font-size: 18px; }
+.scene-arrow:hover { background: rgba(10, 14, 18, .55); }
+.scene-arrow:active { scale: .94; }
+.scene-arrow:focus-visible, .sound-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* The live sky over Jerusalem, laid over every photo (js/sky.js sets the --k-* weights, 0 to 1). */
+.sky { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.sky > div { position: absolute; inset: 0; transition: opacity 2s ease, height .9s ease; }
+.sky-gold { background: linear-gradient(to bottom, var(--gold-b, #ffc76b) 0%, var(--gold-a, #ff9a3d) 60%, #c4502a 100%); mix-blend-mode: soft-light; opacity: calc(var(--k-gold, 0) * .95); }
+.sky-glow { background: radial-gradient(130% 70% at 50% 100%, rgba(255, 140, 70, .6), rgba(255, 120, 110, .18) 55%, transparent 80%); mix-blend-mode: screen; opacity: calc(var(--k-glow, 0) * .85 + var(--k-gold, 0) * .3); }
+.sky-night { background: linear-gradient(to bottom, #2c3a78 0%, #3a4a86 55%, #46457c 100%); mix-blend-mode: multiply; opacity: calc(var(--k-night, 0) * .84); }
+.sky-grey { background: #8b9098; mix-blend-mode: saturation; opacity: calc(var(--k-grey, 0) * .5); }
+.sky > .sky-stars { bottom: auto; height: var(--sky-h, 0%); opacity: var(--k-stars, 0); -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent); mask-image: linear-gradient(to bottom, #000 50%, transparent); }
+.sky-stars i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; animation: sky-twinkle 4.2s ease-in-out infinite alternate; }
+.sky-stars i + i { animation-duration: 5.6s; animation-delay: -2.4s; }
+@keyframes sky-twinkle { to { opacity: .3; } }
+
+/* The chip with Jerusalem's time and weather, and the sound button beside it. */
+.scene-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sky-chip, .sound-btn { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 34px; margin: 0; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .24); border-radius: 999px; background: rgba(10, 14, 18, .32); color: #fff; font: 600 13px/1 var(--font); white-space: nowrap; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.sky-chip .ic { font-size: 15px; }
+.sky-ic { display: inline-flex; color: #ffd58a; }
+.scene[data-sky="night"] .sky-ic, .scene[data-sky="dusk"] .sky-ic { color: #c9d6ff; }
+.sky-where { font-weight: 500; color: rgba(255, 255, 255, .78); }
+.sky-chip time { font-variant-numeric: tabular-nums; }
+.sky-wx::before { content: "·"; margin-right: 7px; color: rgba(255, 255, 255, .55); }
+.sky-wx[hidden] { display: none; }
+.sound-btn { cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out, scale .15s ease-out; }
+.sound-btn::after { content: ""; position: absolute; inset: -5px; } /* a 44px tap area */
+.sound-btn:hover { background: rgba(10, 14, 18, .55); }
+.sound-btn:active { scale: .97; }
+.sound-btn .ic { font-size: 16px; }
+.sound-btn.is-on { background: rgba(255, 255, 255, .92); color: #14181d; border-color: transparent; }
+.snd-bars { display: none; align-items: flex-end; gap: 2px; width: 14px; height: 12px; }
+.sound-btn.is-on .snd-bars { display: inline-flex; }
+.sound-btn.is-on .ic { display: none; }
+.snd-bars i { flex: 1; height: 35%; border-radius: 2px; background: currentColor; animation: snd-bar 1s ease-in-out infinite alternate; }
+.snd-bars i:nth-child(2) { animation-duration: .8s; animation-delay: -.3s; }
+.snd-bars i:nth-child(3) { animation-duration: 1.25s; animation-delay: -.6s; }
+@keyframes snd-bar { to { height: 100%; } }
+@media (max-width: 419px) { .sky-cond { display: none; } }
+
 /* Phones: once a form is open, the photo steps back so the fields sit higher. */
 @media (max-width: 899px) {
   .scene { transition: height .3s cubic-bezier(.2, .8, .2, 1), min-height .3s cubic-bezier(.2, .8, .2, 1); }
   .auth-v2:not([data-mode="start"]) .scene { height: 30vh; height: 30svh; min-height: 210px; }
   .auth-v2:not([data-mode="start"]) .scene-title { font-size: 30px; }
+  .auth-v2:not([data-mode="start"]) .sky-chip, .auth-v2:not([data-mode="start"]) .scene-arrow { display: none; }
+  .auth-v2:not([data-mode="start"]) .sound-btn:not(.is-on) { display: none; }
+  .auth-v2:not([data-mode="start"]) .scene-live:not(:has(.is-on)) { display: none; }
 }
 @media (min-width: 900px) {
   .auth-split { flex-direction: row; align-items: stretch; padding: 14px; gap: 14px; }
@@ -1904,7 +1957,8 @@ a { text-underline-offset: .2em; }
   .auth-v2 .theme-corner .theme-menu > summary { background: var(--surface); color: var(--text); border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-slide, .scene-slide.on img, .scene-slide.out img, .scene-dot.on span::after, .rise { animation: none; transition: none; }
+  .scene-slide, .scene-slide.on img, .scene-slide.out img, .scene-dot.on span::after, .rise, .sky-stars i, .snd-bars i { animation: none; transition: none; }
+  .sky > div { transition: none; }
   .scene-dot.on span::after { transform: scaleX(1); }
 }
 
