@@ -95,7 +95,7 @@ function shell(title, bodyHtml, footHtml) {
     '<tr><td style="padding:28px 32px 8px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
     '<td style="vertical-align:middle;"><img src="' + SITE + '/static/logo-email.png" width="48" height="48" alt="" style="display:block;border:0;"></td>' +
     '<td style="vertical-align:middle;padding-left:10px;font-family:Georgia,\'Times New Roman\',serif;font-size:19px;font-weight:700;color:#0f1217;">' +
-    '<span style="display:block;margin-bottom:5px;font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;letter-spacing:4px;color:#b07a1e;">MY</span><span style="display:inline-block;color:#0038b8;background:#ffffff;border-top:2px solid #0038b8;border-bottom:2px solid #0038b8;padding:2px 2px 1px;line-height:1;">Israel</span> Gap Year</td>' +
+    '<span style="display:block;margin-bottom:5px;font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;letter-spacing:4px;color:#b07a1e;">MY</span><span style="color:#0038b8;">Israel</span> Gap Year</td>' +
     '</tr></table></td></tr>' +
     '<tr><td style="padding:12px 32px 4px;font-family:Arial,Helvetica,sans-serif;">' +
     '<h1 style="margin:0 0 12px;font-size:20px;color:#0f1217;">' + esc(title) + "</h1>" + bodyHtml + "</td></tr>" +
