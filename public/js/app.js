@@ -1844,7 +1844,7 @@
     if (q.step === 0) {
       $app.innerHTML =
         '<section class="quiz quiz-intro">' +
-        "<h1>Find your year in Israel</h1>" +
+        '<h1>Find your year in <span class="il">Israel</span></h1>' +
         '<button class="btn primary big" data-act="quiz-next">Start the quiz</button>' +
         '<p class="small muted">or <a href="#/browse">browse all ' + D.programs.length + " programs</a>" +
         (q.done ? ' · <a href="#/results">back to my top 3</a>' : "") + "</p></section>";

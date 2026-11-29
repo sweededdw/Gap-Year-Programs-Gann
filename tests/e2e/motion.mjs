@@ -94,7 +94,7 @@ await ev(`location.hash="#/browse"; true`); await sleep(600);
 
 // Craft pass: nothing fades in on scroll or types itself, buttons carry no forward arrows, quotes are typographer's quotes.
 await ev(`location.hash="#/start"; true`); await sleep(500);
-ok('quiz headline is plain text, shown at once', await ev(`(()=>{const h=document.querySelector(".quiz-intro h1"); return h.textContent==="Find your year in Israel" && !h.children.length && getComputedStyle(h).textWrap.indexOf("balance")===0})()`));
+ok('quiz headline is plain text, shown at once', await ev(`(()=>{const h=document.querySelector(".quiz-intro h1"); return h.textContent==="Find your year in Israel" && [...h.children].every(c=>c.className==="il") && getComputedStyle(h).textWrap.indexOf("balance")===0})()`));
 ok('Start button says what it does, with no arrow', await ev(`document.querySelector(".quiz-intro [data-act=quiz-next]").textContent`)==='Start the quiz');
 await ev(`document.querySelector(".quiz-intro [data-act=quiz-next]").click(); true`); await sleep(400);
 ok('quiz text uses curly quotes and apostrophes', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /you\u2019re|you\u2019d|Women\u2019s/.test(t) && /Women\u2019s/.test(t) && !/["']/.test(t)})()`));

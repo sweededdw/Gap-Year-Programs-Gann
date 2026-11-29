@@ -800,6 +800,13 @@ html, body { overscroll-behavior-x: none; }
 .auth-brand .logo-mark { height: 64px; width: 64px; }
 .wm-auth .wm-title { font-size: 30px; }
 .wm-auth .wm-sub { font-size: 10.5px; margin-bottom: 6px; }
+/* "Israel" in blue and white wherever the brand says it: flag-blue type on a white chip with a blue stripe
+   above and below, like the flag. Same colors in every theme, on purpose. */
+.il { display: inline-block; color: #0038b8; line-height: 1; padding: .24em .12em .22em; border-radius: .06em; text-shadow: none;
+  background: linear-gradient(#0038b8 0 0) left 0 top .06em / 100% .09em no-repeat, linear-gradient(#0038b8 0 0) left 0 bottom .06em / 100% .09em no-repeat, #fff;
+  box-shadow: 0 0 0 1px rgba(0, 56, 184, .14); }
+/* In the wordmark: almost no side padding (the phone top bar has no room to spare), and it grows downward, away from "MY". */
+.wm-title .il { padding-left: .06em; padding-right: .06em; margin: -.08em 0 -.22em; }
 
 /* Daily life bullets */
 .life-item > div { min-width: 0; }
