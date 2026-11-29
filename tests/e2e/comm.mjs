@@ -43,7 +43,8 @@ ok('nav has Community and it is active', await ev(`document.querySelector('[data
 ok('Community page lists every organization', await ev(`document.querySelectorAll('.org-tile').length`) === await ev(`window.GYF_ORGS.orgs.length`) && await ev(`window.GYF_ORGS.orgs.length`) >= 19);
 ok('organizations are grouped by kind', await ev(`document.querySelectorAll('.comm-kind').length`) === 5);
 ok('every organization has a website and at least one source', await ev(`window.GYF_ORGS.orgs.every(o=>/^https:\\/\\//.test(o.website) && o.sources.length && o.sources.every(u=>/^https:\\/\\//.test(u)))`));
-ok('linked gap years all exist', await ev(`window.GYF_ORGS.orgs.every(o=>o.programs.every(id=>window.GYF_DATA.programs.some(p=>p.id===id)))`));
+// Linked ids must exist in the data file (a program can be off the site, e.g. mechinot for now, and is then skipped on the page)
+ok('linked gap years all exist', await ev(`fetch("/js/data.js").then(r=>r.text()).then(src=>window.GYF_ORGS.orgs.every(o=>o.programs.every(id=>src.includes('id: "'+id+'"'))))`));
 let t = await text();
 ok('private student never appears anywhere', !/Private Pat|Secret School/.test(t));
 ok('tiles show only the name (no description)', await ev(`[...document.querySelectorAll('.org-tile')].every(t=>!t.querySelector('p') && t.innerText.trim().length<60)`) && !/Teen-led chapters/.test(await text()));

@@ -81,5 +81,20 @@ await ev(`localStorage.setItem("gyf:v1", JSON.stringify({quiz:{v:3,done:true,ste
 await go('#/results'); await ev('document.querySelector("[data-act=cmp-top3]").click(); true'); await sleep(500);
 ok('Top 3 "Compare these 3": quiz picks section + Closest to you + match %', await ev('location.hash')==='#/compare' && await ev('document.querySelectorAll(".cmp-name").length')===3 && /Your quiz picks/.test(await txt('.cmp')) && /% match/.test(await txt('.cmp-board')));
 await shot('c-compare-top3');
+// The gold leader: most points, a tie on points goes to the best quiz match (with or without starred rows)
+const leaderOk = async () => {
+  const bd = await ev(`[...document.querySelectorAll(".cmp-board td")].map(td=>({n:+td.querySelector(".score-n").dataset.to, pct:+(([...td.querySelectorAll(".small")].map(e=>e.textContent).join(" ").match(/\\b(\\d+)% match/)||[])[1]||-1), champ:td.classList.contains("champ"), tag:(td.querySelector(".win-tag")||{}).textContent||""}))`);
+  const most = Math.max(...bd.map(x=>x.n)), tied = bd.map((x,i)=>i).filter(i=>bd[i].n===most);
+  let want = -1, tag = "";
+  if (tied.length===1 && most>0) { want = tied[0]; tag = "Leads"; }
+  else { const bp = Math.max(...tied.map(i=>bd[i].pct)), fit = tied.filter(i=>bd[i].pct===bp); if (bp>=0 && fit.length===1) { want = fit[0]; tag = "Best fit"; } }
+  return { ok: bd.every((x,i)=>x.champ===(i===want)) && (want<0 || bd[want].tag===tag), bd, want, tag };
+};
+await go('#/compare/hevruta,year-course,bar-ilan-xp'); await sleep(400);
+let lr = await leaderOk();
+ok(`no stars: the best fit is gold (${lr.tag || "none"} ${JSON.stringify(lr.bd.map(x=>[x.n,x.pct,x.champ]))})`, lr.ok && lr.want >= 0);
+await ev('document.querySelector("[data-act=cmp-star]").click(); true'); await sleep(300);
+lr = await leaderOk();
+ok(`with a starred row: same rule on points (${lr.tag || "none"} ${JSON.stringify(lr.bd.map(x=>[x.n,x.pct,x.champ]))})`, lr.ok);
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 console.log(out.join('\n')); process.exit(0);

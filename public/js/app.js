@@ -52,6 +52,12 @@
   (RAW_COLLEGES.notFound || []).forEach((n) => { const c = typeof n === "string" ? { name: n } : n; BUILTIN.colleges[c.name] = { kind: "not_found", data: clone(c) }; });
   const EDITS = { programs: {}, colleges: {} }; // id -> { data, verified_at, updated_at } from the database
 
+  // Kinds of program kept in the data (and on the admin page) but not shown on the site for now.
+  // Remove a type from this list to bring those programs back.
+  const OFF_SITE_TYPES = ["mechina"];
+  const offSite = (p) => OFF_SITE_TYPES.indexOf(p.type) >= 0;
+  for (let i = D.programs.length - 1; i >= 0; i--) if (offSite(D.programs[i])) { delete byId[D.programs[i].id]; D.programs.splice(i, 1); }
+
   // What a valid program looks like is learned from the built-in data: every field all built-in
   // programs have must be present, with one of the types they use. A bad edit is skipped, not shown broken.
   const typeOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
@@ -98,7 +104,7 @@
     const src = edit ? edit.data : BUILTIN.programs[id];
     const i = D.programs.findIndex((x) => x.id === id);
     delete byId[id]; delete RAW_DETAILS[id]; delete RAW_TIME[id];
-    if (!src || src.hidden) { if (i >= 0) D.programs.splice(i, 1); return; }
+    if (!src || src.hidden || offSite(src)) { if (i >= 0) D.programs.splice(i, 1); return; }
     const p = clone(src);
     const details = p.details, time = p.time;
     delete p.details; delete p.time; delete p.hidden;
@@ -555,6 +561,7 @@
   function filters() {
     const f = (state.filters = state.filters || {});
     FILTER_GROUPS.forEach((g) => (f[g.key] = f[g.key] || []));
+    if (f.type && !D.programs.some((p) => p.type === f.type)) f.type = ""; // a saved type that is no longer shown
     return f;
   }
   function filtered() {
@@ -604,6 +611,7 @@
   // ---------- Shared visuals: type badge + photo header ----------
   const TYPE_ORDER = ["gap", "mechina", "university", "movement", "service", "aliyah", "yeshiva", "seminary"];
   const TYPE_PLURAL = { gap: "Gap year programs", mechina: "Mechinot", university: "University", movement: "Youth movement", service: "Service", aliyah: "Aliyah & IDF", yeshiva: "Yeshivot", seminary: "Seminaries" };
+  const shownTypes = () => TYPE_ORDER.filter((t) => D.programs.some((p) => p.type === t)); // types with programs on the site
   const TYPE_ICON = { "": "grid", gap: "compass", mechina: "tent", university: "cap", movement: "users", service: "heart", aliyah: "plane", yeshiva: "bookopen", seminary: "book" };
   // Small line icons (inline SVG, inherit text color). Used instead of emoji.
   // Icons: Google's Material Icons (Outlined and Rounded), path data copied from @mui/icons-material 7.3.11
@@ -701,7 +709,7 @@
   // tucked beside it. It opens into the list of types (each with a check circle); picking one checks it,
   // and a moment later the list closes and the page shows that type. One choice at a time, "All" included.
   function typePicker(cur, typeCount) {
-    const opts = [["", "All programs", D.programs.length]].concat(TYPE_ORDER.map((t) => [t, TYPE_PLURAL[t], typeCount(t)]));
+    const opts = [["", "All programs", D.programs.length]].concat(shownTypes().map((t) => [t, TYPE_PLURAL[t], typeCount(t)]));
     const label = cur ? TYPE_PLURAL[cur] : "All programs";
     return '<div class="tdisc">' +
       '<button type="button" class="td-btn" data-act="type-open" aria-haspopup="true" aria-expanded="false" aria-controls="td-pop" aria-label="Program type: ' + esc(label) + '" title="Program type">' +
@@ -911,7 +919,7 @@
     const showSame = !!state.cmpSame;
     const n = P.length;
     const opts = (sel) => '<option value="">' + (sel ? "Change program…" : "Add a program…") + "</option>" +
-      TYPE_ORDER.map((ty) => '<optgroup label="' + esc(TYPE_PLURAL[ty]) + '">' + D.programs.filter((q) => q.type === ty).map((q) => '<option value="' + q.id + '"' + (q.id === sel ? " selected" : "") + ">" + esc(q.name) + "</option>").join("") + "</optgroup>").join("");
+      shownTypes().map((ty) => '<optgroup label="' + esc(TYPE_PLURAL[ty]) + '">' + D.programs.filter((q) => q.type === ty).map((q) => '<option value="' + q.id + '"' + (q.id === sel ? " selected" : "") + ">" + esc(q.name) + "</option>").join("") + "</optgroup>").join("");
     const slots = [];
     for (let i = 0; i < CMP_MAX; i++) slots.push(P[i] || null);
     const wins = slots.map(() => []);   // per column: labels of rows it leads outright
@@ -1011,6 +1019,16 @@
     const starsOn = prio.filter(starred);
     const most = Math.max.apply(null, pts);
     const outOf = Math.max(1, prio.length + starsOn.length);
+    // The leader (gold): the most points; a tie on points goes to the best quiz match.
+    // Starring rows changes the points, so the same rule picks the leader with or without stars.
+    let champ = -1, champTag = "";
+    const tied = pts.map((x, i) => i).filter((i) => slots[i] && pts[i] === most);
+    if (tied.length === 1 && most > 0) { champ = tied[0]; champTag = "Leads"; }
+    else if (tied.length > 1) {
+      const bp = Math.max.apply(null, tied.map((i) => pcts[i]).filter((x) => x != null).concat([-1]));
+      const fit = tied.filter((i) => pcts[i] === bp);
+      if (bp >= 0 && fit.length === 1) { champ = fit[0]; champTag = "Best fit"; }
+    }
     const head = '<tr class="cmp-headrow"><th class="rowh"></th>' + slots.map((q, i) => '<th class="cmp-col">' +
       (q ? '<div class="cmp-top">' + (q.photo ? '<div class="cmp-ph" style="background-image:url(\'' + esc(q.photo) + '\')"></div>' : q.logo ? '<div class="cmp-ph ph has-logo">' + logoImg(q, true) + "</div>" : '<div class="cmp-ph ph g-' + q.orientation + '"><span>' + esc(q.short) + "</span></div>") +
           '<div class="cmp-id"><a class="cmp-name" href="#/program/' + q.id + '">' + esc(q.name) + "</a>" + typeBadge(q) + "</div>" +
@@ -1019,12 +1037,12 @@
       '<select class="select sm" data-act="cmp-pick" data-i="' + i + '" aria-label="Program ' + (i + 1) + '">' + opts(q && q.id) + "</select></th>").join("") + "</tr>";
     const board = n > 1 ? '<tr class="cmp-board"><th class="rowh">Head to head</th>' + slots.map((q, i) => {
       if (!q) return "<td></td>";
-      const w = wins[i], top = pts[i] === most && most > 0 && pts.filter((x) => x === most).length === 1;
+      const w = wins[i], top = i === champ;
       const p = pcts[i], mine = w.filter(starred).length;
       // With starred rows the big number is points (a starred win counts 2); otherwise rows won.
       const big = starsOn.length ? pts[i] : w.length;
       const unit = starsOn.length ? (big === 1 ? "point" : "points") : "row" + (w.length === 1 ? "" : "s") + " won";
-      return '<td class="' + (top ? "champ" : "") + '" data-id="' + q.id + '"><div class="score"><span class="score-n" data-to="' + big + '">' + big + '</span><span class="score-l">' + unit + "</span>" + (top ? '<span class="win-tag">Leads</span>' : "") + "</div>" +
+      return '<td class="' + (top ? "champ" : "") + '" data-id="' + q.id + '"><div class="score"><span class="score-n" data-to="' + big + '">' + big + '</span><span class="score-l">' + unit + "</span>" + (top ? '<span class="win-tag">' + champTag + "</span>" : "") + "</div>" +
         '<div class="score-meter" aria-hidden="true"><span style="width:' + ((pts[i] / outOf) * 100).toFixed(1) + '%"></span></div>' +
         (starsOn.length ? '<div class="small score-mine">' + I("star", true) + ' <span class="sm-long">' + w.length + " row" + (w.length === 1 ? "" : "s") + " won, " + mine + " of your " + starsOn.length + " priorit" + (starsOn.length === 1 ? "y" : "ies") + '</span><span class="sm-short">' + mine + " of " + starsOn.length + "</span></div>" : "") +
         (p != null ? '<div class="small">' + (p === bestPct && soloBest ? "<strong>" + p + "% match</strong> · best for you" : p + "% match") + "</div>" : "") +

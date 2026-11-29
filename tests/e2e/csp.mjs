@@ -14,14 +14,14 @@ const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
 await cmd('Page.enable'); await cmd('Runtime.enable'); await vp(1280,1000);
 await cmd('Page.navigate',{url:B}); await sleep(800);
 await ev(`localStorage.setItem("gyf:v1", JSON.stringify({saved:{aardvark:1},quiz:{v:3,done:true,step:0,answers:{deal:{},prefs:{academics:{want:4,weight:2}},field:[],city:[]}}})); true`);
-const views=['#/results','#/swipe','#/browse','#/program/aardvark','#/program/yachad-mechinot','#/compare/aardvark,year-course,torah-tech','#/colleges','#/my-list','#/start','#/admin'];
+const views=['#/results','#/swipe','#/browse','#/program/aardvark','#/program/maccabi','#/compare/aardvark,year-course,torah-tech','#/colleges','#/my-list','#/start','#/admin'];
 const all=[];
 for (const h of views) { await cmd('Page.navigate',{url:'about:blank'}); await sleep(100); await cmd('Page.navigate',{url:B+h}); await sleep(1500); const v=await ev('window.__cspv||["no watcher"]'); all.push(...v.map(x=>h+": "+x)); }
 ok('every view renders under the production CSP with zero violations', all.length===0); if(all.length) console.log(all.slice(0,10).join("\n"));
 await cmd('Page.navigate',{url:B+'#/browse'}); await sleep(2500);
 ok('program logos and photos still load (img-src https:)', await ev('document.querySelectorAll(".bcard-photo.has-photo, .bcard-photo.has-logo").length')>=30);
 ok('Google Fonts load (Fraunces in header)', await ev('document.fonts.check("700 20px Fraunces")'));
-ok('broken photo falls back without an inline handler', await ev('!document.querySelector(\'.bcard[data-href="#/program/yachad-mechinot"] .has-photo\')'));
+ok('broken photo falls back without an inline handler', await ev('!document.querySelector(\'.bcard[data-href="#/program/maccabi"] .has-photo\')'));
 await cmd('Page.navigate',{url:'http://localhost:4010/login'}); await sleep(2000);
 const lv = await ev('window.__cspv||["no watcher"]');
 ok(`login page: supabase-js loads with SRI, no CSP violations (${lv.length})`, lv.length===0 && await ev('typeof window.supabase==="object"'));

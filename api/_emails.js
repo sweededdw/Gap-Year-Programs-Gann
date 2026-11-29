@@ -19,6 +19,7 @@ function builtinPrograms() {
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox, { timeout: 2000 });
   return (sandbox.window.GYF_DATA && sandbox.window.GYF_DATA.programs) || [];
 }
+const OFF_SITE_TYPES = ["mechina"];
 // Admin edits (programs table) replace the built-in entry with the same id; data.hidden takes it off the site.
 function mergePrograms(builtin, edits) {
   const byId = {};
@@ -28,6 +29,8 @@ function mergePrograms(builtin, edits) {
     if (row.data.hidden) delete byId[row.id];
     else if (row.data.app && Array.isArray(row.data.app.deadlines)) byId[row.id] = Object.assign({}, row.data, { id: row.id });
   });
+  // Program types kept in the data but off the site for now (same list as OFF_SITE_TYPES in app.js).
+  Object.keys(byId).forEach((id) => { if (OFF_SITE_TYPES.indexOf(byId[id].type) >= 0) delete byId[id]; });
   return byId;
 }
 

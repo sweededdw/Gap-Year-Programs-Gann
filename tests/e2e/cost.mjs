@@ -64,9 +64,8 @@ await go('#/program/aardvark');
 ok('gap program: yeshiva-only funding is left out', !(await has('NCSY Torah Fund')) && await has('Atlanta Israel Gap Year Fellowship'));
 
 // Priced in shekels: converted at the stated rate, rate editable
-await go('#/program/bnei-akiva-mechina');
-ok('shekel price converted at ₪3.34 ($28,443)', await ev('document.querySelector("#sec-cost [data-cost=tuition]").value')==='28443' && await has('converted at ₪3.34'));
-ok('mechina: Masa type not assumed', await has('No base grant counted'));
+await go('#/program/bnei-akiva-kadima');
+ok('shekel price converted at ₪3.34 ($35,329)', await ev('document.querySelector("#sec-cost [data-cost=tuition]").value')==='35329' && await has('converted at ₪3.34'));
 ok('exchange rate box is shown', !!(await ev('!!document.querySelector("#sec-cost [data-cost=rate]")')));
 
 // Not published: no made-up total
