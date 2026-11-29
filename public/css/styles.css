@@ -2075,8 +2075,10 @@ a { text-underline-offset: .2em; }
 .score-n { display: inline-block; font-variant-numeric: tabular-nums; }
 .score-n.bump { animation: score-bump .45s cubic-bezier(.3,1.6,.5,1); }
 @keyframes score-bump { 40% { transform: scale(1.22); } }
-.score-meter { height: 6px; max-width: 220px; margin-top: 10px; border-radius: 999px; background: color-mix(in srgb, var(--border) 80%, transparent); overflow: hidden; }
-.score-meter span { display: block; height: 100%; border-radius: inherit; background: var(--muted); transition: width .55s cubic-bezier(.2,.8,.2,1); }
+/* The meter: a clear light-grey fill on a dim track, so you can see how far it's filled (dark themes; on
+   Daylight the same mix gives a dark-grey fill on a pale track). */
+.score-meter { height: 6px; max-width: 220px; margin-top: 10px; border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.score-meter span { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--text) 78%, transparent); transition: width .55s cubic-bezier(.2,.8,.2,1); }
 .cmp-board td.champ { background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 12%, var(--surface-2)), var(--surface-2) 70%); }
 .cmp-board td.champ .score-meter span { background: var(--accent); }
 .score-mine { margin-top: 6px; color: var(--accent); font-weight: 600; }
