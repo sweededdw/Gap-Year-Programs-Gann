@@ -529,7 +529,7 @@
       '<video class="promo-video" controls playsinline preload="metadata" poster="media/promo-poster.jpg" width="1920" height="1080" aria-label="My Israel Gap Year video">' +
       '<source src="media/israel-gap-year-finder-promo.mp4" type="video/mp4"></video>' +
       '</section>' +
-      '<p class="home-mission"><strong>Our mission is to make a gap year in Israel accessible to more students, building a deep connection with the land that will remain with them into their futures.</strong></p>' +
+      '<p class="home-mission"><strong>We\'re making a gap year in Israel accessible to more students, allowing them to build a deep connection with the land that will remain with them into their futures.</strong></p>' +
       '<p class="home-cta"><a class="btn primary big" href="' + (quiz().done ? "#/results" : "#/start") + '">' + (quiz().done ? "See your top 3" : "Find your year") + "</a>" +
       "</p>" +
       '<section class="video-credits" aria-label="Video credits"><h2>Video credits</h2>' +
