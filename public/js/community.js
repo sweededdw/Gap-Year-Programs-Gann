@@ -21,6 +21,11 @@
         grades: null, blurb: g.description || "", website: null, sources: [], programs: [], group: g };
     }
     const label = (o) => (o.group ? o.name : o.short);
+    // The organization's logo, or its short name when it has none (or the image doesn't load: see the
+    // data-fallback handler in app.js, which puts data-short back).
+    const orgMark = (o, cls) => o.logo
+      ? '<span class="' + cls + ' has-logo-img" data-short="' + esc(o.short) + '" aria-hidden="true"><img src="' + esc(o.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1"></span>'
+      : '<span class="' + cls + '" aria-hidden="true">' + esc(o.short) + "</span>";
     const wordingMsg = (e) => (e && e.code === "23514" && /wording/i.test(e.message || "") ? "That wording isn't allowed here. Please change it." : null);
     const uid = () => ctx.userId();
     const missing = (e) => !!e && (e.code === "42P01" || e.code === "PGRST205" || /does not exist|schema cache/i.test(e.message || ""));
@@ -152,7 +157,7 @@
       const on = isMember(o.id);
       const st = o.group && o.group.status !== "approved" ? STATUS_CHIP[o.group.status] || "" : "";
       return '<a class="org-tile' + (o.group ? " student-group" : "") + (on ? " joined" : "") + '" href="#/community/org/' + o.id + '">' +
-        '<span class="org-logo" aria-hidden="true">' + esc(o.short) + '</span><span class="org-tile-body"><span class="org-name">' + esc(o.name) + "</span>" + st + "</span>" +
+        orgMark(o, "org-logo") + '<span class="org-tile-body"><span class="org-name">' + esc(o.name) + "</span>" + st + "</span>" +
         (on ? '<span class="org-joined" title="Joined">' + I("check") + '<span class="sr-only">Joined</span></span>' : "") + "</a>";
     }
     function groupForm() {
@@ -234,7 +239,7 @@
         (myOrgs.length ? '<section class="card sec"><div class="sec-head"><h2>Students in your groups</h2><span class="small muted">' + myOrgs.map((o) => esc(label(o))).join(", ") + "</span></div>" +
           (peers.length ? '<ul class="people">' + peers.slice(0, 40).map((id) => personRow(id)).join("") + "</ul>"
             : '<p class="small muted">Nobody else from your groups has a visible profile yet. Share the site with friends from ' + esc(label(myOrgs[0])) + ".</p>") + "</section>" : "") +
-        '<h2 class="group-h" id="orgs">Organizations</h2><p class="small muted" style="margin:4px 0 12px">Memberships are self-reported.</p>' +
+        '<h2 class="group-h" id="orgs">Organizations</h2><p class="small muted" style="margin:4px 0 12px">Memberships are self-reported. Logos belong to their organizations.</p>' +
         kinds.map((k) => {
           const list = ORGS.orgs.filter((o) => o.kind === k);
           return list.length ? '<h3 class="comm-kind">' + esc(ORGS.kinds[k]) + '</h3><div class="org-grid">' + list.map(orgCard).join("") + "</div>" : "";
@@ -258,7 +263,7 @@
       const progs = (o.programs || []).map((id) => byId[id]).filter(Boolean);
       $app.innerHTML =
         '<a class="back" href="#/community">← Community</a>' +
-        '<header class="card school-head"><span class="logo org-logo-lg">' + esc(o.short) + '</span><div class="info"><h1>' + esc(o.name) + "</h1>" +
+        '<header class="card school-head">' + orgMark(o, "logo org-logo-lg") + '<div class="info"><h1>' + esc(o.name) + "</h1>" +
         '<p class="muted">' + esc([o.group ? "Student group" : "", o.community, o.parent ? "part of " + o.parent.name : "", o.grades].filter(Boolean).join(" · ")) + "</p>" +
         (o.group && o.group.status !== "approved" ? STATUS_CHIP[o.group.status] || "" : "") + (o.blurb ? "<p>" + esc(o.blurb) + "</p>" : "") +
         (o.group ? '<p class="small muted">Made by a student and checked by an admin. See something wrong? Report it.</p>' : "") + "</div>" +

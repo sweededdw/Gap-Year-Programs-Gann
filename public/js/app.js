@@ -2586,7 +2586,7 @@
     if (t && t.tagName === "IMG" && t.dataset.fallback) {
       const box = t.parentNode;
       const fill = box && box.querySelector(".ph-fill"); if (fill) fill.remove();
-      if (box) { box.classList.remove("has-photo", "has-logo", "has-logo-img"); if (box.classList.contains("logo") && !box.textContent) box.textContent = (byId[box.dataset.short ? "" : current.id] || {}).short || box.dataset.short || ""; }
+      if (box) { box.classList.remove("has-photo", "has-logo", "has-logo-img"); if ((box.classList.contains("logo") || box.classList.contains("org-logo")) && !box.textContent) box.textContent = (byId[box.dataset.short ? "" : current.id] || {}).short || box.dataset.short || ""; }
       t.remove();
     }
   }, true);

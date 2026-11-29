@@ -1141,6 +1141,12 @@ a.acct-item { color: var(--text); text-decoration: none; }
 :root:not([data-theme="daylight"]) .logo.has-logo-img, :root[data-theme="daylight"] .logo.has-logo-img { background: var(--logo-panel); }
 :root:not([data-theme="daylight"]) .logo.has-logo-img:has(img[src$="#dark"]), :root[data-theme="daylight"] .logo.has-logo-img:has(img[src$="#dark"]) { background: var(--logo-panel-dark); }
 .logo.has-logo-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+/* Organization logos on Community: a light tile (or a dark one for white logos, "#dark"), wide enough for wordmarks */
+.org-logo.has-logo-img, .org-tile.joined .org-logo.has-logo-img { width: 84px; padding: 5px 7px; background: var(--logo-panel); }
+.org-logo.has-logo-img:has(img[src$="#dark"]), .org-tile.joined .org-logo.has-logo-img:has(img[src$="#dark"]) { background: var(--logo-panel-dark); }
+.org-logo.has-logo-img img { display: block; max-width: 70px; max-height: 32px; object-fit: contain; }
+.logo.org-logo-lg.has-logo-img { width: 120px; }
+.logo.org-logo-lg.has-logo-img img { max-width: 106px; max-height: 44px; }
 
 /* ---------- Theme switch (adapted from Watermelon UI's Switch Mode) ----------
    A track with three stops, Daylight (sun), Sunset (setting sun) and Sea (moon), and a knob that slides to

@@ -49,6 +49,15 @@ let t = await text();
 ok('private student never appears anywhere', !/Private Pat|Secret School/.test(t));
 ok('tiles show only the name (no description)', await ev(`[...document.querySelectorAll('.org-tile')].every(t=>!t.querySelector('p') && t.innerText.trim().length<60)`) && !/Teen-led chapters/.test(await text()));
 ok('tiles use the site colors (theme gold logo)', await ev(`getComputedStyle(document.querySelector('.org-tile .org-logo')).color`)===await ev(`(()=>{const d=document.createElement('i');d.style.color='var(--gold)';document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c;})()`));
+// Organization logos: every org with a logo shows it (the images load), white logos sit on the dark tile,
+// and an org without one keeps its short name
+await sleep(800);
+const lg = await ev(`(()=>{const tiles=[...document.querySelectorAll('.org-tile:not(.student-group)')]; const id=t=>t.getAttribute('href').split('/').pop(); const want=window.GYF_ORGS.orgs.filter(o=>o.logo && !/^https?:/.test(o.logo)).map(o=>o.id);
+  const imgs=tiles.filter(t=>want.includes(id(t))).map(t=>t.querySelector('.org-logo img')); const dark=tiles.find(t=>id(t)==='bbyo').querySelector('.org-logo'); const light=tiles.find(t=>id(t)==='ncsy').querySelector('.org-logo'); const jsc=tiles.find(t=>id(t)==='jsc').querySelector('.org-logo');
+  return { n: want.length, shown: imgs.filter(i=>i && i.complete && i.naturalWidth>0).length, dark: getComputedStyle(dark).backgroundColor, light: getComputedStyle(light).backgroundColor, jsc: jsc.textContent }; })()`);
+ok(`organization logos load (${lg.shown}/${lg.n}), white ones on a dark tile, no-logo orgs keep their name`, lg.n>=23 && lg.shown===lg.n && lg.dark!==lg.light && lg.jsc==='JSC');
+ok('a broken logo falls back to the short name', await ev(`(async()=>{const t=document.querySelector('.org-tile .org-logo img'); const box=t.parentNode; t.src='static/orgs/missing.png'; await new Promise(r=>setTimeout(r,500)); return !box.querySelector('img') && box.textContent===box.dataset.short;})()`));
+await go('#/community'); await sleep(600);
 await go('#/community/org/bbyo');
 ok('BBYO page has the description and counts only visible students', /Teen-led chapters/.test(await text()) && /Students \(1\)/.test(await text()));
 await go('#/community');
