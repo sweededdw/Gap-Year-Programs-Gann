@@ -8,7 +8,8 @@
     const orgById = {};
     ORGS.orgs.forEach((o) => (orgById[o.id] = o));
     const S = { loaded: false, loading: null, off: false, failed: false, profiles: {}, members: [], interest: [], bans: {}, editing: false, formError: "", flash: "",
-      groups: {}, groupsOff: false, reports: [], groupForm: false, groupError: "" };
+      groups: {}, groupsOff: false, reports: [], groupForm: false, groupError: "",
+      photos: {}, photoUrl: {}, photosOff: true, strikes: 0, photoBusy: false };
     const GROUP_KIND = { chapter: "Chapter of an organization", school: "School club", camp: "Camp", friends: "Friends", other: "Student group" };
     const RULES = ["No racism, antisemitism, xenophobia or hate toward any group of people", "No bullying, threats or harassment", "No phone numbers, addresses, links or social media", "An admin reviews every new group before other students can see it"];
     // Organizations from orgs.js, or a student group from the database ("g-" + its id).
@@ -17,7 +18,8 @@
       const g = typeof id === "string" && id.indexOf("g-") === 0 ? S.groups[id.slice(2)] : null;
       if (!g) return null;
       const parent = g.parent_org && orgById[g.parent_org];
-      return { id: id, name: g.name, short: initials(g.name), kind: "student", community: GROUP_KIND[g.kind] || GROUP_KIND.other, parent: parent || null,
+      const ph = shownPhoto("group", g.id);
+      return { id: id, name: g.name, short: initials(g.name), logo: ph ? ph.url : null, kind: "student", community: GROUP_KIND[g.kind] || GROUP_KIND.other, parent: parent || null,
         grades: null, blurb: g.description || "", website: null, sources: [], programs: [], group: g };
     }
     const label = (o) => (o.group ? o.name : o.short);
@@ -62,11 +64,132 @@
           S.bans = {};
           ((res[3] && res[3].data) || []).forEach((b) => (S.bans[b.user_id] = 1));
         }
+        return loadPhotos();
+      }).then(() => {
         S.loaded = true;
         syncSaved(true);
       }).finally(() => { S.loading = null; });
       return S.loading;
     }
+
+    // ---------- Photos (0009_photos.sql) ----------
+    // One row per profile ("profile:<user id>") or student group ("group:<group id>"). Files sit in a private
+    // bucket, so each one is shown through a link that works for an hour, made only for photos the
+    // database lets this student see.
+    const pkey = (t, id) => t + ":" + id;
+    async function loadPhotos() {
+      const sb = ctx.sb();
+      if (!sb || !sb.storage) { S.photosOff = true; return; }
+      const [ph, st] = await Promise.all([
+        sb.from("photos").select("target_type, target_id, owner, path, status, checked, created_at").limit(5000),
+        sb.from("photo_strikes").select("user_id, strikes").limit(5000),
+      ].map((q) => Promise.resolve(q).catch((e) => ({ error: e }))));
+      if (ph.error) { S.photosOff = true; S.photos = {}; return; }
+      S.photosOff = false;
+      S.photos = {};
+      (ph.data || []).forEach((r) => (S.photos[pkey(r.target_type, r.target_id)] = r));
+      S.strikes = 0;
+      ((st && st.data) || []).forEach((r) => { if (r.user_id === uid()) S.strikes = r.strikes; });
+      S.photoUrl = {};
+      const paths = Object.keys(S.photos).map((k) => S.photos[k]).filter((r) => ctx.isAdmin() || (r.status !== "removed" && r.status !== "rejected")).map((r) => r.path);
+      if (!paths.length) return;
+      try {
+        const { data } = await sb.storage.from("photos").createSignedUrls(paths, 3600);
+        (data || []).forEach((x) => { const u = x && (x.signedUrl || x.signedURL); if (u && !x.error) S.photoUrl[x.path] = u; });
+      } catch (e) { /* photos just don't show */ }
+    }
+    // The photo this student may see now: live ones for everyone; owners and admins also see their
+    // own while they wait for review or are hidden by reports.
+    function shownPhoto(t, id) {
+      const r = S.photos[pkey(t, id)];
+      if (!r || !S.photoUrl[r.path]) return null;
+      const ok = r.status === "live" || ((r.owner === uid() || ctx.isAdmin()) && (r.status === "pending" || r.status === "review"));
+      return ok ? { url: S.photoUrl[r.path], status: r.status } : null;
+    }
+    function avatar(id, name, extra) {
+      const ph = shownPhoto("profile", id), cls = "avatar" + (extra ? " " + extra : "");
+      return ph ? '<span class="' + cls + ' has-photo" aria-hidden="true"><img src="' + esc(ph.url) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></span>'
+        : '<span class="' + cls + '" aria-hidden="true">' + esc(initials(name)) + "</span>";
+    }
+    const PHOTO_NOTE = {
+      pending: '<span class="chip warn">Photo waiting for admin review</span>',
+      review: '<span class="chip bad">Photo hidden: reported, under review</span>',
+      removed: '<span class="chip bad">Photo removed by an admin</span>',
+      rejected: '<span class="chip bad">Photo not approved</span>',
+    };
+    // Add / change / remove buttons for your own profile photo or your group's photo.
+    function photoControls(t, id) {
+      if (S.photosOff) return "";
+      const r = S.photos[pkey(t, id)], gone = !r || r.status === "removed" || r.status === "rejected";
+      const note = r ? PHOTO_NOTE[r.status] || "" : "";
+      if (S.strikes >= 2) return '<div class="photo-row">' + note + '<span class="small muted">Photo uploads are turned off for your account.</span></div>';
+      return '<div class="photo-row"><input type="file" accept="image/*" class="sr-only photo-input" id="photo-' + t + '" data-t="' + t + '" data-id="' + esc(id) + '" tabindex="-1" aria-hidden="true">' +
+        '<button class="btn sm" data-act="comm-photo" data-t="' + t + '" data-id="' + esc(id) + '"' + (S.photoBusy ? " disabled" : "") + ">" +
+        (S.photoBusy ? "Uploading…" : gone ? (t === "group" ? "Add a photo or logo" : "Add a photo") : "Change photo") + "</button>" +
+        (r && !gone && r.owner === uid() ? '<button class="btn ghost sm" data-act="comm-photo-remove" data-t="' + t + '" data-id="' + esc(id) + '">Remove photo</button>' : "") + note + "</div>";
+    }
+    // Shrinks a photo to a 320px square and re-encodes it (WebP, or JPEG where WebP isn't available).
+    // Re-encoding drops hidden details such as GPS location.
+    async function squareImage(file) {
+      const bmp = await createImageBitmap(file);
+      const side = Math.min(bmp.width, bmp.height), size = Math.min(320, side);
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      g.imageSmoothingQuality = "high";
+      g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+      if (bmp.close) bmp.close();
+      const out = (type, qy) => new Promise((r) => c.toBlob(r, type, qy));
+      let b = await out("image/webp", 0.86);
+      if (!b || b.type !== "image/webp") b = await out("image/jpeg", 0.86);
+      if (b && b.size > 240000) b = await out("image/jpeg", 0.7);
+      if (!b) throw new Error("encode");
+      return b;
+    }
+    async function uploadPhoto(t, id, file) {
+      const sb = ctx.sb();
+      if (!sb || S.photoBusy) return;
+      if (!/^image\//.test(file.type) && !/\.(heic|heif)$/i.test(file.name || "")) return ctx.banner("Choose a photo (JPEG, PNG, WebP or HEIC).");
+      if (file.size > 25 * 1024 * 1024) return ctx.banner("That photo is too big. Choose one under 25 MB.");
+      S.photoBusy = true; ctx.render();
+      try {
+        let blob;
+        try { blob = await squareImage(file); } catch (e) { return ctx.banner("Couldn't read that photo. Try a JPEG or PNG."); }
+        const path = uid() + "/" + (t === "group" ? "g-" + id : "me") + "-" + Date.now().toString(36) + "." + (blob.type === "image/webp" ? "webp" : "jpg");
+        const up = await sb.storage.from("photos").upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: "3600" });
+        if (up.error) return ctx.banner(S.strikes >= 2 ? "Photo uploads are turned off for your account." : "Couldn't upload your photo. Check your connection and try again.");
+        const old = S.photos[pkey(t, id)];
+        const res = await sb.from("photos").upsert({ target_type: t, target_id: String(id), path: path }, { onConflict: "target_type,target_id" }).select();
+        if (res.error) {
+          sb.storage.from("photos").remove([path]).catch(() => {});
+          return ctx.banner(/turned off/i.test(res.error.message || "") ? "Photo uploads are turned off for your account." : "Couldn't save your photo. Try again.");
+        }
+        if (old && old.path !== path && old.owner === uid()) sb.storage.from("photos").remove([old.path]).catch(() => {});
+        await loadPhotos();
+        ctx.banner("");
+        S.flash = t === "group" ? "Your group's photo was sent for review. Other students will see it once an admin approves it." : "Your photo is up. Admins check every new photo.";
+      } finally {
+        S.photoBusy = false;
+        ctx.render();
+      }
+    }
+    async function removePhoto(t, id) {
+      const sb = ctx.sb(), r = S.photos[pkey(t, id)];
+      if (!sb || !r) return;
+      const { error } = await sb.from("photos").delete().eq("target_type", t).eq("target_id", String(id));
+      if (error) return ctx.banner("Couldn't remove the photo. Try again.");
+      sb.storage.from("photos").remove([r.path]).catch(() => {});
+      delete S.photos[pkey(t, id)];
+      ctx.banner("");
+      ctx.render();
+    }
+    document.addEventListener("change", (e) => {
+      const inp = e.target && e.target.closest ? e.target.closest(".photo-input") : null;
+      if (!inp || !inp.files || !inp.files[0]) return;
+      const f = inp.files[0];
+      inp.value = "";
+      uploadPhoto(inp.dataset.t, inp.dataset.id, f);
+    });
 
     const me = () => S.profiles[uid()] || null;
     const meShown = () => !!(me() && me().visible);
@@ -88,6 +211,7 @@
     }
     function mine() {
       return { profile: me(), organizations: orgsOf(uid()).map((o) => (o.group ? { id: o.id, name: o.name } : o.id)), sharedList: interestsOf(uid()).map((p) => p.id),
+        profilePhoto: S.photos[pkey("profile", uid())] ? { status: S.photos[pkey("profile", uid())].status, addedAt: S.photos[pkey("profile", uid())].created_at } : null,
         groupsCreated: Object.keys(S.groups).map((id) => S.groups[id]).filter((g) => g.created_by === uid()).map((g) => ({ name: g.name, description: g.description, status: g.status })) };
     }
 
@@ -103,7 +227,7 @@
       const tag = self ? '<span class="chip">' + (meShown() ? "You" : "You · only you can see this") + "</span>" : "";
       const mod = self || !p ? "" : ctx.isAdmin() ? '<button class="btn ghost sm" data-act="comm-hide" data-id="' + esc(id) + '">Hide</button>'
         : '<button class="btn ghost sm comm-report" data-act="comm-report-profile" data-id="' + esc(id) + '" aria-label="Report ' + esc(name) + '">Report</button>';
-      return '<li class="person"><span class="avatar" aria-hidden="true">' + esc(initials(name)) + "</span>" +
+      return '<li class="person">' + avatar(id, name) +
         '<div class="person-body"><div class="person-name"><strong>' + esc(name) + "</strong> " + tag + "</div>" +
         (sub ? '<div class="small muted">' + esc(sub) + "</div>" : "") +
         (groups || ints ? '<div class="chips person-chips">' + groups + ints + "</div>" : "") + "</div>" + mod + "</li>";
@@ -140,11 +264,12 @@
       }
       const sub = [p.school, p.grad_year ? "Class of " + p.grad_year : ""].filter(Boolean).join(" · ");
       return '<section class="card sec comm-profile">' + flash +
-        '<div class="person me"><span class="avatar big" aria-hidden="true">' + esc(initials(p.display_name)) + "</span>" +
+        '<div class="person me">' + avatar(uid(), p.display_name, "big") +
         '<div class="person-body"><div class="person-name"><strong>' + esc(p.display_name) + "</strong> " +
         (p.visible ? '<span class="chip ok">Visible to students</span>' : '<span class="chip">Private: only you</span>') +
         (p.share_list ? '<span class="chip ok">List shared</span>' : '<span class="chip">List private</span>') + "</div>" +
         (sub ? '<div class="small muted">' + esc(sub) + "</div>" : "") + "</div></div>" +
+        photoControls("profile", uid()) +
         '<div class="comm-actions"><button class="btn sm" data-act="comm-edit">Edit</button>' +
         '<button class="btn sm" data-act="comm-visible">' + (p.visible ? "Make private" : "Show to students") + "</button>" +
         '<button class="btn sm" data-act="comm-share">' + (p.share_list ? "Keep my list private" : "Share my list") + "</button>" +
@@ -186,18 +311,52 @@
     function adminCards() {
       if (!ctx.isAdmin()) return "";
       const waiting = Object.keys(S.groups).map((id) => S.groups[id]).filter((g) => g.status === "pending" || g.status === "review");
-      const name = (r) => (r.target_type === "group" ? (S.groups[r.target_id] || {}).name || "A deleted group" : (S.profiles[r.target_id] || {}).display_name || "A hidden or private profile");
+      const name = (r) => (r.target_type === "group" ? (S.groups[r.target_id] || {}).name || "A deleted group"
+        : r.target_type === "photo" ? (/^group:/.test(r.target_id) ? (S.groups[r.target_id.slice(6)] || {}).name || "A group" : (S.profiles[r.target_id.slice(8)] || {}).display_name || "A student") + "'s photo"
+        : (S.profiles[r.target_id] || {}).display_name || "A hidden or private profile");
       return '<div class="card"><h3>Groups to review (admin)</h3>' + (waiting.length ? '<ul class="people">' + waiting.map((g) =>
           '<li class="person"><div class="person-body"><strong>' + esc(g.name) + "</strong> " + (STATUS_CHIP[g.status] || "") +
           '<div class="small muted">' + esc(GROUP_KIND[g.kind] || "") + (g.parent_org && orgById[g.parent_org] ? " · " + esc(orgById[g.parent_org].short) : "") + "</div>" +
           (g.description ? '<div class="small">' + esc(g.description) + "</div>" : "") +
           '<div class="comm-actions"><button class="btn sm primary" data-act="comm-approve" data-id="' + esc(g.id) + '">Approve</button><button class="btn sm" data-act="comm-reject" data-id="' + esc(g.id) + '">Reject</button></div></div></li>').join("") + "</ul>"
         : '<p class="small muted">Nothing waiting.</p>') + "</div>" +
+        photoQueue() +
         '<div class="card"><h3>Reports (admin)</h3>' + (S.reports.length ? '<ul class="people">' + S.reports.map((r) =>
-          '<li class="person"><div class="person-body"><strong>' + esc(name(r)) + '</strong> <span class="chip">' + (r.target_type === "group" ? "Group" : "Profile") + "</span>" +
+          '<li class="person"><div class="person-body"><strong>' + esc(name(r)) + '</strong> <span class="chip">' + (r.target_type === "group" ? "Group" : r.target_type === "photo" ? "Photo" : "Profile") + "</span>" +
           '<div class="small muted">' + (r.reason ? esc(r.reason) : "No reason given") + "</div>" +
           '<div class="comm-actions"><button class="btn sm" data-act="comm-report-dismiss" data-id="' + r.id + '">Dismiss</button><button class="btn sm danger" data-act="comm-report-hide" data-id="' + r.id + '">Hide it</button></div></div></li>').join("") + "</ul>"
         : '<p class="small muted">No open reports.</p>') + "</div>";
+    }
+    // Admin review: OK a photo (it goes or stays live, and leaves the list), or take it out (profile photos
+    // count as a strike; the file is deleted). Open reports about the photo are closed either way.
+    async function reviewPhoto(key, ok, fromReport) {
+      const sb = ctx.sb(), r = S.photos[key];
+      if (!r) return { error: null };
+      const status = ok ? "live" : r.target_type === "group" ? "rejected" : "removed";
+      const res = await sb.from("photos").update({ status: status, checked: true }).eq("target_type", r.target_type).eq("target_id", r.target_id);
+      if (res.error) return res;
+      r.status = status; r.checked = true;
+      if (!ok) { sb.storage.from("photos").remove([r.path]).catch(() => {}); delete S.photoUrl[r.path]; }
+      if (!fromReport) {
+        const same = S.reports.filter((x) => x.target_type === "photo" && x.target_id === key);
+        for (const x of same) await sb.from("community_reports").update({ resolved: true }).eq("id", x.id);
+        S.reports = S.reports.filter((x) => same.indexOf(x) < 0);
+      }
+      return { error: null };
+    }
+    function photoQueue() {
+      if (!ctx.isAdmin() || S.photosOff) return "";
+      const rows = Object.keys(S.photos).map((k) => S.photos[k]).filter((r) =>
+        r.status === "review" || (r.target_type === "group" && r.status === "pending") || (r.target_type === "profile" && r.status === "live" && !r.checked));
+      const who = (r) => r.target_type === "group" ? (S.groups[r.target_id] || {}).name || "A deleted group" : (S.profiles[r.target_id] || {}).display_name || "A student without a visible profile";
+      const why = (r) => r.status === "review" ? "Reported, hidden for now" : r.target_type === "group" ? "Group photo, waiting for approval" : "New profile photo, already showing";
+      return '<div class="card"><h3>Photos to review (admin)</h3>' + (rows.length ? '<ul class="people photo-queue">' + rows.map((r) => {
+        const k = pkey(r.target_type, r.target_id), url = S.photoUrl[r.path];
+        return '<li class="person">' + (url ? '<span class="avatar big has-photo"><img src="' + esc(url) + '" alt="Photo from ' + esc(who(r)) + '" referrerpolicy="no-referrer"></span>' : '<span class="avatar big">?</span>') +
+          '<div class="person-body"><strong>' + esc(who(r)) + '</strong><div class="small muted">' + why(r) + "</div>" +
+          '<div class="comm-actions"><button class="btn sm primary" data-act="comm-photo-ok" data-key="' + esc(k) + '">' + (r.status === "live" ? "Looks fine" : "Approve") + "</button>" +
+          '<button class="btn sm danger" data-act="comm-photo-out" data-key="' + esc(k) + '">Remove</button></div></div></li>';
+      }).join("") + "</ul>" : '<p class="small muted">Nothing waiting.</p>') + "</div>";
     }
     function rankList(items, empty) {
       if (!items.length) return '<p class="small muted">' + empty + "</p>";
@@ -254,7 +413,7 @@
           : '<p class="small muted">Nothing saved yet.</p>') + "</div>" +
         adminCards() +
         (hidden.length ? '<div class="card"><h3>Hidden profiles (admin)</h3><ul class="people">' + hidden.map((id) =>
-          '<li class="person"><span class="avatar" aria-hidden="true">' + esc(initials(S.profiles[id].display_name)) + '</span><div class="person-body"><strong>' + esc(S.profiles[id].display_name) + '</strong></div><button class="btn sm" data-act="comm-unhide" data-id="' + esc(id) + '">Unhide</button></li>').join("") + "</ul></div>" : "") +
+          '<li class="person">' + avatar(id, S.profiles[id].display_name) + '<div class="person-body"><strong>' + esc(S.profiles[id].display_name) + '</strong></div><button class="btn sm" data-act="comm-unhide" data-id="' + esc(id) + '">Unhide</button></li>').join("") + "</ul></div>" : "") +
         "</aside></div>";
     }
     function renderOrg($app, o) {
@@ -266,7 +425,8 @@
         '<header class="card school-head">' + orgMark(o, "logo org-logo-lg") + '<div class="info"><h1>' + esc(o.name) + "</h1>" +
         '<p class="muted">' + esc([o.group ? "Student group" : "", o.community, o.parent ? "part of " + o.parent.name : "", o.grades].filter(Boolean).join(" · ")) + "</p>" +
         (o.group && o.group.status !== "approved" ? STATUS_CHIP[o.group.status] || "" : "") + (o.blurb ? "<p>" + esc(o.blurb) + "</p>" : "") +
-        (o.group ? '<p class="small muted">Made by a student and checked by an admin. See something wrong? Report it.</p>' : "") + "</div>" +
+        (o.group ? '<p class="small muted">Made by a student and checked by an admin. See something wrong? Report it.</p>' : "") +
+        (o.group && !n && o.group.created_by === uid() ? photoControls("group", o.group.id) : "") + "</div>" +
         '<div class="actions">' + (n ? "" : joinButton(o)) +
         (o.website ? '<a class="btn" href="' + esc(o.website) + '" target="_blank" rel="noopener">Official website ↗</a>' : "") +
         (o.group && !n && o.group.created_by !== uid() && !ctx.isAdmin() ? '<button class="btn ghost sm" data-act="comm-report" data-id="' + esc(o.group.id) + '">Report</button>' : "") +
@@ -328,6 +488,17 @@
       if (act === "comm-group-new") { S.groupForm = true; S.groupError = ""; ctx.render(); const f = document.getElementById("cg-name"); if (f) f.focus(); return; }
       if (act === "comm-group-cancel") { S.groupForm = false; S.groupError = ""; return ctx.render(); }
       if (act === "comm-group-save") return saveGroup(el);
+      if (act === "comm-photo") { const f = document.getElementById("photo-" + el.dataset.t); if (f) f.click(); return; }
+      if (act === "comm-photo-remove") {
+        if (!confirm(el.dataset.t === "group" ? "Remove this group's photo?" : "Remove your photo?")) return;
+        return removePhoto(el.dataset.t, id);
+      }
+      if ((act === "comm-photo-ok" || act === "comm-photo-out") && ctx.isAdmin()) {
+        el.disabled = true;
+        const { error } = await reviewPhoto(el.dataset.key, act === "comm-photo-ok");
+        if (error) { el.disabled = false; return fail(error); }
+        return ctx.render();
+      }
       el.disabled = true;
       try {
         if (act === "comm-join") {
@@ -367,12 +538,18 @@
         if (act === "comm-report" || act === "comm-report-profile") {
           const reason = prompt("What's wrong? An admin will look at your report. (Optional)");
           if (reason === null) return;
-          const { error } = await sb.from("community_reports").insert({ target_type: act === "comm-report" ? "group" : "profile", target_id: id, reason: reason.trim().slice(0, 300) || null });
+          const why = reason.trim().slice(0, 300) || null;
+          const { error } = await sb.from("community_reports").insert({ target_type: act === "comm-report" ? "group" : "profile", target_id: id, reason: why });
+          // Reporting someone with a photo reports the photo too: 2 reports hide it until an admin looks.
+          const pk = act === "comm-report" ? pkey("group", id) : pkey("profile", id);
+          if (S.photos[pk] && S.photos[pk].status === "live") await sb.from("community_reports").insert({ target_type: "photo", target_id: pk, reason: why });
           if (error && error.code !== "23505") return fail(error);
           return ctx.banner(error ? "You've already reported this. An admin will review it." : "Thanks for reporting. An admin will review it.");
         }
         if (act === "comm-group-delete") {
           if (!confirm("Delete this group? Everyone in it is removed. This can't be undone.")) return;
+          const gp = S.photos[pkey("group", id)];
+          if (gp) await sb.storage.from("photos").remove([gp.path]).catch(() => {});
           const { error } = await sb.from("student_groups").delete().eq("id", id);
           if (error) return fail(error);
           delete S.groups[id];
@@ -393,6 +570,7 @@
           if (act === "comm-report-hide") {
             const res = r.target_type === "group"
               ? await sb.from("student_groups").update({ status: "rejected", reviewed_at: new Date().toISOString(), reviewed_by: uid() }).eq("id", r.target_id)
+              : r.target_type === "photo" ? await reviewPhoto(r.target_id, false, true)
               : await sb.from("community_bans").insert({ user_id: r.target_id });
             if (res.error && res.error.code !== "23505") return fail(res.error);
             if (r.target_type === "group" && S.groups[r.target_id]) S.groups[r.target_id].status = "rejected";
@@ -492,6 +670,12 @@
         sb.from("program_interest").delete().eq("user_id", uid()),
         sb.from("org_members").delete().eq("user_id", uid()),
       ]);
+      const mp = S.photos[pkey("profile", uid())];
+      if (mp) {
+        await sb.from("photos").delete().eq("target_type", "profile").eq("target_id", uid());
+        if (sb.storage) await sb.storage.from("photos").remove([mp.path]).catch(() => {});
+        delete S.photos[pkey("profile", uid())];
+      }
       const res2 = await sb.from("profiles").delete().eq("user_id", uid());
       const bad = res.concat([res2]).find((r) => r.error && !missing(r.error));
       if (bad) return false;

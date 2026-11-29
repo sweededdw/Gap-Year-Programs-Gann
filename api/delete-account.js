@@ -41,6 +41,23 @@ module.exports = async (req, res) => {
       console.error("delete-account: Supabase returned", del.status);
       return json(res, 502, { error: "Couldn't delete your account. Try again in a minute." });
     }
+    // 3. Their photo files (profile photo, group photos). The photo rows went with the account, but files in
+    //    storage don't, so remove everything in their folder. Best effort: the account is already gone.
+    try {
+      const list = await fetch(url + "/storage/v1/object/list/photos", {
+        method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, headers),
+        body: JSON.stringify({ prefix: user.id, limit: 1000 }),
+      });
+      const items = list.ok ? await list.json() : [];
+      const prefixes = (Array.isArray(items) ? items : []).filter((i) => i && typeof i.name === "string" && /^[a-z0-9.-]+$/i.test(i.name)).map((i) => user.id + "/" + i.name);
+      if (prefixes.length) {
+        await fetch(url + "/storage/v1/object/photos", {
+          method: "DELETE", headers: Object.assign({ "Content-Type": "application/json" }, headers), body: JSON.stringify({ prefixes }),
+        });
+      }
+    } catch (e) {
+      console.error("delete-account: photo cleanup failed", e && e.message);
+    }
     return json(res, 200, { ok: true });
   } catch (e) {
     console.error("delete-account:", e && e.message);

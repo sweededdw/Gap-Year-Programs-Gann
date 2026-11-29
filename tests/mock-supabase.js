@@ -94,6 +94,9 @@ window.supabase = { createClient: function () {
           if (all.some((r) => r.target_type === row.target_type && r.target_id === row.target_id && r.reporter === uid)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
         }
         all.push(row); W(key, all);
+        if (name === 'community_reports' && row.target_type === 'photo' && new Set(all.filter((r) => r.target_type === 'photo' && r.target_id === row.target_id && !r.resolved).map((r) => r.reporter)).size >= 2) {
+          const ph = J('mock:t:photos', '[]'); const x = ph.find((r) => r.target_type + ':' + r.target_id === row.target_id); if (x && x.status === 'live') { x.status = 'review'; W('mock:t:photos', ph); }
+        }
         if (name === 'community_reports' && row.target_type === 'group' && new Set(all.filter((r) => r.target_type === 'group' && r.target_id === row.target_id && !r.resolved).map((r) => r.reporter)).size >= 3) {
           const g = groups.find((x) => x.id === row.target_id); if (g && g.status === 'approved') { g.status = 'review'; W('mock:t:student_groups', groups); }
         }
@@ -144,6 +147,78 @@ window.supabase = { createClient: function () {
     }
   };
 
+  // Photos (0009_photos.sql): one row per profile or group. Owners set the file; the database sets the status
+  // (profile: live, group: pending) and admins review. 2 removed photos turn uploads off.
+  const photoRules = () => {
+    const uid = uidNow(), admin = !!LS.getItem('mock:admin');
+    const bans = J('mock:t:community_bans', '[]'), profs = J('mock:t:profiles', '[]'), groups = J('mock:t:student_groups', '[]');
+    const shown = (u) => profs.some((p) => p.user_id === u && p.visible) && !bans.some((b) => b.user_id === u);
+    const sees = (r) => r.owner === uid || admin || (r.status === 'live' && ((r.target_type === 'profile' && shown(r.target_id)) || (r.target_type === 'group' && groups.some((g) => g.id === r.target_id && g.status === 'approved'))));
+    const strikes = (u) => ((J('mock:t:photo_strikes', '[]').find((x) => x.user_id === u) || {}).strikes || 0);
+    return { uid, admin, sees, strikes, groups };
+  };
+  const photosTable = async (name, q, hit) => {
+    const { uid, admin, sees, strikes, groups } = photoRules();
+    const err = (m) => ({ data: null, error: { code: '42501', message: m } });
+    if (!uid) return err('permission denied for table ' + name);
+    const key = 'mock:t:' + name, all = J(key, '[]');
+    if (name === 'photo_strikes') {
+      if (q.op === 'delete') { if (!admin) return { data: [], error: null }; const out = all.filter(hit); W(key, all.filter((r) => !hit(r))); return { data: out, error: null }; }
+      return { data: all.filter((r) => r.user_id === uid || admin).filter(hit), error: null };
+    }
+    if (q.op === 'select') { let out = all.filter(sees).filter(hit); if (q.limit != null) out = out.slice(0, q.limit); return { data: out, error: null }; }
+    if (q.op === 'upsert' || q.op === 'insert') {
+      const p = q.payload;
+      if (strikes(uid) >= 2) return err('Photo uploads are turned off for this account.');
+      if (String(p.path).split('/')[0] !== uid) return err("That file isn't yours.");
+      if (p.target_type === 'profile' && p.target_id !== uid) return err('You can only set your own photo.');
+      if (p.target_type === 'group' && !groups.some((g) => g.id === p.target_id && g.created_by === uid)) return err("Only the group's creator can set its photo.");
+      let row = all.find((r) => r.target_type === p.target_type && r.target_id === p.target_id);
+      if (row && q.op === 'insert') return { data: null, error: { code: '23505', message: 'duplicate key' } };
+      if (!row) { row = { target_type: p.target_type, target_id: p.target_id }; all.push(row); }
+      Object.assign(row, { owner: uid, path: p.path, status: p.target_type === 'profile' ? 'live' : 'pending', checked: false, created_at: stamp(), reviewed_at: null, reviewed_by: null });
+      W(key, all); return { data: [row], error: null };
+    }
+    if (q.op === 'update') {
+      if (!admin) return err('Only an admin can review photos.');
+      const out = all.filter(hit);
+      const st = J('mock:t:photo_strikes', '[]');
+      out.forEach((r) => {
+        if (q.payload.status === 'removed' && r.status !== 'removed') { const s0 = st.find((x) => x.user_id === r.owner); if (s0) s0.strikes++; else st.push({ user_id: r.owner, strikes: 1 }); }
+        Object.assign(r, { status: q.payload.status || r.status, checked: q.payload.checked != null ? q.payload.checked : r.checked, reviewed_at: stamp(), reviewed_by: uid });
+      });
+      W('mock:t:photo_strikes', st); W(key, all); return { data: out, error: null };
+    }
+    if (q.op === 'delete') { const out = all.filter((r) => hit(r) && (r.owner === uid || admin)); W(key, all.filter((r) => out.indexOf(r) < 0)); return { data: out, error: null }; }
+  };
+  // Storage: the private "photos" bucket. Files are kept as data: URLs; a "signed URL" is that data URL,
+  // handed out only for files whose photo row the viewer may see.
+  const storage = {
+    from: (bucket) => ({
+      async upload(path, blob) {
+        const { uid, strikes } = photoRules();
+        const no = { data: null, error: { statusCode: '403', message: 'new row violates row-level security policy' } };
+        if (bucket !== 'photos' || !uid || String(path).split('/')[0] !== uid || strikes(uid) >= 2) return no;
+        if (blob.size > 262144) return { data: null, error: { statusCode: '413', message: 'The object exceeded the maximum allowed size' } };
+        if (!/^image\/(webp|jpeg|png)$/.test(blob.type)) return { data: null, error: { statusCode: '415', message: 'mime type not supported' } };
+        const url = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+        const f = J('mock:files', '{}');
+        if (f[path]) return { data: null, error: { statusCode: '409', message: 'The resource already exists' } };
+        f[path] = { url, owner: uid, size: blob.size, type: blob.type }; W('mock:files', f);
+        return { data: { path }, error: null };
+      },
+      async createSignedUrls(paths) {
+        const { sees } = photoRules(), f = J('mock:files', '{}'), rows = J('mock:t:photos', '[]');
+        return { data: paths.map((p) => (rows.some((r) => r.path === p && sees(r)) && f[p] ? { path: p, signedUrl: f[p].url, error: null } : { path: p, signedUrl: null, error: 'Either the requested object does not exist or you do not have access to it' })), error: null };
+      },
+      async remove(paths) {
+        const { uid, admin } = photoRules(), f = J('mock:files', '{}'), out = [];
+        paths.forEach((p) => { if (f[p] && (f[p].owner === uid || admin)) { delete f[p]; out.push({ name: p }); } });
+        W('mock:files', f); return { data: out, error: null };
+      },
+    }),
+  };
+
   // Every other table: programs, colleges (admin-only writes, history on change), content_history, client_errors, suggestions.
   const CONTENT = { programs: 1, colleges: 1 };
   const table = (name) => {
@@ -152,6 +227,7 @@ window.supabase = { createClient: function () {
       if (LS.getItem('mock:notable')) return { data: null, error: { code: '42P01', message: 'relation "public.' + name + '" does not exist' } };
       const key = 'mock:t:' + name, all = J(key, '[]');
       const hit = (r) => q.filters.every(([c, v]) => String(r[c]) === String(v));
+      if (name === 'photos' || name === 'photo_strikes') return photosTable(name, q, hit);
       if (COMMUNITY[name]) return community(name, q, hit);
       if (name === 'email_prefs') {
         // Each student sees and sets only their own switch (0008_emails.sql).
@@ -225,6 +301,7 @@ window.supabase = { createClient: function () {
   };
   return {
     auth,
+    storage,
     from: (name) => (name === 'gap_year_trackers' ? trackers() : table(name)),
     async rpc(fn) {
       if (fn !== 'is_admin') return { data: null, error: { message: 'unknown function ' + fn } };

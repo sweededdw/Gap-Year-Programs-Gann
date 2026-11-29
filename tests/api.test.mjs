@@ -84,6 +84,22 @@ test("delete-account: deletes exactly the token's user; new secret key goes in a
   assert.equal(calls[1].method, "DELETE");
   assert.deepEqual(calls[1].headers, { apikey: "sb_secret_k" });
 });
+test("delete-account: also removes the user's photo files, and only theirs", async () => {
+  env({ ...BASE, SUPABASE_SECRET_KEY: "sb_secret_k" });
+  const calls = [];
+  globalThis.fetch = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || "GET", body: opts.body ? JSON.parse(opts.body) : null });
+    if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: USER }), { status: 200 });
+    if (url.includes("/object/list/photos")) return new Response(JSON.stringify([{ name: "me-abc.webp" }, { name: "g-1-x.jpg" }, { name: "../evil" }]), { status: 200 });
+    return new Response("{}", { status: 200 });
+  };
+  const r = await call(deleteAccount, { method: "POST", headers: { authorization: "Bearer good.jwt.token" } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(calls[2].body, { prefix: USER, limit: 1000 });
+  assert.equal(calls[3].url, "https://abc.supabase.co/storage/v1/object/photos");
+  assert.equal(calls[3].method, "DELETE");
+  assert.deepEqual(calls[3].body.prefixes, [USER + "/me-abc.webp", USER + "/g-1-x.jpg"]);
+});
 test("delete-account: legacy service_role key also goes in Authorization", async () => {
   env({ ...BASE, SUPABASE_SERVICE_ROLE_KEY: "eyJlegacy.jwt.key" });
   const calls = fakeFetch((url, o) => (o.method === "DELETE" ? { status: 200, body: {} } : { status: 200, body: { id: USER } }));
