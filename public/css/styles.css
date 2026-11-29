@@ -1131,24 +1131,30 @@ a.acct-item { color: var(--text); text-decoration: none; }
 :root:not([data-theme="daylight"]) .logo.has-logo-img:has(img[src$="#dark"]), :root[data-theme="daylight"] .logo.has-logo-img:has(img[src$="#dark"]) { background: var(--logo-panel-dark); }
 .logo.has-logo-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
-/* ---------- Theme picker ---------- */
-.theme-menu { position: relative; }
-.theme-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); font-size: 14px; font-weight: 500; }
-.theme-menu > summary::-webkit-details-marker { display: none; }
-.theme-menu > summary:hover, .theme-menu[open] > summary { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
-.theme-menu > summary .ic { font-size: 16px; }
-.theme-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 180px; max-width: calc(100vw - 16px); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px; box-shadow: var(--shadow-pop); display: grid; gap: 2px; }
-.theme-pop button { display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: 0; color: var(--text); font-size: 14px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
-.theme-pop button:hover { background: var(--surface-2); }
-.theme-pop button[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.theme-pop button[aria-checked="true"]::after { content: ""; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.sw { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
-.sw-sunset { background: radial-gradient(circle at 50% 38%, #f6c453 0 26%, transparent 28%), linear-gradient(180deg, #f2a24a 0%, #d0502c 58%, #2a1d14 60%); }
-.sw-daylight { background: radial-gradient(circle at 50% 50%, #f6b93b 0 30%, transparent 32%), linear-gradient(180deg, #fff7e6, #fbe3b4); }
-.sw-sea { background: radial-gradient(circle at 70% 30%, #e8c07d 0 16%, transparent 18%), linear-gradient(180deg, #1d2840 0%, #2b59c3 60%, #7ea2ff 100%); }
+/* ---------- Theme switch (adapted from Watermelon UI's Switch Mode) ----------
+   A track with three stops, Daylight (sun), Sunset (setting sun) and Sea (moon), and a knob that slides to
+   the one in use. The knob's place comes from html[data-theme], so the page paints it right from the start.
+   The icons that aren't picked are muted and turned a little, and turn upright when picked. */
+.theme-switch { --stop: 32px; --i: 0; position: relative; display: inline-flex; flex: none; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); isolation: isolate; }
+:root[data-theme="sunset"] .theme-switch { --i: 1; }
+:root[data-theme="sea"] .theme-switch { --i: 2; }
+.ts-knob { position: absolute; z-index: 0; top: 2px; left: 2px; width: var(--stop); height: var(--stop); border-radius: 50%; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0, 0, 0, .22);
+  transform: translateX(calc(var(--i) * var(--stop))); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+.ts-opt { position: relative; z-index: 1; display: grid; place-items: center; width: var(--stop); height: var(--stop); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+.ts-opt .ic { transform: rotate(var(--turn, 0deg)); transition: transform .24s cubic-bezier(.2, .8, .2, 1), color .2s ease-out; }
+.ts-opt[data-theme-pick="daylight"] { --turn: 45deg; }
+.ts-opt[data-theme-pick="sea"] { --turn: 15deg; }
+.ts-opt:hover { color: var(--text); }
+.ts-opt[aria-checked="true"] { color: var(--accent); }
+.ts-opt[aria-checked="true"] .ic { --turn: 0deg; }
+.ts-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ts-opt:active .ic { scale: .9; }
+/* Changing theme turns transitions off for a frame (theme.js) so colors don't smear; the knob still slides. */
+.theme-switching .ts-knob { transition: transform .24s cubic-bezier(.2, .8, .2, 1) !important; }
+.theme-switching .ts-opt .ic { transition: transform .24s cubic-bezier(.2, .8, .2, 1) !important; }
+@media (prefers-reduced-motion: reduce) { .ts-knob, .ts-opt .ic, .theme-switching .ts-knob, .theme-switching .ts-opt .ic { transition: none !important; } }
+@media (max-width: 380px) { .topbar .theme-switch, .theme-corner .theme-switch { --stop: 28px; } .topbar .ts-opt, .theme-corner .ts-opt { font-size: 15px; } }
 .theme-corner { position: fixed; top: 12px; right: 12px; z-index: 40; }
-.theme-corner .theme-menu > summary { background: var(--surface); }
-@media (max-width: 600px) { .topbar .theme-label { display: none; } }
 
 /* ---------- Top bar: tools on the right; on phones the links fold behind "Menu" ---------- */
 .topnav { margin-left: auto; }
@@ -1166,7 +1172,6 @@ a.acct-item { color: var(--text); text-decoration: none; }
   .wm-header .wm-title { font-size: 17px; }
   .wm-header .wm-sub { font-size: 6.5px; margin-bottom: 3px; }
   .topbar-tools { margin-left: auto; }
-  .topbar .theme-label { display: none; }
   .nav-toggle { display: inline-flex; }
   .topnav { display: none; order: 3; flex-basis: 100%; margin: 0; }
   .topbar.nav-open .topnav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 2px 0 8px; }
@@ -1471,8 +1476,8 @@ svg.pop { animation: heart-pop .3s ease-out; }
 
 /* Phones: every button answers to at least a 44 by 44 tap, without changing how big it looks. */
 @media (max-width: 860px) {
-  .btn, .qs-open, .nav-toggle, .theme-menu > summary, .back { position: relative; }
-  .btn::before, .qs-open::before, .nav-toggle::before, .theme-menu > summary::before, .back::before, .heart::before {
+  .btn, .qs-open, .nav-toggle, .back { position: relative; }
+  .btn::before, .qs-open::before, .nav-toggle::before, .ts-opt::before, .back::before, .heart::before {
     content: ""; position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; min-width: 44px; min-height: 44px; transform: translate(-50%, -50%); }
 }
 
@@ -1782,13 +1787,13 @@ a { text-underline-offset: .2em; }
 @keyframes nav-swap { from { opacity: 0; transform: translateY(-8px); } }
 
 /* Signed in, the tools on the right get wider: drop their words before the pill runs out of room. */
-@media (min-width: 861px) and (max-width: 1380px) { .topbar .theme-label, .topbar .qs-open-label { display: none; } }
+@media (min-width: 861px) and (max-width: 1380px) { .topbar .qs-open-label { display: none; } }
 /* Between phone and wide desktop: tighter links so everything fits on one row. */
 @media (min-width: 861px) and (max-width: 1180px) {
   .topbar-inner { padding-left: 16px; padding-right: 16px; gap: 10px; }
   .topnav > a, .nav-sub > a, .nav-back { padding: 9px 12px; font-size: 14px; }
   .topbar .wm-header .wm-title { font-size: 18px; }
-  .topbar .theme-label, .topbar .qs-open-label { display: none; }
+  .topbar .qs-open-label { display: none; }
   .topbar .qs-open-kbd { display: none; }
   .topbar .qs-open { padding: 7px 9px; }
   .topbar .acct-menu > summary { max-width: 130px; }
@@ -1907,7 +1912,9 @@ a { text-underline-offset: .2em; }
 .rise { animation: auth-rise .26s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 35ms); }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(8px); } }
 /* The theme button floats over the photo on phones: glassy so it reads there. */
-.auth-v2 .theme-corner .theme-menu > summary { background: rgba(10, 14, 18, .35); color: #fff; border-color: rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.auth-v2 .theme-corner .theme-switch { background: rgba(10, 14, 18, .35); border-color: rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.auth-v2 .theme-corner .ts-opt { color: rgba(255, 255, 255, .78); }
+.auth-v2 .theme-corner .ts-opt[aria-checked="true"] { color: var(--accent); }
 
 /* Click-through: arrows beside the dots, and the photo's left and right parts step back and forward. */
 .scene { touch-action: pan-y; }
@@ -1948,8 +1955,6 @@ a { text-underline-offset: .2em; }
 @media (max-width: 899px) {
   .scene { transition: min-height .3s cubic-bezier(.2, .8, .2, 1); }
   .auth-v2:not([data-mode="start"]) .scene { min-height: 30vh; min-height: max(210px, 30svh); }
-  /* Here the Theme button floats over the photo: icon only, so it stays clear of the logo. */
-  .auth-v2 .theme-corner .theme-label { display: none; }
   .auth-v2:not([data-mode="start"]) .scene-title { font-size: 30px; }
   .auth-v2:not([data-mode="start"]) .sky-chip { display: none; }
   .auth-v2:not([data-mode="start"]) .sound-btn:not(.is-on) { display: none; }
@@ -1964,7 +1969,9 @@ a { text-underline-offset: .2em; }
   .sheet-inner { padding: 40px 32px; }
   .sheet-inner h1 { font-size: 32px; }
   .auth-v2 .theme-corner { top: 26px; right: 26px; }
-  .auth-v2 .theme-corner .theme-menu > summary { background: var(--surface); color: var(--text); border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .auth-v2 .theme-corner .theme-switch { background: var(--surface-2); border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .auth-v2 .theme-corner .ts-opt { color: var(--muted); }
+  .auth-v2 .theme-corner .ts-opt[aria-checked="true"] { color: var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-slide, .scene-slide.on img, .scene-slide.out img, .scene-dot.on span::after, .rise, .snd-bars i { animation: none; transition: none; }
@@ -2001,7 +2008,6 @@ a { text-underline-offset: .2em; }
 }
 @media (prefers-reduced-motion: reduce) { .ct-done-ic { animation: none; } }
 .admin-idea { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ct-opt { font-weight: 400; }
 @media (max-width: 520px) {
   .ct-kinds.qseg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
 }
@@ -2110,4 +2116,142 @@ a { text-underline-offset: .2em; }
   .score-meter { margin-top: 8px; }
   .score-mine .sm-long { display: none; }
   .score-mine .sm-short { display: inline; }
+}
+
+/* ---------- Program pages: the floating section island (island.js, from Watermelon UI's Scroll Island) ----------
+   A pill at the bottom: a ring for how far down the page you are, the section you're in, and the percent.
+   Tapped, the box grows upward into the list of sections. Under the top bar and the undo toast. */
+.island { position: fixed; left: 0; right: 0; bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); z-index: 9; display: flex; justify-content: center; padding: 0 16px; pointer-events: none;
+  opacity: 0; transform: translateY(10px); transition: opacity .2s ease-out, transform .2s ease-out, bottom .2s ease-out; }
+.island.in { opacity: 1; transform: none; }
+body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)); }
+.isl-back { position: fixed; inset: 0; background: rgba(0, 0, 0, .32); opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+.island.open .isl-back { opacity: 1; pointer-events: auto; }
+.isl-box { position: relative; display: flex; flex-direction: column; width: min(300px, 100%); border: 1px solid var(--border); border-radius: 26px; background: var(--surface); box-shadow: var(--shadow-pop); overflow: hidden; pointer-events: auto;
+  transition: width .24s cubic-bezier(.2, .8, .2, 1), border-radius .24s cubic-bezier(.2, .8, .2, 1); }
+.island.in .isl-box { pointer-events: auto; }
+.island:not(.in) .isl-box { pointer-events: none; }
+.island.open .isl-box { width: min(380px, 100%); border-radius: 20px; }
+.isl-list { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s cubic-bezier(.2, .8, .2, 1); }
+.island.open .isl-list { grid-template-rows: 1fr; }
+.isl-list-in { min-height: 0; overflow-y: auto; max-height: min(60vh, 460px); max-height: min(60dvh, 460px); padding: 0 8px; opacity: 0; transition: opacity .16s ease-out; overscroll-behavior: contain; }
+.island.open .isl-list-in { padding: 8px; opacity: 1; border-bottom: 1px solid var(--border); }
+.isl-group { margin: 10px 10px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.isl-group:first-child { margin-top: 4px; }
+.isl-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.isl-item:hover { background: var(--surface-2); }
+.isl-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.isl-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isl-dot { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); font-size: 11px; color: var(--surface); }
+.isl-dot.is-some { border-color: var(--accent); background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
+.isl-dot.is-done { border-color: var(--ok); background: var(--ok); }
+.isl-pill { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px 8px 10px; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.isl-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 24px; }
+.isl-ring { --p: 0; flex: none; position: relative; width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--surface-2) 0); }
+.isl-ring::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--surface); }
+.isl-now { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.isl-chev { flex: none; display: inline-flex; color: var(--muted); font-size: 18px; transform: rotate(180deg); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+.island.open .isl-chev { transform: none; }
+.isl-pct { flex: none; min-width: 46px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .island, .isl-back, .isl-box, .isl-list, .isl-list-in, .isl-chev { transition: none; } }
+@media (prefers-reduced-transparency: reduce) { .isl-back { background: rgba(0, 0, 0, .5); } }
+/* The theme switch is wider than the old theme button: on the narrowest phones Menu shows just its icon. */
+@media (max-width: 360px) { .nav-toggle > span { display: none; } .nav-toggle { padding: 6px 9px; } }
+
+/* ---------- Saved list: pin to the top (adapted from Watermelon UI's Pin Item) ----------
+   The pin sits beside the program's name: faint until you point at the row (always faint on touch screens,
+   which can't hover), gold once pinned. Pinned programs gather in their own group at the top. */
+.l-name { display: flex; align-items: center; gap: 10px; }
+.l-name > a { flex: 1; min-width: 0; }
+.pin-btn { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 15px; cursor: pointer; opacity: 0;
+  transition: opacity .15s ease-out, background-color .2s ease-out, color .2s ease-out, scale .15s ease-out; }
+.pin-btn::before { content: ""; position: absolute; inset: -6px; } /* a 44px tap area */
+.list-table tr:hover .pin-btn, .pin-btn:focus-visible, .pin-btn.on { opacity: 1; }
+@media (hover: none) { .pin-btn { opacity: .7; } }
+.pin-btn:hover { color: var(--text); }
+.pin-btn.on { background: var(--accent); color: var(--accent-ink); opacity: 1; }
+.pin-btn:active { scale: .9; }
+.pin-btn .ic { transform: rotate(var(--tilt, 30deg)); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+.pin-btn.on .ic { --tilt: 0deg; }
+.list-table .l-grp th { padding: 14px 22px 6px; border-bottom: 0; background: none; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: left; }
+.list-table .l-grp th .ic { color: var(--accent); vertical-align: -2px; margin-right: 2px; }
+.list-table .l-body + .l-body .l-grp th { padding-top: 22px; border-top: 1px solid var(--border); }
+.l-grp-in th { animation: l-grp-in .24s ease-out both; }
+@keyframes l-grp-in { from { opacity: 0; } }
+@media (max-width: 600px) { .list-table .l-grp th { padding-left: 12px; } }
+@media (prefers-reduced-motion: reduce) { .pin-btn, .pin-btn .ic { transition: none; } .l-grp-in th { animation: none; } }
+/* Phones: the table scrolls sideways inside its card, so keep the name column to the visible width; the
+   name wraps and the pin stays on screen. */
+@media (max-width: 600px) { .list-table .l-name { width: calc(100vw - 116px); max-width: 420px; } }
+.list-table .l-name { white-space: normal; }
+.l-name > a > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- Browse: program type picker (adapted from Watermelon UI's Filter Disclosure) ----------
+   A round funnel button, with the current type's icon in a second circle tucked behind it. It opens into
+   the list of types; the options rise in one after another, and the picked one's circle fills with a check. */
+.tdisc { position: relative; flex: none; display: flex; }
+.td-btn { display: flex; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 999px; }
+.td-funnel, .td-cur { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 18px; }
+.td-funnel { position: relative; z-index: 1; transition: scale .15s ease-out, border-color .15s ease-out; }
+.td-cur { margin-left: -12px; color: var(--muted); opacity: .9; }
+.td-cur.on { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); opacity: 1; }
+.td-btn:hover .td-funnel { border-color: color-mix(in srgb, var(--text) 25%, var(--border)); }
+.td-btn:active .td-funnel { scale: .95; }
+.td-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tdisc.open .td-funnel { border-color: var(--accent); color: var(--accent); }
+.td-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; display: none; flex-direction: column; gap: 2px; width: min(300px, calc(100vw - 16px)); max-height: min(70vh, 480px); overflow-y: auto; padding: 8px;
+  border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-pop); transform-origin: 24px 0; }
+.tdisc.open .td-pop { display: flex; animation: td-open .2s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes td-open { from { opacity: 0; transform: scale(.92); } }
+.td-opt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 14px; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.tdisc.open .td-opt { animation: td-rise .2s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 18ms); }
+@keyframes td-rise { from { opacity: 0; transform: translateY(10px); } }
+.td-opt:hover, .td-opt:focus-visible { background: var(--surface-2); outline: none; }
+.td-ic { display: inline-flex; color: var(--muted); font-size: 18px; }
+.td-l { flex: 1; min-width: 0; }
+.td-n { color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.td-check { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); color: var(--accent-ink); font-size: 12px; transition: background-color .18s ease-out, border-color .18s ease-out; }
+.td-check .ic { scale: 0; opacity: 0; transition: scale .18s cubic-bezier(.2, .8, .2, 1), opacity .18s ease-out; }
+.td-opt[aria-checked="true"] .td-check { background: var(--accent); border-color: var(--accent); }
+.td-opt[aria-checked="true"] .td-check .ic { scale: 1; opacity: 1; }
+.td-opt[aria-checked="true"] .td-ic { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .tdisc.open .td-pop, .tdisc.open .td-opt { animation: none; } .td-check, .td-check .ic, .td-funnel { transition: none; } }
+
+/* ---------- Contact: "Get a reply" (adapted from Watermelon UI's Morphing Button) ----------
+   Closed, a pill with a mail icon. Open, the pill widens into an email field with a Done button inside it. */
+.mb { position: relative; align-self: flex-start; display: flex; align-items: center; max-width: 100%; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.mb[data-open="true"] { width: min(100%, 380px); padding: 4px; background: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cta) 16%, transparent); border-color: var(--cta); }
+.mb.bad { border-color: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 18%, transparent); }
+.mb-field { flex: 1; min-width: 0; display: none; }
+.mb[data-open="true"] .mb-field { display: block; animation: mb-in .2s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes mb-in { from { opacity: 0; transform: translateX(-8px); } }
+.mb-input { width: 100%; min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; }
+.mb-btn { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .15s ease-out; }
+.mb-btn:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.mb-btn:active { scale: .97; }
+.mb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.mb-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mb-ic { display: inline-flex; font-size: 18px; transition: opacity .15s ease-out; }
+.mb[data-open="true"] .mb-btn { min-height: 40px; padding: 0 16px; background: var(--cta); color: var(--cta-ink); }
+.mb[data-open="true"] .mb-ic { display: none; }
+.mb.has-email .mb-ic { color: var(--ok); }
+@media (prefers-reduced-motion: reduce) { .mb[data-open="true"] .mb-field { animation: none; } }
+
+/* Undo toast: the seconds left roll down inside the Undo button (Watermelon UI's Timed Undo Action). */
+.ut-undo { display: inline-flex; align-items: center; gap: 8px; }
+.ut-sec { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--cta-ink) 16%, transparent); overflow: hidden; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ut-sec b { grid-area: 1 / 1; font-weight: 700; animation: ut-sec-in .2s cubic-bezier(.2, .8, .2, 1) both; }
+.ut-sec b.out { animation: ut-sec-out .2s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes ut-sec-in { from { opacity: 0; transform: translateY(-70%); } }
+@keyframes ut-sec-out { to { opacity: 0; transform: translateY(70%); } }
+@media (prefers-reduced-motion: reduce) { .ut-sec { display: none; } }
+
+/* Phones: the three-stop theme switch is too wide for the top bar, so it moves into the Menu panel. */
+.nav-theme { display: none; }
+@media (max-width: 860px) {
+  .topbar-tools .theme-switch { display: none; }
+  .topbar.nav-open .nav-theme { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 14px 16px 0; border-top: 1px solid var(--border); }
+  .nav-theme-l { font-size: 16px; font-weight: 600; color: var(--muted); }
+  .nav-theme .theme-switch { --stop: 40px; }
+  .nav-theme .ts-opt { font-size: 19px; }
 }

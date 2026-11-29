@@ -45,7 +45,11 @@
       KINDS.map((k) => '<button type="button" class="qchip' + (k[0] === kind ? " on" : "") + '" role="radio" aria-checked="' + (k[0] === kind) + '" data-ct="kind" data-k="' + k[0] + '">' + k[1] + "</button>").join("") +
       "</div>" +
       '<label class="field">Your suggestion<textarea class="input ct-msg" name="message" rows="5" maxlength="' + MAX + '" placeholder="' + esc(PROMPTS[kind]) + '" required></textarea></label>' +
-      '<label class="field"><span>Your email <span class="ct-opt">(optional)</span></span><input class="input" type="email" name="contact" maxlength="200" autocomplete="email" placeholder="you@example.com" /></label>' +
+      // Watermelon UI's Morphing Button: "Get a reply" opens into an email field with a Done button beside it.
+      '<div class="mb" data-open="false">' +
+        '<label class="mb-field"><span class="sr-only">Your email, if you want a reply</span><input class="mb-input" type="email" name="contact" maxlength="200" autocomplete="email" placeholder="you@example.com" tabindex="-1" /></label>' +
+        '<button type="button" class="mb-btn" data-ct="reply" aria-expanded="false"><span class="mb-ic">' + MAIL + '</span><span class="mb-label">Get a reply</span></button>' +
+      "</div>" +
       // Left empty by people; bots that fill every field are ignored.
       '<label class="ct-hp" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>' +
       '<p class="ct-note small" role="status" hidden></p>' +
@@ -83,6 +87,24 @@
     pill.style.transform = "translate(" + on.offsetLeft + "px," + on.offsetTop + "px)";
   }
 
+  // Open or close the reply field. Its width eases between the two sizes (240ms, no overshoot). Closed with
+  // an email in it, the button says where the reply goes.
+  function morph(mb, open) {
+    const input = mb.querySelector(".mb-input"), btn = mb.querySelector(".mb-btn"), lab = mb.querySelector(".mb-label");
+    const from = mb.getBoundingClientRect().width;
+    mb.dataset.open = String(open);
+    mb.classList.remove("bad");
+    btn.setAttribute("aria-expanded", String(open));
+    input.tabIndex = open ? 0 : -1;
+    const v = input.value.trim();
+    lab.textContent = open ? "Done" : v ? "Reply to " + v : "Get a reply";
+    mb.classList.toggle("has-email", !open && !!v);
+    const to = mb.getBoundingClientRect().width;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && mb.animate && Math.abs(from - to) > 1) mb.animate([{ width: from + "px" }, { width: to + "px" }], { duration: 240, easing: "cubic-bezier(.2, .8, .2, 1)" });
+    if (open) input.focus({ preventScroll: true });
+  }
+
   function wire(root, ctx) {
     const wrap = root.querySelector(".ct-form-wrap");
     const repaint = () => { wrap.innerHTML = formHtml(); };
@@ -97,6 +119,12 @@
         wrap.querySelectorAll('[data-ct="kind"]').forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-checked", String(on)); });
         placePill(wrap);
         const ta = wrap.querySelector(".ct-msg"); if (ta) ta.placeholder = PROMPTS[kind];
+      } else if (act === "reply") {
+        const mb = b.closest(".mb");
+        if (mb.dataset.open !== "true") return morph(mb, true);
+        const v = mb.querySelector(".mb-input").value.trim();
+        if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { mb.classList.add("bad"); mb.querySelector(".mb-input").focus(); return; }
+        morph(mb, false);
       } else if (act === "again") {
         sent = false; repaint();
         const ta = wrap.querySelector(".ct-msg"); if (ta) ta.focus();
@@ -106,6 +134,18 @@
         else window.prompt("Copy this address:", EMAIL);
       }
     });
+    root.addEventListener("keydown", (e) => {
+      if (!e.target.classList.contains("mb-input")) return;
+      const mb = e.target.closest(".mb");
+      if (e.key === "Enter") { e.preventDefault(); mb.querySelector(".mb-btn").click(); }
+      if (e.key === "Escape") { morph(mb, false); mb.querySelector(".mb-btn").focus(); }
+    });
+    const outside = (e) => {
+      if (!root.isConnected) return document.removeEventListener("pointerdown", outside);
+      const mb = root.querySelector('.mb[data-open="true"]');
+      if (mb && !mb.contains(e.target)) { const v = mb.querySelector(".mb-input").value.trim(); if (!v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) morph(mb, false); }
+    };
+    document.addEventListener("pointerdown", outside);
     root.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target, note = f.querySelector(".ct-note"), btn = f.querySelector('[type="submit"]');
@@ -113,7 +153,7 @@
       const say = (text, bad, html) => { note.hidden = false; note.classList.toggle("bad", !!bad); if (html) note.innerHTML = html; else note.textContent = text; };
       if (f.website.value) { sent = true; return repaint(); } // a bot: pretend it went through
       if (message.length < 3) { say("Write a few words first.", true); f.message.focus(); return; }
-      if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) { say("That email doesn't look right. Leave it empty if you don't want a reply.", true); f.contact.focus(); return; }
+      if (contact && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) { const mb = f.querySelector(".mb"); if (mb.dataset.open !== "true") morph(mb, true); say("That email doesn't look right. Leave it empty if you don't want a reply.", true); f.contact.focus(); return; }
       const subject = "Suggestion: " + label(kind);
       const emailBody = message + (contact ? "\n\nReply to: " + contact : "");
       const fallback = (why) => say("", true, esc(why) + ' <a href="' + esc(mailto(subject, emailBody)) + '">Send it by email instead</a>.');

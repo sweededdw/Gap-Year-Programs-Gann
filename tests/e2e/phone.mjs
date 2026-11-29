@@ -1,6 +1,6 @@
 // Phone layout bugs found on an iPhone (Safari, 375 and 390 wide), in both a dark and the light theme:
-//   1. the theme and account menus opened off the left edge of the screen;
-//   2. more than one menu could be open at once (theme stayed open over the Menu panel);
+//   1. the account menu (and the old theme menu, now a switch) opened off the left edge of the screen;
+//   2. more than one menu could be open at once;
 //   3. the Colleges page scrolled sideways: iOS gives selects and date inputs a natural width that ignores
 //      width: 100% in a grid. Chrome lets them shrink, so this test forces every control 300px wide to act
 //      like Safari, and checks that nothing still pushes past the screen edge;
@@ -27,7 +27,7 @@ await cmd('Page.enable'); await cmd('Runtime.enable'); await cmd('Fetch.enable',
 
 const tapAt=async(x,y)=>{ await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]}); await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await sleep(250); };
 const tap=async sel=>{ const p=await ev(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2];})()`); await tapAt(p[0],p[1]); };
-const st=()=>ev(`({theme:document.querySelector('.topbar .theme-menu').open, acct:document.getElementById('account').open, menu:document.querySelector('.topbar').classList.contains('nav-open')})`);
+const st=()=>ev(`({acct:document.getElementById('account').open, menu:document.querySelector('.topbar').classList.contains('nav-open')})`);
 // A menu is on screen when its box, and every item in it, sits inside the screen with an 8px margin.
 const onScreen=sel=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); const r=e.getBoundingClientRect(); const W=document.documentElement.clientWidth;
   const cut=[...e.querySelectorAll('button,a')].filter(k=>k.offsetParent).filter(k=>{const q=k.getBoundingClientRect(); return q.left<0||q.right>W||k.scrollWidth>k.clientWidth+1;}).map(k=>k.textContent);
@@ -50,15 +50,15 @@ for (const theme of ['sunset','daylight']) for (const w of [375,390]) {
   let s=await st(), v=await onScreen('.acct-pop');
   ok(`${T} account menu opens fully on screen, under its button (${JSON.stringify(v)})`, s.acct && v.ok && await ev(`document.querySelector('.acct-pop').getBoundingClientRect().top >= document.querySelector('#account > summary').getBoundingClientRect().bottom`));
   await shot(`phone-acct-${theme}-${w}`);
-  await tap('.topbar .theme-menu > summary');
-  s=await st(); v=await onScreen('.topbar .theme-pop');
-  ok(`${T} opening the theme menu closes Account, and it's fully on screen (${JSON.stringify(v)})`, s.theme && !s.acct && v.ok);
+  const other = theme === 'sunset' ? 'sea' : 'sunset';
   await tap('.nav-toggle'); s=await st();
-  ok(`${T} opening Menu closes the theme menu`, s.menu && !s.theme && !s.acct);
-  await tap('.topbar .theme-menu > summary'); s=await st();
-  ok(`${T} opening the theme menu closes Menu`, s.theme && !s.menu);
-  await tapAt(w/2, 600); s=await st();
-  ok(`${T} tapping the page closes it`, !s.theme && !s.acct && !s.menu);
+  ok(`${T} opening Menu closes Account`, s.menu && !s.acct);
+  await tap(`.nav-theme [data-theme-pick=${other}]`);
+  s=await st(); v=await ev(`(()=>{const r=document.querySelector('.nav-theme .theme-switch').getBoundingClientRect(); return {l:Math.round(r.left), r:Math.round(r.right), W:document.documentElement.clientWidth};})()`);
+  ok(`${T} the theme switch in the Menu panel changes the theme, is on screen, and leaves the panel open (${JSON.stringify(v)})`, s.menu && v.l>=8 && v.r<=v.W-8 && await ev('document.documentElement.dataset.theme')===other);
+  await tap(`.nav-theme [data-theme-pick=${theme}]`); await tap('.nav-toggle');
+  await tap('#account > summary'); await tapAt(w/2, 600); s=await st();
+  ok(`${T} tapping the page closes Account`, !s.acct && !s.menu);
   await tap('#account > summary'); await tap('.nav-toggle'); s=await st();
   ok(`${T} opening Menu closes Account`, s.menu && !s.acct);
   await tap('#account > summary'); s=await st();
@@ -67,8 +67,8 @@ for (const theme of ['sunset','daylight']) for (const w of [375,390]) {
   ok(`${T} Escape closes Account`, !(await st()).acct);
 }
 await vp(390,664); await ev('location.hash="#/swipe"; true'); await sleep(500);
-await tap('.topbar .theme-menu > summary'); await tap('.qs-open'); await sleep(200);
-ok('opening search closes the theme menu', !(await st()).theme);
+await tap('.nav-toggle'); await tap('.qs-open'); await sleep(200);
+ok('opening search closes the Menu panel', !(await st()).menu);
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); true`); await sleep(300);
 
 // ---------- 3: nothing wider than the screen, even with Safari-wide controls ----------
@@ -107,8 +107,8 @@ for (const theme of ['sunset','daylight']) for (const [w,h] of [[320,480],[375,5
   await ev(`document.querySelector('[data-mode=login]').click(); true`); await sleep(500);
   const b=await ev(gap);
   ok(`login ${theme} ${w}x${h}: at least 16px between the logo and the caption (start ${a}, log in ${b})`, a>=16 && b>=16);
-  const t=await ev(`(()=>{const b=document.querySelector('.scene-brand').getBoundingClientRect(), t=document.querySelector('.theme-corner summary').getBoundingClientRect(); return Math.round(t.left-b.right);})()`);
-  ok(`login ${theme} ${w}x${h}: the logo stays clear of the Theme button (${t}px)`, t>=8);
+  const t=await ev(`(()=>{const b=document.querySelector('.scene-brand').getBoundingClientRect(), t=document.querySelector('.theme-corner .theme-switch').getBoundingClientRect(); return Math.round(t.left-b.right);})()`);
+  ok(`login ${theme} ${w}x${h}: the logo stays clear of the theme switch (${t}px)`, t>=8);
   if (w===390) await shot(`phone-login-${theme}`);
 }
 

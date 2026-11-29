@@ -43,17 +43,12 @@
         <a href="#/compare" data-nav="compare">Compare</a>
         <a href="#/colleges" data-nav="colleges">Colleges</a>
         <a href="#/community" data-nav="community">Community</a>
+        <!-- Phones: the theme switch lives in the Menu panel, so the top bar stays one row. -->
+        <div class="nav-theme"><span class="nav-theme-l" aria-hidden="true">Theme</span><div class="theme-switch" role="radiogroup" aria-label="Color theme"><span class="ts-knob" aria-hidden="true"></span><button type="button" class="ts-opt" role="radio" aria-checked="false" data-theme-pick="daylight" aria-label="Daylight" title="Daylight"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button><button type="button" class="ts-opt" role="radio" aria-checked="false" data-theme-pick="sunset" aria-label="Sunset" title="Sunset"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.22 10.22l1.42 1.42M1 18h2M21 18h2M18.36 11.64l1.42-1.42M23 22H1M16 5l-4 4-4-4"/></svg></button><button type="button" class="ts-opt" role="radio" aria-checked="false" data-theme-pick="sea" aria-label="Sea" title="Sea"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div></div>
       </nav>
       <div class="topbar-tools">
         <span id="guest-tools" class="guest-tools" hidden><a class="btn sm" href="/login">Log in</a><a class="btn sm primary gt-signup" href="/login?mode=signup">Sign up</a></span>
-        <details class="theme-menu">
-          <summary aria-label="Color theme" title="Color theme"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span class="theme-label">Theme</span></summary>
-          <div class="theme-pop" role="menu" aria-label="Color theme">
-            <button type="button" role="menuitemradio" data-theme-pick="sunset"><span class="sw sw-sunset" aria-hidden="true"></span>Sunset</button>
-            <button type="button" role="menuitemradio" data-theme-pick="daylight"><span class="sw sw-daylight" aria-hidden="true"></span>Daylight</button>
-            <button type="button" role="menuitemradio" data-theme-pick="sea"><span class="sw sw-sea" aria-hidden="true"></span>Sea</button>
-          </div>
-        </details>
+        <div class="theme-switch" role="radiogroup" aria-label="Color theme"><span class="ts-knob" aria-hidden="true"></span><button type="button" class="ts-opt" role="radio" aria-checked="false" data-theme-pick="daylight" aria-label="Daylight" title="Daylight"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button><button type="button" class="ts-opt" role="radio" aria-checked="false" data-theme-pick="sunset" aria-label="Sunset" title="Sunset"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.22 10.22l1.42 1.42M1 18h2M21 18h2M18.36 11.64l1.42-1.42M23 22H1M16 5l-4 4-4-4"/></svg></button><button type="button" class="ts-opt" role="radio" aria-checked="false" data-theme-pick="sea" aria-label="Sea" title="Sea"><svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button></div>
         <details id="account" class="account acct-menu" hidden>
           <summary><span id="user-name" class="user-name"></span></summary>
           <div class="acct-pop">
@@ -93,6 +88,7 @@
   <script src="js/emails.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/topbar.js"></script>
+  <script src="js/island.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

@@ -52,13 +52,16 @@ ok('menu order stays the same on other pages', (await navOrder())==='home,finder
 // Color themes
 const rgb=c=>c.match(/\d+/g).map(Number);
 const bgOf=()=>ev('getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()');
-const pick=async t=>{ await ev('document.querySelector(".theme-menu").open=true; true'); await click(`[data-theme-pick=${t}]`); };
+const pick=async t=>{ await click(`.topbar-tools [data-theme-pick=${t}]`); };
 await ev('localStorage.removeItem("gyf:theme"); location.hash="#/"; location.reload(); true'); await sleep(900);
 ok('a theme is always set', ['sunset','daylight','sea'].includes(await ev('document.documentElement.dataset.theme')));
-ok('theme picker lists Sunset, Daylight and Sea', (await ev('[...document.querySelectorAll(".theme-pop [data-theme-pick]")].map(b=>b.textContent.trim()).join(",")'))==='Sunset,Daylight,Sea');
+ok('theme switch has Daylight, Sunset and Sea, as a radio group', (await ev('[...document.querySelectorAll(".topbar-tools .theme-switch [data-theme-pick]")].map(b=>b.getAttribute("aria-label")).join(",")'))==='Daylight,Sunset,Sea' && await ev('document.querySelector(".topbar-tools .theme-switch").getAttribute("role")')==='radiogroup');
 await pick('sunset');
 ok('Sunset: picker switches the theme', await ev('document.documentElement.dataset.theme')==='sunset' && await ev('document.querySelector("[data-theme-pick=sunset]").getAttribute("aria-checked")')==='true');
-ok('Sunset: menu closes after picking', !(await ev('document.querySelector(".theme-menu").open')));
+ok('Sunset: the knob sits on the middle stop, and only Sunset can be tabbed to', await ev('(()=>{const k=document.querySelector(".topbar-tools .ts-knob"), o=document.querySelector(".topbar-tools [data-theme-pick=sunset]"); return Math.abs(k.getBoundingClientRect().left - o.getBoundingClientRect().left) < 2 && [...document.querySelectorAll(".topbar-tools [data-theme-pick]")].filter(b=>b.tabIndex===0).length===1 && o.tabIndex===0;})()'));
+await ev('document.querySelector(".topbar-tools [data-theme-pick=sunset]").focus(); document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true})); true'); await sleep(350);
+ok('arrow keys move along the switch (Sunset, right arrow, Sea)', await ev('document.documentElement.dataset.theme')==='sea' && await ev('document.activeElement.dataset.themePick')==='sea');
+await pick('sunset');
 { const [r,g,b]=rgb(await ev('getComputedStyle(document.body).backgroundColor')); ok('Sunset: warm background (more red than blue)', r>b && r<60); }
 { const [r,g,b]=rgb(await tok('--accent')); ok('Sunset: sunny gold accent', r>220 && g>150 && b<110); }
 ok('Sunset: white palm logo', /logo-mark\.svg$/.test(await ev('document.querySelector("img.logo-mark").getAttribute("src")')));
@@ -79,7 +82,11 @@ ok('Sea: logo back to the white palm', /logo-mark\.svg$/.test(await ev('document
 await shot('theme-sea');
 await pick('sunset');
 await vp(390,900); await ev('location.hash="#/"; true'); await sleep(400); await shot('home-mobile');
-ok('phone: theme button fits in the top bar', await ev('(()=>{const r=document.querySelector(".theme-menu > summary").getBoundingClientRect();return r.right<=innerWidth && r.width>0;})()'));
+await ev('document.querySelector(".nav-toggle").click(); true'); await sleep(250);
+ok('phone: the theme switch is in the Menu panel, on screen', await ev('(()=>{const r=document.querySelector(".nav-theme .theme-switch").getBoundingClientRect();return r.right<=innerWidth && r.width>100 && getComputedStyle(document.querySelector(".topbar-tools .theme-switch")).display==="none";})()'));
+await ev('document.querySelector(".nav-theme [data-theme-pick=daylight]").click(); true'); await sleep(250);
+ok('phone: picking a theme in the Menu panel keeps the panel open', await ev('document.documentElement.dataset.theme')==='daylight' && await ev('document.querySelector(".topbar").classList.contains("nav-open")'));
+await ev('document.querySelector(".nav-theme [data-theme-pick=sunset]").click(); document.querySelector(".nav-toggle").click(); true'); await sleep(250);
 ok('phone: no sideways scroll', await ev('document.documentElement.scrollWidth<=innerWidth'));
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 console.log(out.join('\n')); process.exit(0);

@@ -210,7 +210,7 @@
     const t = (undoBar = document.createElement("div"));
     t.className = "undo-toast";
     t.setAttribute("role", "status");
-    t.innerHTML = '<span class="ut-text"></span><button type="button" class="ut-undo">Undo</button>' +
+    t.innerHTML = '<span class="ut-text"></span><button type="button" class="ut-undo"><span class="ut-sec" aria-hidden="true"><b>10</b></span>Undo</button>' +
       '<button type="button" class="ut-x" aria-label="Dismiss">' + I("x") + '</button><span class="ut-timer" aria-hidden="true"></span>';
     t.querySelector(".ut-text").textContent = text;
     const close = () => { if (undoBar === t) undoBar = null; t.remove(); };
@@ -218,6 +218,25 @@
     t.querySelector(".ut-x").addEventListener("click", close);
     t.querySelector(".ut-timer").addEventListener("animationend", close);
     document.body.appendChild(t);
+    // The seconds left, rolling down beside Undo (Watermelon UI's Timed Undo Action). Read from the timer
+    // bar's own animation, so it pauses with it while you point at the toast.
+    const bar = t.querySelector(".ut-timer"), sec = t.querySelector(".ut-sec");
+    const anim = bar.getAnimations ? bar.getAnimations()[0] : null;
+    if (!anim) { sec.remove(); return; }
+    const total = (anim.effect && anim.effect.getTiming().duration) || 10000;
+    let shown = Math.ceil(total / 1000);
+    sec.firstChild.textContent = shown;
+    const tick = setInterval(() => {
+      if (!t.isConnected) return clearInterval(tick);
+      const left = Math.max(1, Math.ceil((total - (anim.currentTime || 0)) / 1000));
+      if (left === shown) return;
+      shown = left;
+      const old = sec.firstChild, n = document.createElement("b");
+      n.textContent = left;
+      old.classList.add("out");
+      old.addEventListener("animationend", () => old.remove(), { once: true });
+      sec.appendChild(n);
+    }, 100);
   }
   // Share a page: the system share sheet on phones, otherwise copy the link and say so on the button.
   function shareLink(btn) {
@@ -582,6 +601,7 @@
   // ---------- Shared visuals: type badge + photo header ----------
   const TYPE_ORDER = ["gap", "mechina", "university", "movement", "service", "aliyah", "yeshiva", "seminary"];
   const TYPE_PLURAL = { gap: "Gap year programs", mechina: "Mechinot", university: "University", movement: "Youth movement", service: "Service", aliyah: "Aliyah & IDF", yeshiva: "Yeshivot", seminary: "Seminaries" };
+  const TYPE_ICON = { "": "grid", gap: "compass", mechina: "tent", university: "cap", movement: "users", service: "heart", aliyah: "plane", yeshiva: "bookopen", seminary: "book" };
   // Small line icons (inline SVG, inherit text color). Used instead of emoji.
   const SVG = {
     heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
@@ -606,6 +626,15 @@
     mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     star: '<path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/>',
+    funnel: '<path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>',
+    grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    compass: '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>',
+    tent: '<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
+    cap: '<path d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    bookopen: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>',
+    pushpin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
     sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
@@ -665,17 +694,60 @@
       (p.websiteLabel ? esc(p.websiteLabel) : "Website") + " ↗</a>";
   }
 
+  // Program type, as Watermelon UI's Filter Disclosure: a round funnel button with the current type's icon
+  // tucked beside it. It opens into the list of types (each with a check circle); picking one checks it,
+  // and a moment later the list closes and the page shows that type. One choice at a time, "All" included.
+  function typePicker(cur, typeCount) {
+    const opts = [["", "All programs", D.programs.length]].concat(TYPE_ORDER.map((t) => [t, TYPE_PLURAL[t], typeCount(t)]));
+    const label = cur ? TYPE_PLURAL[cur] : "All programs";
+    return '<div class="tdisc">' +
+      '<button type="button" class="td-btn" data-act="type-open" aria-haspopup="true" aria-expanded="false" aria-controls="td-pop" aria-label="Program type: ' + esc(label) + '" title="Program type">' +
+        '<span class="td-funnel">' + I("funnel") + '</span><span class="td-cur' + (cur ? " on" : "") + '">' + I(TYPE_ICON[cur] || "grid") + "</span></button>" +
+      '<div class="td-pop" id="td-pop" role="menu" aria-label="Program type">' +
+      opts.map((o, i) => '<button type="button" class="td-opt" role="menuitemradio" aria-checked="' + (o[0] === cur) + '" data-act="type-pick" data-value="' + o[0] + '" style="--i:' + i + '">' +
+        '<span class="td-ic">' + I(TYPE_ICON[o[0]] || "grid") + '</span><span class="td-l">' + esc(o[1]) + '</span><span class="td-n">' + o[2] + '</span><span class="td-check" aria-hidden="true">' + I("check") + "</span></button>").join("") +
+      "</div></div>";
+  }
+  function typePickerOpen(wrap, open) {
+    if (!wrap) return;
+    wrap.classList.toggle("open", open);
+    const b = wrap.querySelector(".td-btn"); b.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    // Open under the button, moved sideways if needed so it stays on screen.
+    // Measured with offsetWidth: the opening animation scales the box, which would throw off its rect.
+    const pop = wrap.querySelector(".td-pop"), box = wrap.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth, w = pop.offsetWidth;
+    let left = box.left; // usual place: left edges lined up
+    if (left + w > vw - 8) left = box.right - w; // no room: line up the right edges instead
+    left = Math.max(8, Math.min(left, vw - 8 - w));
+    pop.style.left = Math.round(left - box.left) + "px";
+    pop.style.transformOrigin = left < box.left ? "calc(100% - 24px) 0" : "24px 0";
+    const on = pop.querySelector('[aria-checked="true"]') || pop.querySelector(".td-opt");
+    if (on) on.focus({ preventScroll: true });
+  }
+  document.addEventListener("pointerdown", (e) => { const w = $app.querySelector(".tdisc.open"); if (w && !w.contains(e.target)) typePickerOpen(w, false); });
+  document.addEventListener("keydown", (e) => {
+    const w = $app.querySelector(".tdisc.open");
+    if (!w) return;
+    if (e.key === "Escape") { typePickerOpen(w, false); w.querySelector(".td-btn").focus(); return; }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const opts = [...w.querySelectorAll(".td-opt")], i = opts.indexOf(document.activeElement);
+    opts[(i + step + opts.length) % opts.length].focus();
+  });
   function renderFinder() {
     const f = filters();
     const list = filtered();
     const up = upcomingDeadlines(45);
     const activeFilters = FILTER_GROUPS.reduce((n, g) => n + f[g.key].length, 0) + (f.semester ? 1 : 0) + (f.credit ? 1 : 0) + (f.maxCost ? 1 : 0);
     const typeCount = (t) => D.programs.filter((p) => p.type === t).length;
-    const filterSummary = (f.type ? TYPE_PLURAL[f.type] : "All types") + (activeFilters ? " · " + activeFilters + " more" : "") + " · " + list.length + " shown";
+    const filterSummary = list.length + " shown" + (activeFilters ? " · " + activeFilters + " on" : "");
     $app.innerHTML =
       '<div class="browse-head"><div><h1>All programs</h1>' +
       '<p class="muted">' + D.programs.length + ' programs</p></div></div>' +
       '<div class="toolbar"><input class="search" type="search" placeholder="Search by name or city…" aria-label="Search programs" data-act="search" value="' + esc(f.q || "") + '">' +
+      typePicker(f.type || "", typeCount) +
       '<select class="select" aria-label="Sort" data-act="sort">' +
       [["featured", "Featured"], ["deadline", "Next deadline"], ["cost", "Lowest tuition"], ["name", "A–Z"]].map((o) => '<option value="' + o[0] + '"' + ((f.sort || "featured") === o[0] ? " selected" : "") + ">Sort: " + o[1] + "</option>").join("") +
       "</select></div>" +
@@ -683,13 +755,9 @@
       // --- Filters bar ---
       '<div class="dbar-wrap"><button class="dbar" data-act="toggle-filters" aria-expanded="' + !!f.open + '">' + I("sliders") +
       '<span class="dt">Filters</span><span class="ds">' + esc(filterSummary) + "</span>" +
-      (activeFilters + (f.type ? 1 : 0) ? '<span class="count-pill">' + (activeFilters + (f.type ? 1 : 0)) + "</span>" : "") + I("chev") + "</button>" +
+      (activeFilters ? '<span class="count-pill">' + activeFilters + "</span>" : "") + I("chev") + "</button>" +
       (f.open
         ? '<section class="dpanel filters-panel" aria-label="Filters">' +
-          '<div class="fgroup wide"><h3>Program type</h3><div class="fchips">' +
-          '<button class="fchip' + (!f.type ? " on" : "") + '" aria-pressed="' + !f.type + '" data-act="type-tab" data-value="">All <span class="muted">' + D.programs.length + "</span></button>" +
-          TYPE_ORDER.map((t) => '<button class="fchip' + (f.type === t ? " on" : "") + '" aria-pressed="' + (f.type === t) + '" data-act="type-tab" data-value="' + t + '">' + TYPE_PLURAL[t] + ' <span class="muted">' + typeCount(t) + "</span></button>").join("") +
-          "</div></div>" +
           FILTER_GROUPS.filter((g) => g.key !== "gender").map((g) =>
             '<div class="fgroup"><h3>' + g.title + '</h3><div class="fchips">' +
             Object.keys(g.options).map((k) =>
@@ -1389,6 +1457,25 @@
     ids.forEach((id) => { if (ord.indexOf(id) < 0) ord.push(id); });
     return ord.map((id) => byId[id]);
   }
+  // Pin-item's glide: note where each row is, redraw, then slide every row from its old place to its new
+  // one (240ms, no overshoot). The group labels fade in.
+  function flipRows(redraw) {
+    const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const was = {};
+    $app.querySelectorAll(".list-table tr[data-id]").forEach((r) => { was[r.dataset.id] = r.getBoundingClientRect().top; });
+    const hadGroups = !!$app.querySelector(".list-table .l-grp");
+    redraw();
+    if (reduce) return;
+    $app.querySelectorAll(".list-table tr[data-id]").forEach((r) => {
+      const dy = was[r.dataset.id] != null ? was[r.dataset.id] - r.getBoundingClientRect().top : 0;
+      if (!dy) return;
+      r.style.transition = "none"; r.style.transform = "translateY(" + dy + "px)";
+      void r.offsetHeight;
+      r.style.transition = "transform .24s cubic-bezier(.2, .8, .2, 1)"; r.style.transform = "";
+      r.addEventListener("transitionend", () => { r.style.transition = ""; }, { once: true });
+    });
+    if (!hadGroups) $app.querySelectorAll(".list-table .l-grp").forEach((g) => g.classList.add("l-grp-in"));
+  }
   const LIST_SORTS = [["mine", "Your order"], ["deadline", "Next deadline"], ["name", "Name"]];
   function renderList() {
     const sort = state.listSort || "mine";
@@ -1397,14 +1484,20 @@
       const k = (p) => { const nd = nextDeadline(p); return nd.kind === "date" ? nd.d.date : "9999"; };
       list = list.slice().sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
     } else if (sort === "name") list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+    // Pinned programs (pin-item) stay at the top in their own group, in the same order as the rest.
+    const pins = state.pinned || {};
+    const pinned = list.filter((p) => pins[p.id]), rest = list.filter((p) => !pins[p.id]);
+    list = pinned.concat(rest);
     Object.keys(listPicked).forEach((id) => { if (!state.saved[id]) delete listPicked[id]; });
     if (!list.length) listSelecting = false;
     const canMove = sort === "mine" && !listSelecting && list.length > 1;
     const picked = list.filter((p) => listPicked[p.id]).length;
     const resultLabel = (v) => (RESULT_STATUS.find((r) => r[0] === (v || "")) || RESULT_STATUS[0])[1];
+    const groups = (pinned.length ? [{ pin: true, items: pinned }] : []).concat(rest.length ? [{ pin: false, items: rest }] : []);
     const lead = listSelecting
       ? '<th class="l-lead"><input type="checkbox" data-l="all" aria-label="Select all"' + (picked && picked === list.length ? " checked" : "") + "></th>"
       : canMove ? '<th class="l-lead"><span class="sr-only">Move</span></th>' : "";
+    const cols = 5 + (lead ? 1 : 0);
     $app.innerHTML =
       '<section class="list-page">' +
       '<div class="hero-intro list-head"><div><h1>Saved programs</h1></div>' +
@@ -1414,18 +1507,21 @@
         '<button class="btn sm' + (listSelecting ? " primary" : "") + '" type="button" data-l="select" aria-pressed="' + listSelecting + '">' + (listSelecting ? "Done" : "Select") + "</button></div>" : "") +
       "</div>" +
       (list.length
-        ? '<div class="card table-wrap"><table class="tbl list-table' + (listSelecting ? " selecting" : "") + '"><thead><tr>' + lead + "<th>Program</th><th>Next deadline</th><th>Tuition</th><th>Progress</th><th>Result</th></tr></thead><tbody>" +
-          list.map((p) => {
-            const pr = progress(p), on = !!listPicked[p.id];
+        ? '<div class="card table-wrap"><table class="tbl list-table' + (listSelecting ? " selecting" : "") + '"><thead><tr>' + lead + "<th>Program</th><th>Next deadline</th><th>Tuition</th><th>Progress</th><th>Result</th></tr></thead>" +
+          groups.map((g) => '<tbody class="l-body' + (g.pin ? " l-pins" : "") + '">' +
+            (pinned.length ? '<tr class="l-grp"><th colspan="' + cols + '" scope="colgroup">' + (g.pin ? I("pushpin", true) + " Pinned" : "All saved") + "</th></tr>" : "") +
+            g.items.map((p) => {
+            const pr = progress(p), on = !!listPicked[p.id], pin = !!pins[p.id];
             const first = listSelecting
               ? '<td class="l-lead"><input type="checkbox" data-l="pick" data-id="' + p.id + '" aria-label="Select ' + esc(p.name) + '"' + (on ? " checked" : "") + "></td>"
               : canMove ? '<td class="l-lead"><button type="button" class="grip" data-l="grip" aria-label="Move ' + esc(p.name) + ', use the up and down arrow keys">' + I("grip") + "</button></td>" : "";
             return '<tr data-id="' + p.id + '"' + (on ? ' class="picked"' : "") + ">" + first +
-              '<td><a href="#/program/' + p.id + '" style="display:flex;gap:14px;align-items:center;color:var(--text)">' + listLogo(p) + "<span><strong>" + esc(p.name) + '</strong><br><span class="small muted">' + esc(L.type[p.type][1]) + " · " + esc(L.orientation[p.orientation]) + "</span></span></a></td>" +
+              '<td><div class="l-name"><a href="#/program/' + p.id + '" style="display:flex;gap:14px;align-items:center;color:var(--text)">' + listLogo(p) + "<span><strong>" + esc(p.name) + '</strong><br><span class="small muted">' + esc(L.type[p.type][1]) + " · " + esc(L.orientation[p.orientation]) + "</span></span></a>" +
+                (listSelecting ? "" : '<button type="button" class="pin-btn' + (pin ? " on" : "") + '" data-l="pin" data-id="' + p.id + '" aria-pressed="' + pin + '" aria-label="' + (pin ? "Unpin " : "Pin ") + esc(p.name) + '" title="' + (pin ? "Unpin" : "Pin to the top") + '">' + I("pushpin", pin) + "</button>") + "</div></td>" +
               "<td>" + deadlineSummary(p) + "</td><td>" + esc(shortCost(p)) + "</td>" +
               '<td style="min-width:120px"><div class="small">' + pr.pct + '%</div><div class="route-bar' + (pr.pct >= 100 ? " done" : "") + '"><div class="progress-bar"><span style="width:' + pr.pct + '%"></span></div>' + I("flag", pr.pct >= 100) + "</div></td>" +
               "<td>" + esc(resultLabel(ps(p.id).result)) + "</td></tr>";
-          }).join("") + "</tbody></table></div>" +
+          }).join("") + "</tbody>").join("") + "</table></div>" +
           (listSelecting ? '<div class="list-bulk" role="group" aria-label="Selected programs"><span class="lb-count">' + picked + ' selected</span>' +
             '<button class="btn sm danger" type="button" data-l="remove"' + (picked ? "" : " disabled") + ">Remove</button>" +
             '<button class="btn sm ghost" type="button" data-l="cancel">Cancel</button></div>' : "")
@@ -1436,16 +1532,16 @@
   function wireList() {
     const root = $app.querySelector(".list-page");
     if (!root) return;
-    const tbody = root.querySelector("tbody");
+    const table = root.querySelector("table.list-table");
     const live = (t) => { const el = document.getElementById("list-live"); if (el) el.textContent = t; };
     const keep = (fn) => { const y = window.scrollY; fn(); window.scrollTo(0, y); };
     const saveOrder = () => {
-      state.listOrder = [...tbody.querySelectorAll("tr[data-id]")].map((r) => r.dataset.id);
+      state.listOrder = [...table.querySelectorAll("tr[data-id]")].map((r) => r.dataset.id);
       state.listSort = "mine";
       save();
     };
     const syncPicked = () => {
-      const rows = [...tbody.querySelectorAll("tr[data-id]")];
+      const rows = [...table.querySelectorAll("tr[data-id]")];
       const n = rows.filter((r) => listPicked[r.dataset.id]).length;
       rows.forEach((r) => r.classList.toggle("picked", !!listPicked[r.dataset.id]));
       const c = root.querySelector(".lb-count"); if (c) c.textContent = n + " selected";
@@ -1456,7 +1552,7 @@
       const el = e.target;
       if (el.dataset.l === "sort") { state.listSort = el.value; save(); keep(render); const ns = $app.querySelector('[data-l="sort"]'); if (ns) ns.focus(); return; }
       if (el.dataset.l === "pick") { if (el.checked) listPicked[el.dataset.id] = true; else delete listPicked[el.dataset.id]; return syncPicked(); }
-      if (el.dataset.l === "all") { tbody.querySelectorAll('[data-l="pick"]').forEach((c) => { c.checked = el.checked; if (el.checked) listPicked[c.dataset.id] = true; else delete listPicked[c.dataset.id]; }); return syncPicked(); }
+      if (el.dataset.l === "all") { table.querySelectorAll('[data-l="pick"]').forEach((c) => { c.checked = el.checked; if (el.checked) listPicked[c.dataset.id] = true; else delete listPicked[c.dataset.id]; }); return syncPicked(); }
     });
     root.addEventListener("click", (e) => {
       const b = e.target.closest("[data-l]");
@@ -1464,6 +1560,17 @@
       const act = b.dataset.l;
       if (act === "select") { listSelecting = !listSelecting; listPicked = {}; keep(render); const t = $app.querySelector('[data-l="select"]'); if (t) t.focus(); return; }
       if (act === "cancel") { listSelecting = false; listPicked = {}; keep(render); return; }
+      if (act === "pin") {
+        const id = b.dataset.id, p = byId[id];
+        state.pinned = Object.assign({}, state.pinned);
+        if (state.pinned[id]) delete state.pinned[id]; else state.pinned[id] = true;
+        const on = !!state.pinned[id];
+        save();
+        flipRows(() => keep(render));
+        const nb = $app.querySelector('[data-l="pin"][data-id="' + id + '"]'); if (nb) nb.focus({ preventScroll: true });
+        const el2 = document.getElementById("list-live"); if (el2) el2.textContent = (on ? "Pinned " : "Unpinned ") + (p ? p.name : "");
+        return;
+      }
       if (act === "remove") {
         const ids = Object.keys(listPicked).filter((id) => state.saved[id]);
         if (!ids.length) return;
@@ -1475,14 +1582,17 @@
         });
       }
     });
-    if (!tbody || !tbody.querySelector(".grip")) return;
+    if (!table || !table.querySelector(".grip")) return;
     // Move a row, sliding the rows it passes into their new places (FLIP: measure, move, animate back to 0).
     const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // Rows move only within their own group (Pinned, or All saved).
     function moveRow(row, before) {
       if (row === before || row.nextElementSibling === before) return false;
-      const rows = [...tbody.querySelectorAll("tr[data-id]")];
+      if (before && !before.dataset.id) return false; // never above the group's label
+      const body = row.parentElement;
+      const rows = [...body.querySelectorAll("tr[data-id]")];
       const was = new Map(rows.map((r) => [r, r.getBoundingClientRect().top]));
-      tbody.insertBefore(row, before);
+      body.insertBefore(row, before);
       if (reduce) return true;
       rows.forEach((r) => {
         const dy = was.get(r) - r.getBoundingClientRect().top;
@@ -1493,17 +1603,18 @@
       });
       return true;
     }
-    const position = (row) => [...tbody.children].indexOf(row) + 1;
-    tbody.querySelectorAll(".grip").forEach((g) => {
+    const dataRows = (row) => [...row.parentElement.querySelectorAll("tr[data-id]")];
+    const position = (row) => dataRows(row).indexOf(row) + 1;
+    table.querySelectorAll(".grip").forEach((g) => {
       const row = g.closest("tr");
       g.addEventListener("keydown", (e) => {
         if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
         e.preventDefault();
-        const moved = e.key === "ArrowUp" ? (row.previousElementSibling && moveRow(row, row.previousElementSibling)) : (row.nextElementSibling && moveRow(row, row.nextElementSibling.nextElementSibling));
+        const moved = e.key === "ArrowUp" ? (row.previousElementSibling && row.previousElementSibling.dataset.id && moveRow(row, row.previousElementSibling)) : (row.nextElementSibling && moveRow(row, row.nextElementSibling.nextElementSibling));
         if (!moved) return;
         g.focus({ preventScroll: false });
         saveOrder();
-        live("Moved to " + position(row) + " of " + tbody.children.length);
+        live("Moved to " + position(row) + " of " + dataRows(row).length);
       });
       g.addEventListener("pointerdown", (e) => {
         if (e.button > 0) return;
@@ -1515,11 +1626,11 @@
         let lastY = e.clientY, raf = 0;
         const step = () => {
           raf = 0;
-          const others = [...tbody.children].filter((r) => r !== row);
+          const others = dataRows(row).filter((r) => r !== row);
           let before = null;
           // Where rows sit in the layout, not where their slide animation has them right now.
           for (const r of others) {
-            const base = (r.offsetParent || tbody).getBoundingClientRect().top - ((r.offsetParent || {}).scrollTop || 0);
+            const base = (r.offsetParent || row.parentElement).getBoundingClientRect().top - ((r.offsetParent || {}).scrollTop || 0);
             if (lastY < base + r.offsetTop + r.offsetHeight / 2) { before = r; break; }
           }
           moveRow(row, before);
@@ -1530,7 +1641,7 @@
           document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
           if (raf) { cancelAnimationFrame(raf); step(); }
           row.classList.remove("lifting");
-          if (position(row) !== start) { saveOrder(); live("Moved to " + position(row) + " of " + tbody.children.length); }
+          if (position(row) !== start) { saveOrder(); live("Moved to " + position(row) + " of " + dataRows(row).length); }
         };
         document.addEventListener("pointermove", move, { passive: false }); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
       });
@@ -2269,7 +2380,13 @@
       if (location.hash === "#/start") render(); else location.hash = "#/start";
       return;
     }
-    if (act === "type-tab") { filters().type = el.dataset.value || ""; save(); return render(); }
+    if (act === "type-open") { const w = el.closest(".tdisc"); return typePickerOpen(w, !w.classList.contains("open")); }
+    if (act === "type-pick") {
+      const w = el.closest(".tdisc"), v = el.dataset.value || "";
+      w.querySelectorAll(".td-opt").forEach((o) => o.setAttribute("aria-checked", String(o === el)));
+      setTimeout(() => { typePickerOpen(w, false); filters().type = v; save(); render(); const b = $app.querySelector(".td-btn"); if (b) b.focus({ preventScroll: true }); }, 220);
+      return;
+    }
     if (act === "cmp-add") {
       const l = cmpList();
       if (l.indexOf(el.dataset.id) < 0) { if (l.length >= CMP_MAX) l.pop(); l.push(el.dataset.id); }

@@ -19,9 +19,14 @@
       if (want !== src) imgs[i].setAttribute("src", want);
     }
   }
+  // The switch is a radio group: the picked stop is checked and is the one Tab lands on.
   function paintPicker(t) {
     var opts = document.querySelectorAll("[data-theme-pick]");
-    for (var i = 0; i < opts.length; i++) opts[i].setAttribute("aria-checked", String(opts[i].getAttribute("data-theme-pick") === t));
+    for (var i = 0; i < opts.length; i++) {
+      var on = opts[i].getAttribute("data-theme-pick") === t;
+      opts[i].setAttribute("aria-checked", String(on));
+      opts[i].tabIndex = on ? 0 : -1;
+    }
   }
   function apply(t) {
     if (!THEMES[t]) t = "sunset";
@@ -47,25 +52,35 @@
       if (!b) return;
       e.preventDefault();
       set(b.getAttribute("data-theme-pick"));
-      var menu = b.closest("details");
-      if (menu) menu.open = false;
+    });
+    // Arrow keys move along the switch, as in any radio group.
+    document.addEventListener("keydown", function (e) {
+      var b = e.target.closest && e.target.closest(".theme-switch [data-theme-pick]");
+      if (!b) return;
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      var opts = b.parentNode.querySelectorAll("[data-theme-pick]");
+      var i = Array.prototype.indexOf.call(opts, b), n = opts[(i + step + opts.length) % opts.length];
+      set(n.getAttribute("data-theme-pick"));
+      n.focus();
     });
     menus();
     // New logo images (the homepage renders after load) pick up the right version too.
     new MutationObserver(function () { marks(root.getAttribute("data-theme")); }).observe(document.body, { childList: true, subtree: true });
   });
-  // ---------- Header dropdowns: the theme menu and the account menu ----------
+  // ---------- Header dropdowns (the account menu) ----------
   // They live here because this file runs on every page. Only one is open at a time, a tap anywhere else
   // closes them, and each opens under its own button but is moved sideways to stay on screen (on a phone
   // the buttons sit on the left, so a menu lined up with the button's right edge ran off the left side).
   // Opening one fires "gyf:menu-open", and topbar.js closes the phone Menu panel when it hears it.
-  var MENUS = "details.theme-menu, details.acct-menu", EDGE = 8;
+  var MENUS = "details.acct-menu", EDGE = 8;
   function closeMenus(except) {
     var open = document.querySelectorAll(MENUS);
     for (var i = 0; i < open.length; i++) if (open[i] !== except && open[i].open) open[i].open = false;
   }
   function placeMenu(d) {
-    var pop = d.querySelector(".theme-pop, .acct-pop"), btn = d.querySelector("summary");
+    var pop = d.querySelector(".acct-pop"), btn = d.querySelector("summary");
     if (!pop || !btn) return;
     pop.style.left = ""; pop.style.right = "";
     var vw = document.documentElement.clientWidth, b = btn.getBoundingClientRect(), w = pop.offsetWidth;
@@ -82,7 +97,7 @@
       for (var i = 0; i < recs.length; i++) {
         var d = recs[i].target;
         if (!d.open) { // closed: back to the stylesheet's place, so nothing stale is left behind
-          var p = d.querySelector(".theme-pop, .acct-pop");
+          var p = d.querySelector(".acct-pop");
           if (p) { p.style.left = ""; p.style.right = ""; }
           continue;
         }
@@ -103,14 +118,14 @@
     document.addEventListener("focusin", outside);
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      var d = document.querySelector("details.theme-menu[open], details.acct-menu[open]");
+      var d = document.querySelector("details.acct-menu[open]");
       if (!d) return;
       d.open = false;
       var s = d.querySelector("summary");
       if (s) s.focus();
     });
     window.addEventListener("resize", function () {
-      var d = document.querySelector("details.theme-menu[open], details.acct-menu[open]");
+      var d = document.querySelector("details.acct-menu[open]");
       if (d) placeMenu(d);
     });
   }
