@@ -16,6 +16,8 @@ ws.onmessage = async m => { const d=JSON.parse(m.data);
   if (d.method==='Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
 };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Wait for a condition (checked every 100 ms, up to `ms`) instead of a fixed sleep: slow machines (CI) can take longer.
+const until=async (expr, ms=8000)=>{ for (let t=0; t<ms; t+=100) { if (await ev(expr)) return true; await sleep(100); } return false; };
 const ev=async e=>{ const r=await cmd('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true}); if (r.result?.exceptionDetails) console.log('eval error:', e.slice(0,80)); return r.result?.result?.value; };
 const nav=async u=>{ await cmd('Page.navigate',{url:'about:blank'}); await sleep(80); await cmd('Page.navigate',{url:u}); await sleep(1200); };
 const shot=async(n,w=1280,h=900)=>{ await cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<500}); await sleep(150); const r=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:true}); writeFileSync(`${OUT}/${n}.png`,Buffer.from(r.result.data,'base64')); };
@@ -46,6 +48,7 @@ ok('delete account: wrong confirmation word does nothing', (await path())==='/' 
 await ev(`window.confirm=()=>false; document.getElementById('acct-close').click(); true`); await sleep(300);
 ok('delete account: cancel does nothing', !requests.some(r=>/delete-account/.test(r.url)));
 await ev(`window.confirm=()=>true; window.prompt=()=>'DELETE'; document.getElementById('acct-close').click(); true`); await sleep(1500);
+for (let t=0; t<8000 && !((await path())==='/login?deleted=1' && /were deleted/.test(await msg())); t+=200) await sleep(200); // slow machines
 const dreq = requests.find(r=>/\/api\/delete-account$/.test(r.url));
 ok('delete account: POSTs to the server with the login token (never the secret key)', !!dreq && dreq.method==='POST' && /^Bearer tok-uid-0$/.test(dreq.headers.Authorization||dreq.headers.authorization||''));
 ok('delete account: logged out and told it worked', (await path())==='/login?deleted=1' && /were deleted/.test(await msg()));
@@ -57,7 +60,7 @@ await ev(`document.querySelector('[data-mode=signup]').click(); true`);
 await fill({name:'Eli',email:'eli@example.com',password:'eli-pass-1234'}); await submit();
 await nav(B+'/#/');
 await ev(`(()=>{const s=JSON.parse(localStorage.getItem('mock:session')); s.access_token='bad'; localStorage.setItem('mock:session',JSON.stringify(s)); return true})()`);
-await ev(`window.confirm=()=>true; window.prompt=()=>'DELETE'; document.getElementById('acct-close').click(); true`); await sleep(1000);
+await ev(`window.confirm=()=>true; window.prompt=()=>'DELETE'; document.getElementById('acct-close').click(); true`); await until(`/log in again/.test(document.getElementById('banner').textContent)`);
 ok('delete account: a refusal is explained and nothing is cleared', (await path())==='/' && /log in again/.test(await ev(`document.getElementById('banner').textContent`)) && !!(await J('mock:session')));
 
 // --- Turnstile on ---
