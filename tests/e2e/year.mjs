@@ -85,6 +85,8 @@ await go('#/program/moriah');
 ok('Moriah: catalog PDF, rakezet, night schedule', /Course catalog, Fall 5787/.test(await txt('#sec-life .dl-files')) && /rakezet/.test(await txt('#sec-life')) && /9:30–10:20/.test(await txt('#sec-life .sched')));
 await go('#/program/kivunim');
 ok('Kivunim: the booklet links out to Google Drive (new tab, not a download)', await ev('(()=>{const a=document.querySelector("#sec-life .dl-files a"); return !!a && /drive\\.google\\.com/.test(a.href) && a.target==="_blank" && !a.hasAttribute("download")})()'));
+await go('#/program/aish-gesher-women');
+ok('Aish Gesher Women: FAQ schedule, joint seminary app, schedule + catalog links', /9:00–12:30/.test(await txt('#sec-life .sched')) && await ev('[...document.querySelectorAll("#sec-life .dl-files a")].length')===2 && await ev('[...document.querySelectorAll("a")].some(a=>/applytosem\\.org/.test(a.href))'));
 await go('#/program/torah-tech');
 ok('Torah Tech is now "The Opportunity Year" at the same link', /The Opportunity Year/.test(await txt('#app h1')) && /Torah Tech/.test(await txt('#app')));
 await go('#/browse'); await ev('localStorage.clear(); location.reload(); true'); await sleep(1500); await ev(`(()=>{const s=document.querySelector("[data-act=search]"); s.value="torah tech"; s.dispatchEvent(new Event("input",{bubbles:true})); return true})()`); await sleep(400);

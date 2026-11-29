@@ -4377,6 +4377,25 @@
     p.sources.push("https://torahtech.co/apply", "https://torahtech.co/faq");
   });
 
+  // From torahtech.co/apply and /faq (Nov 29, 2026): the 5-step process and what the application needs.
+  REPLY("torah-tech", function (p) {
+    p.app.portal.parts = ["Short application (transcripts and a photo; résumé optional)", "Registration fee (credit card)", "Long application", "Letters of recommendation", "Interview", "Decision", "Masa registration (masaisrael.org)"];
+    p.app.essays.note = "The short application asks about your dream internship and how you heard about Torah Tech. More questions come in the long application, after the registration fee.";
+    p.app.fees.note = "A registration fee, paid by credit card, comes after the short application; the amount isn't stated. Online only (no PDF form).";
+    p.app.interview.note = "The interview comes after the long application; then a decision.";
+  });
+
+  // Aish Gesher Women (efg@aish), from aishgesherwomen.com (home, FAQ and faculty pages, Nov 29, 2026).
+  REPLY("aish-gesher-women", function (p) {
+    SEM_APP(p);
+    p.app.deadlines[0].note = "Aish Gesher Women applies through the joint seminary application (its site links to applytosem.org). Dec 6, 2026 is the joint application's deadline.";
+    p.base = "Rechavya, central Jerusalem";
+    p.blurb = "efg@aish: a post-high-school seminary in Rechavya, central Jerusalem, powered by Aish. High-level foundational classes, an emphasis on personal and spiritual growth, and leadership development, plus access to the Aish World Center. Transcripts are available for college credit.";
+    p.credit = true;
+    p.highlights = ["Seminary in Rechavya, central Jerusalem", "Tuesdays at the Aish World Center", "Weekly check-ins with your own staff member"];
+    p.sources = ["https://aishgesherwomen.com/", "https://aishgesherwomen.com/faq/", "https://aishgesherwomen.com/meet-your-faculty/", "https://www.applytosem.org/"];
+  });
+
   // Darkaynu: admissions work differently from other programs and no details were sent.
   ["darkaynu-men", "darkaynu-women"].forEach(function (id) {
     REPLY(id, function (p) {

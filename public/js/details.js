@@ -496,7 +496,23 @@ window.GYF_DETAILS = {
   });
   P.kivunim.sources = P.kivunim.sources.concat(["https://drive.google.com/file/d/11VhSMfr3QRjs2aR00bEp6O1tcZEht_Lz/view"]);
 
+  // Aish Gesher Women (efg@aish), from its FAQ and faculty pages (Nov 29, 2026).
+  P["aish-gesher-women"] = {
+    week: "Classes every day, morning and afternoon, with night seder in the evening. Monday evenings are off. On Tuesdays you learn at the Aish World Center in the morning and do chessed in the afternoon. Learning mixes text analysis, philosophy, experiential classes, discussion and life skills.",
+    day: "9:00–12:30 Classes · 12:30–3:00 Break · 3:00–6:15 Classes (some days until 6:45) · Break until 8:00 · 8:00–9:30 Night seder",
+    housing: "Dorms with madrichot.",
+    meals: "Breakfast, lunch and dinner are catered Sunday to Thursday. Allergies are accommodated where possible, and there's a kitchen for anyone who needs to make her own food.",
+    shabbat: "Shabbatonim a few times a year and a mandatory in-Shabbat every month; otherwise visit communities around Israel or get set up locally. A staff family is always on campus for Shabbat, and there is programming or help finding places for chagim. Pesach break is the month of Nissan.",
+    trips: "Tiyulim all around Israel through the year, and a trip to Poland (restrictions permitting). Students also lead chessed projects from start to finish, such as organizing a wedding or a bar/bat mitzvah or delivering groceries to families in need.",
+    staff: "Madrichot live in the dorms. Dean of Students Dena Rich meets each student periodically, and every student has her own staff member she checks in with weekly. Menahelet: Aleeza Lebowitz. Executive Director: David Cutler. Educational Director: Ora Schrier. Rosh Yeshiva: Rav Yitzchak Berkovits.",
+    downloads: [
+      { label: "Sample schedule (PDF)", url: "https://aishgesherwomen.com/wp-content/uploads/2025/08/EFG-Schedules.pdf", note: "12 MB, on the Aish Gesher Women site" },
+      { label: "Course catalog (PDF)", url: "https://aishgesherwomen.com/wp-content/uploads/2024/08/Course-Catalog-A4.pdf", note: "49 pages" },
+    ],
+    sources: ["https://aishgesherwomen.com/faq/", "https://aishgesherwomen.com/meet-your-faculty/"],
+  };
+
   // The Opportunity Year (Torah Tech): 2027–28 breaks and tuition, per the program (Nov 29, 2026).
   P["torah-tech"].shabbat = P["torah-tech"].shabbat + " 2027–28 breaks: Sukkot Oct 12–22, 2027 and Pesach Mar 30 – Apr 20, 2028.";
-  P["torah-tech"].included = "Meals, classes, trips, rent, internships and activities. Tuition isn't public: families email office@torahtech.co. Airfare, city transport, phone, health insurance and spending money are extra.";
+  P["torah-tech"].included = "Meals, classes, trips, rent, internships and activities. Tuition isn't public: families email office@torahtech.co. Extra: round-trip airfare, a city bus pass ($25 a month), a phone ($25 a month), health insurance and spending money. Some courses are recommended for college credit by NCCRS (through the Theological Research Institute); ask the office for details.";
 })(window.GYF_DETAILS.programs);
