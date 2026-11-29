@@ -451,6 +451,7 @@
     orderNav();
     if (current.view === "home") { renderHome(); $app.insertAdjacentHTML("afterbegin", homeTabs("overview")); return navState(); }
     if (current.view === "contact") { $app.innerHTML = ""; window.GYF_CONTACT.render($app, { sb: () => sb }); $app.insertAdjacentHTML("afterbegin", homeTabs("contact")); return navState(); }
+    if (current.view !== "compare") cmpSig = null; // coming back to Compare plays its entrance again
     if (current.view === "detail") renderDetail(byId[current.id]);
     else if (current.view === "list") renderList();
     else if (current.view === "quiz") renderQuiz();
@@ -604,6 +605,7 @@
     quote: '<path d="M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.5-1.5 4-4 5M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6c0 2.5-1.5 4-4 5"/>',
     mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
+    star: '<path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/>',
     grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
     sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
@@ -842,7 +844,11 @@
     const slots = [];
     for (let i = 0; i < CMP_MAX; i++) slots.push(P[i] || null);
     const wins = slots.map(() => []);   // per column: labels of rows it leads outright
-    let hidden = 0;
+    let hidden = 0, sameRows = 0, rowNo = 0;
+    // "What matters most": rows the student stars count double on the scoreboard.
+    const stars = (state.cmpStar = Array.isArray(state.cmpStar) ? state.cmpStar : []);
+    const starred = (k) => stars.indexOf(k) >= 0;
+    const prio = [];                    // rankable rows on screen, in table order: the chips
     // One row. spec.vals = numbers for ranking (null = n/a); spec.lead = "max" | "min";
     // spec.tag = word on the winner chip; spec.win = what the scoreboard says the winner is best at.
     const row = (label, cell, spec) => {
@@ -850,18 +856,21 @@
       const texts = slots.map((q, i) => (q ? cell(q, i) : ""));
       const live = texts.filter((t, i) => slots[i]);
       const same = n > 1 && live.every((t) => t === live[0]);
+      if (same && !spec.keep) sameRows++;
       if (same && !showSame && !spec.keep) { hidden++; return ""; }
       let leader = -1;
       if (spec.lead && spec.vals) {
         const v = spec.vals.map((x, i) => (slots[i] ? x : null));
         const ok = v.filter((x) => x != null);
         if (ok.length > 1) {
+          if (spec.win && prio.indexOf(spec.win) < 0) prio.push(spec.win);
           const best = spec.lead === "min" ? Math.min.apply(null, ok) : Math.max.apply(null, ok);
           const at = v.map((x, i) => (x === best ? i : -1)).filter((i) => i >= 0);
           if (at.length === 1) { leader = at[0]; if (spec.win) wins[leader].push(spec.win); }
         }
       }
-      return '<tr><th class="rowh" scope="row">' + label + "</th>" + slots.map((q, i) =>
+      const star = spec.win && starred(spec.win);
+      return "<tr" + (star ? ' class="starred"' : "") + (same ? ' data-same="1"' : "") + ' style="--i:' + rowNo++ + '"><th class="rowh" scope="row">' + label + "</th>" + slots.map((q, i) =>
         "<td" + (i === leader ? ' class="lead"' : leader >= 0 && q ? ' class="lose"' : "") + ">" + texts[i] +
         (i === leader && spec.tag ? '<span class="win-tag">' + spec.tag + "</span>" : "") + "</td>").join("") + "</tr>";
     };
@@ -873,8 +882,13 @@
     const PEERS = { none: 1, some: 2, integrated: 3 };
     let basics = "", time = "", ratings = "", more = "";
     if (n) {
+      // Tuition also says how much more than the cheapest one each program costs (USD prices only).
+      const usd = P.map((q) => q.costUSD).filter((x) => x != null);
+      const cheapest = usd.length > 1 ? Math.min.apply(null, usd) : null;
+      const more$ = (q) => (cheapest != null && q.costUSD != null && q.costUSD > cheapest
+        ? '<span class="cmp-delta">+$' + String(Math.round((q.costUSD - cheapest) / 100) / 10).replace(/\.0$/, "") + "k</span>" : "");
       basics =
-        row("Tuition", (q) => '<span title="' + esc(q.costText) + '">' + esc(compactCost(q)) + "</span>", { lead: "min", vals: v((q) => q.costUSD), tag: "Lowest", win: "Lowest tuition", keep: true }) +
+        row("Tuition", (q) => '<span title="' + esc(q.costText) + '">' + esc(compactCost(q)) + "</span>" + more$(q), { lead: "min", vals: v((q) => q.costUSD), tag: "Lowest", win: "Lowest tuition", keep: true }) +
         (COST ? row("Masa grant <span class=\"small muted\">(under 22)</span>", (q) => esc(COST.compactMasa(q))) : "") +
         row("Length", (q) => esc(q.length.split(" · ")[0].split(" (")[0])) +
         row("Next deadline", nd) +
@@ -921,7 +935,11 @@
     const pcts = slots.map((q) => (q ? matchPct(q) : null));
     const bestPct = Math.max.apply(null, pcts.filter((x) => x != null).concat([-1]));
     const soloBest = pcts.filter((x) => x === bestPct).length === 1;
-    const most = Math.max.apply(null, wins.map((w) => w.length));
+    // Points: one per row won, two when the student starred that row.
+    const pts = wins.map((w) => w.length + w.filter(starred).length);
+    const starsOn = prio.filter(starred);
+    const most = Math.max.apply(null, pts);
+    const outOf = Math.max(1, prio.length + starsOn.length);
     const head = '<tr class="cmp-headrow"><th class="rowh"></th>' + slots.map((q, i) => '<th class="cmp-col">' +
       (q ? '<div class="cmp-top">' + (q.photo ? '<div class="cmp-ph" style="background-image:url(\'' + esc(q.photo) + '\')"></div>' : q.logo ? '<div class="cmp-ph ph has-logo">' + logoImg(q, true) + "</div>" : '<div class="cmp-ph ph g-' + q.orientation + '"><span>' + esc(q.short) + "</span></div>") +
           '<div class="cmp-id"><a class="cmp-name" href="#/program/' + q.id + '">' + esc(q.name) + "</a>" + typeBadge(q) + "</div>" +
@@ -930,15 +948,22 @@
       '<select class="select sm" data-act="cmp-pick" data-i="' + i + '" aria-label="Program ' + (i + 1) + '">' + opts(q && q.id) + "</select></th>").join("") + "</tr>";
     const board = n > 1 ? '<tr class="cmp-board"><th class="rowh">Head to head</th>' + slots.map((q, i) => {
       if (!q) return "<td></td>";
-      const w = wins[i], top = w.length === most && most > 0 && wins.filter((x) => x.length === most).length === 1;
-      const p = pcts[i];
-      return '<td class="' + (top ? "champ" : "") + '"><div class="score"><span class="score-n">' + w.length + '</span><span class="score-l">row' + (w.length === 1 ? "" : "s") + " won</span>" + (top ? '<span class="win-tag">Leads</span>' : "") + "</div>" +
+      const w = wins[i], top = pts[i] === most && most > 0 && pts.filter((x) => x === most).length === 1;
+      const p = pcts[i], mine = w.filter(starred).length;
+      // With starred rows the big number is points (a starred win counts 2); otherwise rows won.
+      const big = starsOn.length ? pts[i] : w.length;
+      const unit = starsOn.length ? (big === 1 ? "point" : "points") : "row" + (w.length === 1 ? "" : "s") + " won";
+      return '<td class="' + (top ? "champ" : "") + '" data-id="' + q.id + '"><div class="score"><span class="score-n" data-to="' + big + '">' + big + '</span><span class="score-l">' + unit + "</span>" + (top ? '<span class="win-tag">Leads</span>' : "") + "</div>" +
+        '<div class="score-meter" aria-hidden="true"><span style="width:' + ((pts[i] / outOf) * 100).toFixed(1) + '%"></span></div>' +
+        (starsOn.length ? '<div class="small score-mine">' + I("star", true) + ' <span class="sm-long">' + w.length + " row" + (w.length === 1 ? "" : "s") + " won, " + mine + " of your " + starsOn.length + " priorit" + (starsOn.length === 1 ? "y" : "ies") + '</span><span class="sm-short">' + mine + " of " + starsOn.length + "</span></div>" : "") +
         (p != null ? '<div class="small">' + (p === bestPct && soloBest ? "<strong>" + p + "% match</strong> · best for you" : p + "% match") + "</div>" : "") +
         (w.length ? '<div class="best-at">Best at: ' + esc(w.slice(0, 3).join(" · ")) + (w.length > 3 ? " +" + (w.length - 3) : "") + "</div>" : '<div class="best-at muted">No outright wins</div>') + "</td>";
     }).join("") + "</tr>" : "";
     $app.innerHTML =
       '<div class="browse-head cmp-headline"><div><h1>Compare programs</h1></div>' +
-      (n > 1 ? '<label class="check small"><input type="checkbox" data-act="cmp-same"' + (showSame ? " checked" : "") + "> Show rows where they're the same</label>" : "") + "</div>" +
+      (n > 1 && sameRows ? '<label class="switch small"><input type="checkbox" role="switch" data-act="cmp-same"' + (showSame ? " checked" : "") + '><span class="sw-track" aria-hidden="true"></span>Show rows where they\'re the same <span class="muted">(' + sameRows + ")</span></label>" : "") + "</div>" +
+      (n > 1 && prio.length ? '<div class="cmp-prio" role="group" aria-label="What matters most to you"><span class="cmp-prio-l">What matters most? Starred rows count double.</span><div class="cmp-chips">' +
+        prio.map((k) => '<button type="button" class="pchip' + (cmpPop === k ? " pop" : "") + '" data-act="cmp-star" data-k="' + esc(k) + '" aria-pressed="' + starred(k) + '">' + I("star", starred(k)) + esc(chipName(k)) + "</button>").join("") + "</div></div>" : "") +
       (n ? '<div class="cmp-pin" aria-hidden="true">' + slots.map((q) => "<span>" + (q ? esc(q.name) : "") + "</span>").join("") + "</div>" : "") +
       '<div class="card table-wrap cmp-wrap"><table class="cmp"><thead>' + head + "</thead><tbody>" + board +
       (n ? group("Basics") + basics + group("Time", "approx. hours a week · ≈ = our estimate") + time +
@@ -949,6 +974,61 @@
       (n ? "" : '<div class="card empty" style="margin-top:12px">Choose programs above, or tap "Compare" on any program page. <a href="#/results">Compare your Top 3</a>.</div>') +
       (n ? '<p class="cmp-share">' + shareBtn("#/compare/" + ids.join(","), "Program comparison", "Copy link to this comparison", "sm") + "</p>" : "");
     pinCompareNames();
+    cmpMotion(ids.join(","));
+  }
+  // Compare motion (after Watermelon UI's stepper and continuous-tabs): rows and bars ease in when the
+  // line-up changes, scoreboard numbers count to their new value, and pointing at a column lights it.
+  // Chip names drop the scoreboard's "Most …" ("Most internships" becomes "Internships").
+  const chipName = (k) => { const t = k.replace(/^Most /, "").replace(/ \(your pick\)$/, ""); return t.charAt(0).toUpperCase() + t.slice(1); };
+  let cmpSig = null, cmpPop = null, cmpReveal = false, cmpPrev = {}, cmpPrevW = {};
+  function cmpMotion(sig) {
+    const wrap = $app.querySelector(".cmp-wrap");
+    const fresh = sig !== cmpSig;
+    const cells = [...$app.querySelectorAll(".cmp-board td[data-id]")];
+    const now = {};
+    const nowW = {};
+    cells.forEach((td) => {
+      const el = td.querySelector(".score-n"), bar = td.querySelector(".score-meter span");
+      if (el) now[td.dataset.id] = +el.dataset.to;
+      if (bar) nowW[td.dataset.id] = bar.style.width;
+    });
+    if (wrap && !reduceMotion()) {
+      if (fresh) wrap.classList.add("cmp-enter");
+      if (cmpReveal) wrap.classList.add("cmp-reveal");
+      cells.forEach((td) => {
+        const el = td.querySelector(".score-n"); if (!el) return;
+        const to = +el.dataset.to, from = fresh ? 0 : cmpPrev[td.dataset.id];
+        if (from == null || from === to) return;
+        const t0 = performance.now(), dur = 520;
+        el.textContent = from;
+        const step = (t) => {
+          if (!el.isConnected) return;
+          const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+          el.textContent = Math.round(from + (to - from) * e);
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+        if (!fresh) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+      });
+      // The win meter slides from its old length to the new one (fresh line-ups grow in from CSS).
+      if (!fresh) cells.forEach((td) => {
+        const bar = td.querySelector(".score-meter span"), was = cmpPrevW[td.dataset.id];
+        if (!bar || was == null || was === bar.style.width) return;
+        const to = bar.style.width;
+        bar.style.transition = "none"; bar.style.width = was; void bar.offsetWidth;
+        bar.style.transition = ""; bar.style.width = to;
+      });
+    }
+    if (window.matchMedia && window.matchMedia("(hover: hover)").matches) $app.querySelectorAll(".cmp-wrap").forEach((wrap) => {
+      // Column spotlight: the cell's column index (1 to 3) goes on the wrapper; CSS tints that column.
+      wrap.addEventListener("mouseover", (e) => {
+        const c = e.target.closest && e.target.closest("td, th");
+        const i = c && c.parentElement && !c.classList.contains("rowh") ? c.cellIndex : 0;
+        if (i > 0) wrap.dataset.col = i; else delete wrap.dataset.col;
+      });
+      wrap.addEventListener("mouseleave", () => { delete wrap.dataset.col; });
+    });
+    cmpSig = sig; cmpPrev = now; cmpPrevW = nowW; cmpPop = null; cmpReveal = false;
   }
   // Phones: once the program header scrolls away, a slim bar of the three names stays pinned under the top bar.
   let cmpPinObs = null;
@@ -2195,6 +2275,14 @@
       if (l.indexOf(el.dataset.id) < 0) { if (l.length >= CMP_MAX) l.pop(); l.push(el.dataset.id); }
       save(); location.hash = "#/compare"; return;
     }
+    if (act === "cmp-star") {
+      const k = el.dataset.k, l = (state.cmpStar = Array.isArray(state.cmpStar) ? state.cmpStar : []), at = l.indexOf(k);
+      if (at >= 0) l.splice(at, 1); else { l.push(k); cmpPop = k; }
+      save(); render();
+      const f = $app.querySelector('[data-act="cmp-star"][data-k="' + CSS.escape(k) + '"]');
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
     if (act === "cmp-remove") { cmpList().splice(+el.dataset.i, 1); save(); return render(); }
     if (act === "cmp-top3") { state.compare = matches().slice(0, 3).map((m) => m.p.id); save(); location.hash = "#/compare"; return; }
     if (act === "toggle-filters") { filters().open = !filters().open; save(); return render(); }
@@ -2275,7 +2363,7 @@
     const act = el.dataset.act;
     if (act === "toggle") { filters()[el.dataset.key] = el.checked; save(); render(); }
     else if (act === "sort") { filters().sort = el.value; save(); render(); }
-    else if (act === "cmp-same") { state.cmpSame = el.checked; save(); render(); }
+    else if (act === "cmp-same") { state.cmpSame = el.checked; cmpReveal = el.checked; save(); render(); }
     else if (act === "cmp-pick") {
       const l = cmpList(), i = +el.dataset.i;
       if (el.value) { const at = l.indexOf(el.value); if (at >= 0) l.splice(at, 1); l.splice(Math.min(i, l.length), i < l.length ? 1 : 0, el.value); }

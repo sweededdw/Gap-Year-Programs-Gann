@@ -52,6 +52,18 @@ ok('rows that are the same are hidden (Community: all Pluralistic? no - Aardvark
 ok('main table: Basics + Time; the rest folds into More details', /Basics.*Time/.test(await ev('[...document.querySelectorAll(".cmp .grp th")].map(t=>t.textContent).join("|")')) && !!(await ev('!!document.querySelector("details.cmp-more") && !document.querySelector("details.cmp-more").open')) && /Housing/.test(await ev('document.querySelector("details.cmp-more").textContent')));
 ok('week-split mini bars for each program', await ev('document.querySelectorAll(".cmp .tstack.tstack-sm").length')===3);
 await shot('c-compare');
+// tuition shows how much more than the cheapest; priorities chips weigh rows double
+ok('tuition: the pricier programs show how much more they cost', /\+\$\d/.test(await ev('[...document.querySelectorAll(".cmp tbody tr")].find(t=>t.querySelector("th").textContent==="Tuition").querySelectorAll("td")[1].textContent')) && !(await ev('!![...document.querySelectorAll(".cmp tbody tr")].find(t=>t.querySelector("th").textContent==="Tuition").querySelector("td.lead .cmp-delta")')));
+ok('one chip per rankable row, short names', /Lowest tuition/.test(await txt('.cmp-chips')) && /Internships/.test(await txt('.cmp-chips')) && !/Most internships/.test(await txt('.cmp-chips')));
+await ev('document.querySelector(`[data-act=cmp-star][data-k="Most internships"]`).click(); true'); await sleep(300);
+await ev('document.querySelector(`[data-act=cmp-star][data-k="Most religious study"]`).click(); true'); await sleep(300);
+ok('starring a row: chip pressed, row marked, scoreboard counts points', await ev('document.querySelector(`[data-act=cmp-star][data-k="Most internships"]`).getAttribute("aria-pressed")')==='true'
+  && await ev('[...document.querySelectorAll(".cmp tbody tr.starred th")].some(t=>/Internships/.test(t.textContent))')
+  && /points/.test(await txt('.cmp-board')) && /2 of your 2 priorities/.test(await ev('document.querySelectorAll(".cmp-board td")[2].textContent')));
+ok('the starred win decides the leader (Torah Tech)', await ev('document.querySelectorAll(".cmp-board td")[2].classList.contains("champ")'));
+await ev('document.querySelector(`[data-act=cmp-star][data-k="Most internships"]`).click(); true'); await sleep(300);
+await ev('document.querySelector(`[data-act=cmp-star][data-k="Most religious study"]`).click(); true'); await sleep(300);
+ok('unstar: back to rows won', !(await ev('document.querySelector(".cmp tr.starred")')) && /rows? won/.test(await txt('.cmp-board')) && !/points/.test(await txt('.cmp-board')));
 // share link restores the same comparison
 await go('#/compare/kivunim,hevruta');
 ok('share link #/compare/a,b loads those programs', (await ev('[...document.querySelectorAll(".cmp-name")].map(a=>a.textContent).join("|")'))==='Kivunim|Hevruta Gap-Year Program');
