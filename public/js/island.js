@@ -10,8 +10,9 @@
   const app = document.getElementById("app");
   if (!app) return;
   const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const svg = (d) => '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
-  const CHEV = svg('<path d="m6 9 6 6 6-6"/>'), CHECK = svg('<path d="M20 6 9 17l-5-5"/>');
+  const svg = (d) => '<svg class="ic" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true">' + d + "</svg>";
+  // Material Icons (via @mui/icons-material, MIT), like the rest of the site.
+  const CHEV = svg('<path d="M15.88 9.29 12 13.17 8.12 9.29a.996.996 0 0 0-1.41 0c-.39.39-.39 1.02 0 1.41l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59c.39-.39.39-1.02 0-1.41-.39-.38-1.03-.39-1.42 0"/>'), CHECK = svg('<path d="M9 16.17 5.53 12.7a.996.996 0 0 0-1.41 0c-.39.39-.39 1.02 0 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71c.39-.39.39-1.02 0-1.41a.996.996 0 0 0-1.41 0z"/>');
 
   const el = document.createElement("div");
   el.className = "island";

@@ -67,7 +67,7 @@ ok('and the weather there', /^\d+°[FC] Clear$/.test(await txt('#sky-wx')) && aw
 ok('the sun is worked out from the clock (high at noon, below the horizon at midnight, Jerusalem time)', await ev('(()=>{const e=GYF_SKY.sunElevation; return e(Date.parse("2026-06-21T09:40:00Z"))>75 && e(Date.parse("2026-06-21T21:40:00Z"))<-30 && Math.abs(e(Date.parse("2026-12-21T14:40:00Z")))<3})()'));
 ok('the photos are shown as they are: no sky tint, no stars', !(await ev('!!document.querySelector(".sky, .sky-gold, .sky-stars")')));
 await nav(B+'/login?sky=night'); await sleep(500);
-ok('at night the chip shows a moon, and the photo still isn\'t tinted', await ev('!!document.querySelector("#sky-ic path[d^=\\"M21 12.8\\"]")') && !(await ev('!!document.querySelector(".sky")')));
+ok('at night the chip shows a moon, and the photo still isn\'t tinted', await ev('!!document.querySelector("#sky-ic path[d^=\\"M9.37 5.\\"]")') && !(await ev('!!document.querySelector(".sky")')));
 await nav(B+'/login?sky=day&wx=61'); await sleep(500);
 ok('rain in Jerusalem: the chip says Rain', /Rain/.test(await txt('#sky-wx')));
 await shot('login-sky-rain');
