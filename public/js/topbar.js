@@ -144,6 +144,8 @@
   // ---------- 4. Phones: the Menu button opens the bar full screen ----------
   function setMenu(open) {
     if (!btn) return;
+    // One menu at a time: opening this panel closes the theme and account menus (theme.js).
+    if (open && window.GYF_MENUS) window.GYF_MENUS.close();
     bar.classList.toggle("nav-open", open);
     btn.setAttribute("aria-expanded", String(open));
     document.documentElement.classList.toggle("menu-lock", open && !wide());
@@ -151,6 +153,9 @@
   }
   if (btn) btn.addEventListener("click", () => setMenu(!bar.classList.contains("nav-open")));
   document.addEventListener("click", (e) => { if (!e.target.closest(".topbar")) setMenu(false); });
+  // ...and the other way round: opening the theme or account menu, or search, closes this panel.
+  document.addEventListener("gyf:menu-open", () => setMenu(false));
+  bar.addEventListener("click", (e) => { if (e.target.closest(".topbar-tools") && !e.target.closest(".nav-toggle, .theme-menu, .acct-menu")) setMenu(false); });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (inGroup()) closeGroup(true);

@@ -50,8 +50,71 @@
       var menu = b.closest("details");
       if (menu) menu.open = false;
     });
+    menus();
     // New logo images (the homepage renders after load) pick up the right version too.
     new MutationObserver(function () { marks(root.getAttribute("data-theme")); }).observe(document.body, { childList: true, subtree: true });
   });
+  // ---------- Header dropdowns: the theme menu and the account menu ----------
+  // They live here because this file runs on every page. Only one is open at a time, a tap anywhere else
+  // closes them, and each opens under its own button but is moved sideways to stay on screen (on a phone
+  // the buttons sit on the left, so a menu lined up with the button's right edge ran off the left side).
+  // Opening one fires "gyf:menu-open", and topbar.js closes the phone Menu panel when it hears it.
+  var MENUS = "details.theme-menu, details.acct-menu", EDGE = 8;
+  function closeMenus(except) {
+    var open = document.querySelectorAll(MENUS);
+    for (var i = 0; i < open.length; i++) if (open[i] !== except && open[i].open) open[i].open = false;
+  }
+  function placeMenu(d) {
+    var pop = d.querySelector(".theme-pop, .acct-pop"), btn = d.querySelector("summary");
+    if (!pop || !btn) return;
+    pop.style.left = ""; pop.style.right = "";
+    var vw = document.documentElement.clientWidth, b = btn.getBoundingClientRect(), w = pop.offsetWidth;
+    var left = b.right - w; // usual place: right edges lined up
+    if (left < EDGE) left = b.left; // no room to the left: line up the left edges instead
+    left = Math.max(EDGE, Math.min(left, vw - EDGE - w));
+    pop.style.left = Math.round(left - d.getBoundingClientRect().left) + "px";
+    pop.style.right = "auto";
+  }
+  function menus() {
+    // Watch the open attribute rather than the toggle event: the observer runs before the next paint,
+    // so a menu is never drawn, even for one frame, in its old off-screen spot.
+    var watch = new MutationObserver(function (recs) {
+      for (var i = 0; i < recs.length; i++) {
+        var d = recs[i].target;
+        if (!d.open) { // closed: back to the stylesheet's place, so nothing stale is left behind
+          var p = d.querySelector(".theme-pop, .acct-pop");
+          if (p) { p.style.left = ""; p.style.right = ""; }
+          continue;
+        }
+        closeMenus(d);
+        document.dispatchEvent(new CustomEvent("gyf:menu-open", { detail: d })); // first, as closing the Menu panel moves things
+        placeMenu(d);
+      }
+    });
+    var all = document.querySelectorAll(MENUS);
+    for (var i = 0; i < all.length; i++) watch.observe(all[i], { attributes: true, attributeFilter: ["open"] });
+    // A tap, or keyboard focus, anywhere outside an open menu closes it. pointerdown, not click:
+    // iOS Safari doesn't send clicks from taps on plain page areas up to the document.
+    function outside(e) {
+      var open = document.querySelectorAll(MENUS);
+      for (var i = 0; i < open.length; i++) if (open[i].open && !open[i].contains(e.target)) open[i].open = false;
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var d = document.querySelector("details.theme-menu[open], details.acct-menu[open]");
+      if (!d) return;
+      d.open = false;
+      var s = d.querySelector("summary");
+      if (s) s.focus();
+    });
+    window.addEventListener("resize", function () {
+      var d = document.querySelector("details.theme-menu[open], details.acct-menu[open]");
+      if (d) placeMenu(d);
+    });
+  }
+  window.GYF_MENUS = { close: closeMenus };
+
   window.GYF_THEME = { themes: THEMES, get: function () { return root.getAttribute("data-theme"); }, set: set };
 })();
