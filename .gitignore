@@ -9,3 +9,6 @@ node_modules/
 # Test screenshots and browser profiles
 tests/out/
 node_modules
+
+# A port-shifted copy of tests/ for running two test sessions at once; never commit
+tests-alt/
