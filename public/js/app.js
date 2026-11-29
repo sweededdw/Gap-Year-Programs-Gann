@@ -468,6 +468,9 @@
   }
   function render() {
     orderNav();
+    // Sound plays only on Home: leaving it pauses the promo video. (Taking a video out of the page is meant
+    // to pause it, but iPhone Safari kept the music going on other pages, so pause it ourselves.)
+    if (current.view !== "home" && homeVideo && !homeVideo.paused) homeVideo.pause();
     if (current.view === "home") { renderHome(); $app.insertAdjacentHTML("afterbegin", homeTabs("overview")); return navState(); }
     if (current.view === "contact") { $app.innerHTML = ""; window.GYF_CONTACT.render($app, { sb: () => sb }); $app.insertAdjacentHTML("afterbegin", homeTabs("contact")); return navState(); }
     if (current.view !== "compare") cmpSig = null; // coming back to Compare plays its entrance again
@@ -512,7 +515,7 @@
 
   // ---------- Home: the promo video, with its credits underneath (no shortcuts; the menu does the navigating) ----------
   // The promo video is made once and moved back in on every visit to Home, so its poster and loaded frames
-  // don't flash and reload each time (a video taken out of the page pauses; it resumes from the same spot).
+  // don't flash and reload each time. Leaving Home pauses it (see render); it picks up from the same spot.
   let homeVideo = null;
   function renderHome() {
     $app.innerHTML =

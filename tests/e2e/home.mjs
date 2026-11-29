@@ -88,5 +88,16 @@ await ev('document.querySelector(".nav-theme [data-theme-pick=daylight]").click(
 ok('phone: picking a theme in the Menu panel keeps the panel open', await ev('document.documentElement.dataset.theme')==='daylight' && await ev('document.querySelector(".topbar").classList.contains("nav-open")'));
 await ev('document.querySelector(".nav-theme [data-theme-pick=sunset]").click(); document.querySelector(".nav-toggle").click(); true'); await sleep(250);
 ok('phone: no sideways scroll', await ev('document.documentElement.scrollWidth<=innerWidth'));
+// Sound only on Home: the promo video pauses when you go to any other page (iPhone Safari kept playing it).
+await ev('location.hash="#/"; true'); await sleep(500);
+const played = await ev('(async()=>{ const v=document.querySelector("video.promo-video"); window.__v=v; v.muted=true; try { await v.play(); } catch(e) { return "blocked: "+e.name; } return v.paused ? "paused" : "playing"; })()');
+ok('home: the promo video can play (' + played + ')', played==='playing');
+for (const h of ['#/browse','#/contact']) {
+  if (played==='playing') { await ev('location.hash="#/"; true'); await sleep(400); await ev('window.__v.play().catch(()=>{}); true'); await sleep(300); }
+  await ev('location.hash="' + h + '"; true'); await sleep(400);
+  ok('leaving Home for ' + h + ' pauses the video', await ev('window.__v.paused===true && !document.querySelector("video.promo-video")'));
+}
+await ev('location.hash="#/"; true'); await sleep(400);
+ok('back on Home, the same video is there, paused where it was', await ev('document.querySelector("video.promo-video")===window.__v && window.__v.paused && window.__v.currentTime>0'));
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 console.log(out.join('\n')); process.exit(0);
