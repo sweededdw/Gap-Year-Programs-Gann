@@ -4416,6 +4416,9 @@
     p.website = "https://reut.org.il/en/mechinat-beit-yisrael/";
     delete p.websiteLabel;
     p.sources = ["https://reut.org.il/en/mechinat-beit-yisrael/", "https://mechinot.org.il/en/yachad/m/beit-yisrael"];
+    // Beit Yisrael confirmed (email, Nov 29, 2026) that both pages can be used for the listing.
+    p.app.portal = { url: "https://mechinot.org.il/en/register", label: "Yachad Gap Year registration (JCM)", parts: ["Yachad registration form", "Open house day (optional, register at reg.mechinot.org.il)", "Masa registration (masaisrael.org)"] };
+    p.app.essays.note = "Questions about applying: the mechina office, beitisrael@reut.org.il.";
   });
 
   REPLY("hevruta", function (p) {
