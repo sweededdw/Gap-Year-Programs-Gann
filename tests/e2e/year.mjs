@@ -75,6 +75,21 @@ ok('Aliyah & IDF type filter (1 program)', /Aliyah & IDF\s*1/.test(await ev('doc
 await ev('document.querySelector("[data-act=type-open]").click(); true'); await sleep(250);
 await ev('document.querySelector(".td-pop [data-value=aliyah]").click(); true'); await sleep(500);
 ok('aliyah filter shows Garin Tzabar only', await ev('document.querySelectorAll(".bcard").length')===1 && /Garin Tzabar/.test(await txt('.bcard h3')));
+// Program replies (Nov 2026): schedules, files and the Torah Tech rename
+await go('#/program/torat-shraga');
+ok('Torat Shraga: daily schedule, one row per entry, times on the left', await ev('document.querySelectorAll("#sec-life .sched li").length')===15 && await ev('document.querySelector("#sec-life .sched .t").textContent')==='8:00' && /Gemara b.iyun/.test(await txt('#sec-life')));
+await go('#/program/tomer-devorah');
+ok('Tomer Devorah: schedule + PDF download', /10:50–11:10/.test(await txt('#sec-life .sched')) && await ev('!!document.querySelector(\'#sec-life .dl-files a[download][href="programs/tomer-devorah/weekly-schedule-fall-2026-27.pdf"]\')'));
+ok('Tomer Devorah: joint seminary app (applytosem.org, $125 + $10, Dec 6)', await ev('[...document.querySelectorAll("a")].some(a=>/applytosem\\.org/.test(a.href))') && /\$125 per school/.test(await txt('#app')));
+await go('#/program/moriah');
+ok('Moriah: catalog PDF, rakezet, night schedule', /Course catalog, Fall 5787/.test(await txt('#sec-life .dl-files')) && /rakezet/.test(await txt('#sec-life')) && /9:30–10:20/.test(await txt('#sec-life .sched')));
+await go('#/program/kivunim');
+ok('Kivunim: the booklet links out to Google Drive (new tab, not a download)', await ev('(()=>{const a=document.querySelector("#sec-life .dl-files a"); return !!a && /drive\\.google\\.com/.test(a.href) && a.target==="_blank" && !a.hasAttribute("download")})()'));
+await go('#/program/torah-tech');
+ok('Torah Tech is now "The Opportunity Year" at the same link', /The Opportunity Year/.test(await txt('#app h1')) && /Torah Tech/.test(await txt('#app')));
+await go('#/browse'); await ev('localStorage.clear(); location.reload(); true'); await sleep(1500); await ev(`(()=>{const s=document.querySelector("[data-act=search]"); s.value="torah tech"; s.dispatchEvent(new Event("input",{bubbles:true})); return true})()`); await sleep(400);
+ok('searching "torah tech" still finds it', [...await ev('[...document.querySelectorAll(".bcard")].map(c=>c.dataset.href)')].includes('#/program/torah-tech'));
+await ev('localStorage.clear(); true');
 await vp(390,900); await go('#/program/aardvark'); await ev('document.getElementById("sec-tracks").scrollIntoView(); true'); await sleep(200); await shot('y-mobile');
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 console.log(out.join('\n')); process.exit(0);

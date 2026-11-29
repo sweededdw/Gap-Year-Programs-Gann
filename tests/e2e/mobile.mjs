@@ -40,7 +40,7 @@ for (const [w,h,name] of [[375,548,'se'],[390,664,'14'],[430,740,'max']]) {
   ok(`compare ${name}: table fits the screen width (${tw})`, tw[0] <= tw[1] + 1);
   ok(`compare ${name}: names bar hidden at the top`, !(await ev(`document.querySelector('.cmp-pin').classList.contains('show')`)));
   await ev('scrollTo(0, 900); true'); await sleep(400);
-  ok(`compare ${name}: names bar pinned under the top bar after scrolling`, await ev(`(()=>{const p=document.querySelector('.cmp-pin'); const b=document.querySelector('.topbar').getBoundingClientRect(); return p.classList.contains('show') && Math.abs(p.getBoundingClientRect().top - b.bottom) < 3 && p.textContent.includes('Torah Tech');})()`));
+  ok(`compare ${name}: names bar pinned under the top bar after scrolling`, await ev(`(()=>{const p=document.querySelector('.cmp-pin'); const b=document.querySelector('.topbar').getBoundingClientRect(); return p.classList.contains('show') && Math.abs(p.getBoundingClientRect().top - b.bottom) < 3 && p.textContent.includes('The Opportunity Year');})()`));
   await shot('m-compare-scrolled-'+name);
   await ev('scrollTo(0,0); true'); await sleep(200);
   await shot('m-compare-'+name, true);

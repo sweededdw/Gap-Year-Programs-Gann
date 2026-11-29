@@ -806,12 +806,20 @@ html, body { overscroll-behavior-x: none; }
 
 /* Daily life bullets */
 .life-item > div { min-width: 0; }
+/* Files from the program (schedules, catalogs, brochures) under Daily life */
+.dl-files { margin-top: 18px; }
+.life-grid + .dl-files { padding-top: 16px; border-top: 1px solid var(--border); }
+.dl-files h4 { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.dl-files ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dl-files li { max-width: 100%; }
+.dl-files .btn { max-width: 100%; white-space: normal; text-align: left; }
 .life-list { margin: 4px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
 .life-list li { margin: 3px 0; }
 .life-list li::marker { color: var(--muted); }
-.life-list.sched { list-style: none; padding-left: 0; }
-.life-list.sched li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; margin: 2px 0; }
-.life-list.sched .t { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+/* One shared time column, as wide as the longest time ("10:50–11:10"), so ranges never wrap */
+.life-list.sched { list-style: none; padding-left: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 4px; }
+.life-list.sched li { display: contents; }
+.life-list.sched .t { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .school-head .aud-tag { align-self: flex-start; width: fit-content; }
 
 /* Swipe card: quick bullets */

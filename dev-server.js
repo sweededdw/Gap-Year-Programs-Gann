@@ -13,7 +13,7 @@ try {
 } catch { /* no .env.local: /api/config will report what's missing */ }
 
 const PUBLIC = path.join(__dirname, "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webp": "image/webp" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".webp": "image/webp", ".pdf": "application/pdf" };
 // Every file in api/ is a serverless function on Vercel; run them the same way here.
 const API = {};
 fs.readdirSync(path.join(__dirname, "api")).filter((f) => f.endsWith(".js")).forEach((f) => { API["/api/" + f.slice(0, -3)] = require("./api/" + f); });

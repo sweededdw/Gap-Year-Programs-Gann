@@ -40,9 +40,9 @@ ok('Compare button opens the compare page with that program', await ev('location
 await ev(`(()=>{const s=document.querySelector('[data-act=cmp-pick][data-i="1"]'); s.value="year-course"; s.dispatchEvent(new Event("change",{bubbles:true})); return true})()`); await sleep(300);
 await ev(`(()=>{const s=document.querySelector('[data-act=cmp-pick][data-i="2"]'); s.value="torah-tech"; s.dispatchEvent(new Event("change",{bubbles:true})); return true})()`); await sleep(300);
 const names = await ev('[...document.querySelectorAll(".cmp-name")].map(a=>a.textContent)');
-ok(`three programs head to head (${names.join(" | ")})`, names.length===3 && names[1]==='Young Judaea Year Course' && names[2]==='Torah Tech');
+ok(`three programs head to head (${names.join(" | ")})`, names.length===3 && names[1]==='Young Judaea Year Course' && names[2]==='The Opportunity Year');
 const intRow = await ev('(()=>{const tr=[...document.querySelectorAll(".cmp tbody tr")].find(t=>/Internships/.test(t.querySelector("th").textContent)&&t.querySelector(".tbar")); return [...tr.querySelectorAll("td")].map(td=>td.className)})()');
-ok(`internships row: Torah Tech wins, others dimmed (${intRow})`, intRow[2]==='lead' && intRow[0]==='lose' && intRow[1]==='lose');
+ok(`internships row: The Opportunity Year (Torah Tech) wins, others dimmed (${intRow})`, intRow[2]==='lead' && intRow[0]==='lose' && intRow[1]==='lose');
 const tuit = await ev('(()=>{const tr=[...document.querySelectorAll(".cmp tbody tr")].find(t=>t.querySelector("th").textContent==="Tuition"); return [...tr.querySelectorAll("td")].map(td=>td.className)})()');
 ok('tuition: lowest wins with a "Lowest" tag', tuit[0]==='lead' && tuit[1]==='lose' && /Lowest/.test(await ev('[...document.querySelectorAll(".cmp tbody tr")].find(t=>t.querySelector("th").textContent==="Tuition").querySelector("td.lead").textContent')));
 const board = await ev('[...document.querySelectorAll(".cmp-board td")].map(td=>td.textContent)');
@@ -60,7 +60,7 @@ await ev('document.querySelector(`[data-act=cmp-star][data-k="Most religious stu
 ok('starring a row: chip pressed, row marked, scoreboard counts points', await ev('document.querySelector(`[data-act=cmp-star][data-k="Most internships"]`).getAttribute("aria-pressed")')==='true'
   && await ev('[...document.querySelectorAll(".cmp tbody tr.starred th")].some(t=>/Internships/.test(t.textContent))')
   && /points/.test(await txt('.cmp-board')) && /2 of your 2 priorities/.test(await ev('document.querySelectorAll(".cmp-board td")[2].textContent')));
-ok('the starred win decides the leader (Torah Tech)', await ev('document.querySelectorAll(".cmp-board td")[2].classList.contains("champ")'));
+ok('the starred win decides the leader (The Opportunity Year)', await ev('document.querySelectorAll(".cmp-board td")[2].classList.contains("champ")'));
 await ev('document.querySelector(`[data-act=cmp-star][data-k="Most internships"]`).click(); true'); await sleep(300);
 await ev('document.querySelector(`[data-act=cmp-star][data-k="Most religious study"]`).click(); true'); await sleep(300);
 ok('unstar: back to rows won', !(await ev('document.querySelector(".cmp tr.starred")')) && /rows? won/.test(await txt('.cmp-board')) && !/points/.test(await txt('.cmp-board')));

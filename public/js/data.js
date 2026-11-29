@@ -4322,6 +4322,94 @@
   programs.forEach(function (p) { p.highlights = HIGHLIGHTS[p.id] || []; });
   programs.forEach(function (p) { if (p._hl) { if (!p.highlights.length) p.highlights = p._hl; delete p._hl; } });
 
+  // ---- Program replies (Nov 28–29, 2026) ----
+  // Official info programs sent us in reply to outreach. Each one changes only the fields they gave us.
+  // No personal contact details (personal Gmail, cell or WhatsApp numbers) go on the site.
+  const REPLY = function (id, fn) {
+    const p = programs.find(function (x) { return x.id === id; });
+    if (!p) throw new Error("Program reply for an unknown id: " + id);
+    p.app = JSON.parse(JSON.stringify(p.app)); // templates (JOINT_SEM, JOINT_YESHIVA) are shared between programs
+    fn(p);
+  };
+  // The joint seminary application (applytosem.org), per MMY (Nov 28, 2026).
+  const SEM_APP = function (p) {
+    const a = JSON.parse(JSON.stringify(JOINT_SEM));
+    a.deadlines = [{ label: "Joint Seminary Application", date: "2026-12-06", type: "regular", note: "Sunday, Dec 6, 2026. Confirmed by the seminaries (Nov 2026)." }];
+    a.portal = { url: "https://www.applytosem.org/", label: "Joint Seminary Application (applytosem.org)", parts: ["Joint Seminary Application", "Personal statement", "Essay", "Seminary interview", "Masa registration (masaisrael.org)"] };
+    a.essays = { verified: false, items: [], note: "A personal statement and an essay, both in the joint seminary application. The prompts are in the application." };
+    a.fees = { application: "$125 per school, plus a one-time $10 fee to use the app", deposit: null, depositDeadline: null, note: null };
+    p.app = a;
+    if (p.sources.indexOf("https://www.applytosem.org/") < 0) p.sources.push("https://www.applytosem.org/");
+  };
+  REPLY("mmy", SEM_APP);
+  REPLY("moriah", SEM_APP);
+  REPLY("tomer-devorah", function (p) {
+    SEM_APP(p);
+    p.base = "Beit Olot Campus, Sanhedria HaMurchevet, Jerusalem";
+  });
+
+  REPLY("torat-shraga", function (p) {
+    p.app.portal.url = "https://www.yeshivaapplication.org/";
+    p.app.deadlines[0].note = "Torat Shraga takes applications through the Joint Yeshiva Application; fees, deadlines and requirements are listed at yeshivaapplication.org.";
+    p.sources.push("https://www.yeshivaapplication.org/");
+  });
+
+  REPLY("lev-hatorah", function (p) {
+    p.base = "Ramat Shilo, Ramat Beit Shemesh";
+    p.blurb = "Hesder yeshiva in Ramat Shilo, Ramat Beit Shemesh, that blends the support of an Anglo yeshiva with an Israeli hesder experience. Five levels of morning seder, rebbeim who mostly live within walking distance, and Lev LaChayal, its lone-soldier center for students who draft into the IDF.";
+    p.app.portal.url = "https://www.yeshivaapplication.org/";
+    p.sources.push("https://levhatorah.org/wp-content/uploads/2026/11/brochure-5787.pdf", "https://levhatorah.org/student-life/");
+  });
+
+  // Torah Tech asked to be listed as "The Opportunity Year". The id (and so every link) stays torah-tech,
+  // and the operator stays Torah Tech so searches for it still find the program.
+  REPLY("torah-tech", function (p) {
+    p.name = "The Opportunity Year";
+    p.operator = "Torah Tech";
+    p.blurb = "For young men: a beit midrash in Tel Aviv with Torah learning at the center of every day, plus internships at Israeli startups.";
+    p.length = "Sep 16, 2027 - Jun 4, 2028 (Sukkot break Oct 12–22, 2027; Pesach break Mar 30 - Apr 20, 2028)";
+    p.endDate = "2028-06-04";
+    p.costText = "Not published: families email office@torahtech.co for tuition. (Masa's 2025–26 listing showed $38,000.)";
+    p.app.portal = { url: "https://torahtech.co/apply", label: "The Opportunity Year application", parts: ["Online application + application fee", "Follow-up application", "Transcripts", "Letters of recommendation", "Interview", "Masa registration (masaisrael.org)"] };
+    p.app.interview = { required: true, format: null, note: "An interview is the last step, after the follow-up application, transcripts and recommendations." };
+    p.app.recs = { count: null, from: null, note: "Letters of recommendation are part of the application; how many isn't stated." };
+    p.app.fees.note = "The application is online only (no PDF form). An application fee comes with the first step; the amount isn't stated.";
+    p.sources.push("https://torahtech.co/apply", "https://torahtech.co/faq");
+  });
+
+  // Darkaynu: admissions work differently from other programs and no details were sent.
+  ["darkaynu-men", "darkaynu-women"].forEach(function (id) {
+    REPLY(id, function (p) {
+      p.app.portal = { url: null, label: "Darkaynu admissions", parts: ["Contact Darkaynu to start: darkaynu@ots.org.il, or call the school at 02-671-0043", "Masa registration (masaisrael.org)"] };
+      p.app.essays.note = "Darkaynu's admissions process is different from typical programs. Ask the office what they need.";
+    });
+  });
+
+  REPLY("aderet", function (p) {
+    p.blurb = "Pluralistic pre-army leadership program for religious and secular Israelis and students from abroad: Jewish and Zionist studies, leadership, community engagement and outdoor challenges. Four campuses, each inside a youth village, where students help educate the younger kids. International students join through the JCM Yachad framework.";
+  });
+
+  REPLY("beit-yisrael-mechina", function (p) {
+    p.base = "Gilo, Jerusalem (the Gilo Aleph public housing neighborhood)";
+    p.costUSD = 19000;
+    p.costText = "$19,000 tuition (JCM Yachad listing). Intake year not stated.";
+    p.blurb = "Founded in 1997 by Kvutzat Reut in Gilo, Jerusalem: about 70 high-school graduates a year from all over Israel, from religious, secular, Haredi, traditional and other backgrounds. The year stands on Jewish learning, social action (at least 10 hours a week of volunteering in the neighborhood) and communal living, in preparation for IDF service. Taught in Hebrew; international students join through the JCM Yachad framework.";
+    p.website = "https://reut.org.il/en/mechinat-beit-yisrael/";
+    delete p.websiteLabel;
+    p.sources = ["https://reut.org.il/en/mechinat-beit-yisrael/", "https://mechinot.org.il/en/yachad/m/beit-yisrael"];
+  });
+
+  REPLY("hevruta", function (p) {
+    p.costText = "$39,000 for 2027–28 (confirmed by Hevruta, Nov 2026)";
+    p.app.decision.note = "Acceptance and rejection letters go out around mid-January (per Hevruta, Nov 2026). Applications are also reviewed on a rolling basis.";
+    p.app.interview.format = "Format not stated. You are interviewed only after every part of the form is complete. Interviews for American applicants began in late November 2026.";
+  });
+
+  REPLY("kivunim", function (p) {
+    p.blurb = p.blurb + " Founded in 2005 by Peter Geffen, it welcomes students from every background.";
+    p.sources.push("https://drive.google.com/file/d/11VhSMfr3QRjs2aR00bEp6O1tcZEht_Lz/view");
+  });
+
   // Every program gets the standard documents list and the dual-citizen visa note.
   programs.forEach(function (p) {
     p.app.documents = p.app.documents || DOCS_STANDARD.map(function (d) { return Object.assign({}, d); });

@@ -8,7 +8,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = process.argv[2] || path.join(__dirname, "..");
 const H = {};
 JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"))).headers.filter((h) => h.source === "/(.*)").forEach((h) => h.headers.forEach((x) => (H[x.key] = x.value)));
-const T = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json" };
+const T = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf" };
 const CSPWATCH = 'window.__cspv=[];document.addEventListener("securitypolicyviolation",function(e){window.__cspv.push(e.violatedDirective+" "+(e.blockedURI||""))});';
 const json = (r, code, body) => { r.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); r.end(JSON.stringify(body)); };
 

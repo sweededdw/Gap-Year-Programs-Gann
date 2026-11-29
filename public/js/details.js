@@ -433,3 +433,70 @@ window.GYF_DETAILS = {
     },
   },
 };
+
+// ---- Program replies (Nov 28–29, 2026): schedules, catalogs and brochures the programs sent us ----
+// `day` uses " · " between entries so it shows as a schedule (time on the left, activity on the right).
+// `downloads`: [{ label, url, note? }]. Files we host live in public/programs/<id>/ (relative links, so file:// works too); others link to the program.
+(function (P) {
+  P.moriah = {
+    week: "You build your own schedule from 160+ courses (Fall 5787 catalog): Chumash, Parshah, Nach, Halachah, Torah She-Be'al Peh, Emunah, Hashkafah, Tefilah, self-improvement, relationships, history and society. At least 37 hours a week, 8 or more of them in the afternoon. Hilchot Shabbat and the Monday 4 PM Shiur Klali are required. Up to 8 chavrutot & chaburot (CnC) periods a week for independent and small-group learning. You can switch courses every night until after Sukkot, on midmorechoices.com. Shana Aleph and Shana Bet have separate morning tracks; Sunday and Tuesday mornings are the same, and so are Monday and Thursday. Optional weekly chavruta with students from Midreshet Darkaynu, a seminary for young women with special needs.",
+    day: "8:15 Shacharit in the beit midrash · 9:00–1:00 Morning shiurim in four 50-minute blocks, plus chavrutot & chaburot · 1:00–2:45 Lunch break · 2:45 Mincha in the beit midrash · 3:00–5:50 Afternoon shiurim (Monday 4:00: Shiur Klali) · 6:00–7:30 Dinner break · 7:30–9:20 Night seder (Monday evening is free) · 9:30–10:20 Late-night beis on Sunday, Tuesday and Wednesday; Thursday Mishmar with food",
+    staff: "Every student has a rakezet, a personal faculty mentor she meets one-on-one every week all year, and spends Shabbat at her rakezet's home. Menahel: Rabbi Eitan Mayer. Menahelet: Mrs. Bracha Krohn.",
+    tracks: [
+      { name: "Shana Bet Leadership Program", desc: "Separate courses, shabbatonim and tiyulim, led by Rav Jason Knapel." },
+      { name: "MVP", desc: "The Midmo-Kedma volunteering program." },
+    ],
+    downloads: [{ label: "Course catalog, Fall 5787 (PDF)", url: "programs/moriah/shiur-offerings-fall-5787.pdf", note: "81 pages, 14 MB" }],
+    sources: ["https://www.midreshetmoriah.org/"],
+  };
+
+  P["tomer-devorah"] = {
+    week: "Classes in Halacha, Hashkafa, Tanach, Middot and Tefillah, plus practical courses such as Your Kosher Kitchen and Binyan Habayit. Hilchot Shabbat has Ashkenazi and Sephardi tracks (Monday and Wednesday at 2:30). Sunday at 11:10 is homeroom with your mechanchot. Tuesday afternoon is chessed (4:00–6:00), with classes again in the evening. Wednesday has an assembly from 12:10 to 1:30. Evening classes run Sunday, Tuesday and Thursday.",
+    day: "8:30–9:00 Tefilla · 9:00–10:50 Classes in 50-minute blocks · 10:50–11:10 Break · 11:10–1:00 Classes (Sunday 11:10: homeroom with mechanchot) · 1:00–2:30 Lunch and Mincha · 2:30–6:20 Afternoon classes, including Hilchot Shabbat and Beit Midrash / Hashkafa · 6:30–9:20 Evening classes (Sunday, Tuesday and Thursday; Thursday until 10:20)",
+    downloads: [{ label: "Weekly class schedule, Fall 2026–27 (PDF)", url: "programs/tomer-devorah/weekly-schedule-fall-2026-27.pdf" }],
+    sources: ["https://www.tomerdevorah.net/"],
+  };
+
+  P["torat-shraga"] = {
+    day: "8:00 Shacharis, then a short explanation about tefilla · Breakfast · 9:20 Halacha · 9:40 Pre-shiur Jewish philosophy · 10:00 Gemara b'iyun (morning shiur) · 12:45 Mincha · 1:00 Lunch · 1:00–3:00 Break · 3:00 Yiras Shamayim chaburas · 3:40–6:00 Afternoon Gemara bekiyus · 6:30 Dinner · 7:30 Shana Alef / Shana Bet chavrusas · 8:00 Maariv · 8:15 Jewish philosophy chaburas · 9:00 Jewish philosophy shiur",
+    sources: ["https://toratshraga.com/"],
+  };
+
+  P["lev-hatorah"] = {
+    week: "Morning seder has five options, each matched to your level, and every morning shiur has a shoel u'meshiv who learns with you in the beit midrash. The afternoon break has chesed, an intramural basketball league, a music room, Jewish meditation, a weight room and optional chavrutot and mentoring. Afternoon classes include Chumash, Chasidut, Rav Kook, Halacha, Tefilla, Machshava, Bein Adam l'Chaveiro and Essentials, then Kinyan Torah chavrusa learning (or Shana Bet bekiyus Gemara or Shana Aleph ulpan) and electives such as Dating & Marriage, Personal Growth, Campus Leadership, 21st Century Zionism and Machshevet HaRav Soloveitchik. Tuesday night is free (Ma'ariv at 6:30). Thursday night ends with a sicha and mishmar with tcholent and kugel.",
+    day: "8:00 Shacharit · 9:00 Breakfast · 9:30 Morning seder (five levels) · 1:00 Mincha, lunch and afternoon break · 3:00 Afternoon classes · 4:00 Kinyan Torah chavrusa learning, Shana Bet bekiyus Gemara or Shana Aleph ulpan · 5:00 Electives · 6:00 Dinner and evening break · 7:45 Shana Aleph / Shana Bet chavrutot · 8:30 Night shiur (five options) · 9:30 Ma'ariv · 9:45 Optional late-night learning",
+    shabbat: "Shabbatonim, and Shabbat Ba'aretz with Lev HaTorah alumni who have made aliyah. Celebrations for Yom HaAtzmaut and Yom Yerushalayim and a commemoration of Yom HaZikaron.",
+    trips: "Tiyulim that take a fresh look at places you think you already know, and a journey to Poland. Guest speakers and \"Baderech\" programming.",
+    staff: "Rosh HaYeshiva Rav Boaz Mori and S'gan Rosh Yeshiva Rav Michael Cytrin. Most rebbeim live a short walk from the yeshiva, many have served or still serve in the IDF, and there is a director of guidance.",
+    tracks: [
+      { name: "Lev LaChayal", desc: "The yeshiva's lone-soldier center (since 2015) for students who draft into the IDF and want a yeshiva's support: more than 340 alumni and 60 active soldiers, with another 50 preparing for their 2027 draft." },
+    ],
+    downloads: [{ label: "Brochure 5787 (PDF)", url: "programs/lev-hatorah/brochure-5787.pdf" }],
+    sources: ["https://levhatorah.org/wp-content/uploads/2026/11/brochure-5787.pdf", "https://levhatorah.org/student-life/"],
+  };
+
+  P["beit-yisrael-mechina"] = {
+    week: "18 courses a week taught from a broad range of perspectives: Talmud in the beit midrash, modern Israeli society and Zionism, Jewish philosophy, Hebrew poetry and literature, Chassidic thought, Jewish history and the history of Jerusalem. You volunteer at least 10 hours a week (three afternoons) in Gilo: tutoring and mentoring children and teens, visiting elderly residents, helping in kindergartens and schools, community gardens and a local youth movement. IDF preparation includes fitness, orienteering and meetings with military personnel.",
+    housing: "You live, learn and volunteer together as a diverse group in the Gilo Aleph neighborhood, as part of the Beit Yisrael / Kvutzat Reut urban kibbutz community.",
+    trips: "Treks and 4–6 day field seminars across Israel: the desert, the Negev, the Galilee, development towns, and Judea and Samaria, meeting the people who live there.",
+    staff: "Director Hoshea Fridman-Ben Shalom, a rebbe from the house of Ruzhin and a brigadier general in the IDF. Teachers and staff are members of the Beit Yisrael community. The group governs itself through committees, from cooking meals to planning seminars, Shabbatot and volunteer projects.",
+    sources: ["https://reut.org.il/en/mechinat-beit-yisrael/", "https://mechinot.org.il/en/yachad/m/beit-yisrael"],
+  };
+
+  // Hevruta: Cohort 13 (2026–27) weekly schedule.
+  Object.assign(P.hevruta, {
+    week: "Sunday: opening the week with madrichim, Jewish Peoplehood Lab, Current Events (Tani Frank / Donniel Hartman), the Israeli-Palestinian conflict (Tal Becker) or a Shared Society mini-course, a chanich-led class and, in the first semester, Hebrew ulpan. Monday: electives, Talmud, the yeshiva-track shiur and an afternoon of volunteering. Tuesday: the Edward Fein Campus Leadership Preparatory Seminar, Talmud, beit midrash, committees and Sayeret activism, and a culture and community night. Wednesday: internships in the morning, electives, a chanich-led class or town hall, and Hebrew ulpan. Thursday: A Living Narrative (Benji Zoller), Judaism and Liberalism (Tomer Persico), theology and piyutim electives, and Wrapping Up the Week. Friday: optional tefillah, free time and Shabbat prep, then communal Kabbalat Shabbat. Core classes are separate for the gap year and the mechina.",
+    day: "9:00–9:15 Morning announcements · 9:15–12:00 Core classes, Talmud and electives · 12:00–1:00 Lunch · 1:00–4:45 Classes and electives, volunteering, committees and chanich-led classes · 5:00–6:30 Hebrew ulpan (Sunday and Wednesday, first semester) · 6:30–8:30 Dinner at the apartments · 8:30–10:00 Evening: workshops, culture and community night, erev madrichim, or cleaning and shopping",
+  });
+
+  // Kivunim: staff from "The KIVUNIM Story" (Oct 2026).
+  Object.assign(P.kivunim, {
+    staff: "President and founder Peter A. Geffen (also founder of the Heschel School in New York); Rabbi Pierpaolo Punturello, Director of the Gap-Year Program; Lea Landowne Leiter, Associate Director; Amal Nagammy, Dean of Students. Senior faculty member Moki Schwartz leads the weekly Israel field trips and helps on international travel; guest lecturers come from many fields.",
+    downloads: [{ label: "The KIVUNIM Story, Oct 2026 (PDF)", url: "https://drive.google.com/file/d/11VhSMfr3QRjs2aR00bEp6O1tcZEht_Lz/view", note: "31 MB, on Google Drive" }],
+  });
+  P.kivunim.sources = P.kivunim.sources.concat(["https://drive.google.com/file/d/11VhSMfr3QRjs2aR00bEp6O1tcZEht_Lz/view"]);
+
+  // The Opportunity Year (Torah Tech): 2027–28 breaks and tuition, per the program (Nov 29, 2026).
+  P["torah-tech"].shabbat = P["torah-tech"].shabbat + " 2027–28 breaks: Sukkot Oct 12–22, 2027 and Pesach Mar 30 – Apr 20, 2028.";
+  P["torah-tech"].included = "Meals, classes, trips, rent, internships and activities. Tuition isn't public: families email office@torahtech.co. Airfare, city transport, phone, health insurance and spending money are extra.";
+})(window.GYF_DETAILS.programs);
