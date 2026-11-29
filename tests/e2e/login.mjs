@@ -39,7 +39,7 @@ await shot('login-start');
 // ---- Scenery ----
 ok('fourteen scenes with a dot each; the first photo loads at once', await ev('document.querySelectorAll(".scene-slide").length===14 && document.querySelectorAll(".scene-dot").length===14 && document.querySelector(".scene-slide img").complete'));
 ok('only the first and next photos load up front', await ev('document.querySelectorAll(".scene-slide img[data-src]").length===12'));
-ok('every scene has a place, a photo credit and a sound mix', await ev('[...document.querySelectorAll(".scene-slide")].every(s=>s.dataset.place && s.dataset.by && /^https:\\/\\/unsplash\\.com\\/photos\\//.test(s.dataset.href) && /^(waves|lapping|wind|breeze|birds|gulls|chatter|feet|water|bees|clinks)(:[0-9.]+)?( (waves|lapping|wind|breeze|birds|gulls|chatter|feet|water|bees|clinks)(:[0-9.]+)?)*$/.test(s.dataset.sound) && s.querySelector("img").alt)'));
+ok('every scene has a place, a photo credit and a sound mix', await ev('[...document.querySelectorAll(".scene-slide")].every(s=>s.dataset.place && s.dataset.by && /^https:\\/\\/unsplash\\.com\\/photos\\//.test(s.dataset.href) && /^(waves|lapping|wind|breeze|birds|gulls|chatter|feet|water|bees|clinks|market)(:[0-9.]+)?( (waves|lapping|wind|breeze|birds|gulls|chatter|feet|water|bees|clinks|market)(:[0-9.]+)?)*$/.test(s.dataset.sound) && s.querySelector("img").alt)'));
 ok('the Western Wall replaces the old Jerusalem photo, and Tel Aviv has its beach and market', await ev('(()=>{const p=[...document.querySelectorAll(".scene-slide")].map(s=>s.dataset.place); return p.includes("Western Wall, Jerusalem") && !p.includes("Jerusalem") && p.includes("Tel Aviv beach") && p.includes("Tel Aviv market")})()'));
 await ev('document.querySelectorAll(".scene-dot")[3].click(); true'); await sleep(300);
 ok('a dot jumps to its scene with its place and photo credit', await txt('#scene-place')==='Mitzpe Ramon' && /goni nachmani \/ Unsplash/.test(await txt('#scene-credit')) && await ev('document.querySelectorAll(".scene-slide")[3].classList.contains("on") && /j-g3z4-7V3w/.test(document.getElementById("scene-credit").href)'));
@@ -82,7 +82,12 @@ ok('the sound follows the photo (Western Wall: chatter, footsteps and birds)', a
 await click('.scene-tap-next'); await sleep(2000);
 ok('and crossfades, letting the old sound go (Tel Aviv beach: waves, chatter and gulls)', await ev('(()=>{const s=GYF_AMBIENT.state(); return s.playing==="waves chatter:0.6 gulls:0.7" && s.live.length===1})()') && await txt('#sound-name')==='Waves and chatter');
 await ev('GYF_SCENE.go(7); true'); await sleep(300);
-ok('the market has chatter, footsteps and stalls', await ev('GYF_AMBIENT.state().playing==="chatter feet:0.9 clinks:0.8"'));
+ok('the market plays a real recording of the Carmel Market', await ev('GYF_AMBIENT.state().playing==="market"') && await txt('#sound-name')==='Market crowd');
+let rec = false; for (let i = 0; i < 30 && !rec; i++) { await sleep(200); rec = await ev('GYF_AMBIENT.state().recordingsPlaying===1'); }
+ok('the recording loads and starts looping', rec && await ev('performance.getEntriesByType("resource").some(e=>/media\\/sounds\\/carmel-market\\.mp3$/.test(e.name))'));
+await ev('GYF_SCENE.go(8); true'); await sleep(2200);
+ok('moving on fades the recording out and stops it', await ev('(()=>{const s=GYF_AMBIENT.state(); return s.recordingsPlaying===0 && s.playing!=="market"})()'));
+await ev('GYF_SCENE.go(7); true'); await sleep(300);
 await click('#sound-btn'); await sleep(800);
 ok('pressing it again turns the sound off', await ev('(()=>{const s=GYF_AMBIENT.state(); return !s.on && s.ctx==="suspended"})()') && await txt('#sound-name')==='Sound');
 

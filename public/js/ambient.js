@@ -6,6 +6,8 @@
 // "chatter feet:0.7 birds:0.4". Layers: waves, lapping (small waves on a lake), wind (desert wind), breeze,
 // birds, gulls, chatter (a crowd talking), feet (people walking), water (a stream or fountain), bees, clinks
 // (market stalls). The button names the first two.
+// One layer is a real recording instead: market (the Carmel Market in Tel Aviv, by TOC1 on Freesound,
+// https://freesound.org/s/217203/, CC0). It downloads only when sound is turned on, and loops seamlessly.
 (function () {
   "use strict";
   const btn = document.getElementById("sound-btn");
@@ -15,11 +17,13 @@
   if (!AC) { btn.hidden = true; return; }
 
   const NAMES = { waves: "Waves", lapping: "Lapping water", wind: "Desert wind", breeze: "Breeze", birds: "Birds", gulls: "Gulls",
-    chatter: "Chatter", feet: "Footsteps", water: "Running water", bees: "Bees", clinks: "Market stalls" };
+    chatter: "Chatter", feet: "Footsteps", water: "Running water", bees: "Bees", clinks: "Market stalls", market: "Market crowd" };
   const parse = (mix) => String(mix || "waves").trim().split(/\s+/).map((x) => { const [k, v] = x.split(":"); return { kind: k, level: v ? +v : 1 }; }).filter((l) => NAMES[l.kind]);
   // Each layer's level on its own, measured, then trimmed so they sit together: steady beds around -27 to
   // -30 dB, calls and footsteps loud enough to pick out over them.
-  const TRIM = { waves: 0.75, lapping: 1.4, wind: 1, breeze: 1.8, birds: 1.3, gulls: 7, chatter: 4.4, feet: 3.5, water: 3.2, bees: 7, clinks: 9 };
+  const TRIM = { waves: 0.75, lapping: 1.4, wind: 1, breeze: 1.8, birds: 1.3, gulls: 7, chatter: 4.4, feet: 3.5, water: 3.2, bees: 7, clinks: 9, market: 2 };
+  // Recorded layers (the recording averages -35 dB, so market's trim of 2 puts it near -29 dB like the beds).
+  const RECORDINGS = { market: "/media/sounds/carmel-market.mp3" };
   const nameOf = (mix) => { const n = parse(mix).slice(0, 2).map((l) => NAMES[l.kind]); return n.length > 1 ? n[0] + " and " + n[1].toLowerCase() : n[0] || "Sound"; };
   let ctx = null, master = null, on = false, want = currentSound(), playing = null;
   const scapes = {}; // kind -> live soundscape while it plays or fades
@@ -74,9 +78,47 @@
     return { kind: mix, out, srcs, tick: (t) => ticks.forEach((f) => f(t)) };
   }
 
+  // A recording, decoded once and made loopable: its last 2 seconds are blended into its start (equal
+  // power), so the loop has no seam.
+  const recs = {};
+  let recPlaying = 0;
+  function recording(kind) {
+    if (!recs[kind]) {
+      recs[kind] = fetch(RECORDINGS[kind])
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((b) => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
+        .then((buf) => {
+          const f = Math.min(Math.floor(buf.sampleRate * 2), Math.floor(buf.length / 4)), len = buf.length - f;
+          const out = ctx.createBuffer(buf.numberOfChannels, len, buf.sampleRate);
+          for (let c = 0; c < buf.numberOfChannels; c++) {
+            const src = buf.getChannelData(c), dst = out.getChannelData(c);
+            dst.set(src.subarray(0, len));
+            for (let i = 0; i < f; i++) { const k = i / f; dst[i] = src[i] * Math.sqrt(k) + src[len + i] * Math.sqrt(1 - k); }
+          }
+          return out;
+        })
+        .catch(() => { delete recs[kind]; return null; }); // try again next time; meanwhile this layer is silent
+    }
+    return recs[kind];
+  }
+
   function makeLayer(kind, out) {
     const srcs = [], nodes = [];
     const sc = { srcs, next: 0, tick: null };
+
+    if (RECORDINGS[kind]) {
+      // Starts as soon as the file is ready, at a random point so it doesn't always open the same way.
+      let src = null, stopped = false;
+      srcs.push({ stop() { stopped = true; if (src) { try { src.stop(); } catch (e) { /* already stopped */ } recPlaying--; src = null; } } });
+      recording(kind).then((buf) => {
+        if (!buf || stopped) return;
+        src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        src.connect(out);
+        src.start(ctx.currentTime + 0.05, rnd(0, buf.duration));
+        recPlaying++;
+      });
+      return sc;
+    }
 
     if (kind === "waves") {
       // A low, steady surf, then waves that swell, break (brighter) and draw back, with foam hiss after.
@@ -432,5 +474,5 @@
     if (document.hidden) { master.gain.linearRampToValueAtTime(0, t + 0.3); setTimeout(() => { if (document.hidden) ctx.suspend(); }, 400); }
     else { ctx.resume(); master.gain.linearRampToValueAtTime(0.7, t + 0.8); }
   });
-  window.GYF_AMBIENT = { state: () => ({ on: on, want: want, playing: playing, live: Object.keys(scapes), ctx: ctx ? ctx.state : null }) };
+  window.GYF_AMBIENT = { state: () => ({ on: on, want: want, playing: playing, live: Object.keys(scapes), ctx: ctx ? ctx.state : null, recordingsPlaying: recPlaying }) };
 })();
