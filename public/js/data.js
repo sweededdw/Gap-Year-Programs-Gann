@@ -4361,10 +4361,10 @@
     p.sources.push("https://levhatorah.org/wp-content/uploads/2026/11/brochure-5787.pdf", "https://levhatorah.org/student-life/");
   });
 
-  // Torah Tech asked to be listed as "The Opportunity Year". The id (and so every link) stays torah-tech,
+  // Torah Tech asked to be listed as "The Opportunity Year"; shown as "The Opportunity Year (Torah Tech)". The id (and so every link) stays torah-tech,
   // and the operator stays Torah Tech so searches for it still find the program.
   REPLY("torah-tech", function (p) {
-    p.name = "The Opportunity Year";
+    p.name = "The Opportunity Year (Torah Tech)";
     p.operator = "Torah Tech";
     p.blurb = "For young men: a beit midrash in Tel Aviv with Torah learning at the center of every day, plus internships at Israeli startups.";
     p.length = "Sep 16, 2027 - Jun 4, 2028 (Sukkot break Oct 12–22, 2027; Pesach break Mar 30 - Apr 20, 2028)";

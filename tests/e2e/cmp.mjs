@@ -40,7 +40,7 @@ ok('Compare button opens the compare page with that program', await ev('location
 await ev(`(()=>{const s=document.querySelector('[data-act=cmp-pick][data-i="1"]'); s.value="year-course"; s.dispatchEvent(new Event("change",{bubbles:true})); return true})()`); await sleep(300);
 await ev(`(()=>{const s=document.querySelector('[data-act=cmp-pick][data-i="2"]'); s.value="torah-tech"; s.dispatchEvent(new Event("change",{bubbles:true})); return true})()`); await sleep(300);
 const names = await ev('[...document.querySelectorAll(".cmp-name")].map(a=>a.textContent)');
-ok(`three programs head to head (${names.join(" | ")})`, names.length===3 && names[1]==='Young Judaea Year Course' && names[2]==='The Opportunity Year');
+ok(`three programs head to head (${names.join(" | ")})`, names.length===3 && names[1]==='Young Judaea Year Course' && names[2]==='The Opportunity Year (Torah Tech)');
 const intRow = await ev('(()=>{const tr=[...document.querySelectorAll(".cmp tbody tr")].find(t=>/Internships/.test(t.querySelector("th").textContent)&&t.querySelector(".tbar")); return [...tr.querySelectorAll("td")].map(td=>td.className)})()');
 ok(`internships row: The Opportunity Year (Torah Tech) wins, others dimmed (${intRow})`, intRow[2]==='lead' && intRow[0]==='lose' && intRow[1]==='lose');
 const tuit = await ev('(()=>{const tr=[...document.querySelectorAll(".cmp tbody tr")].find(t=>t.querySelector("th").textContent==="Tuition"); return [...tr.querySelectorAll("td")].map(td=>td.className)})()');
