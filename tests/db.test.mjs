@@ -17,6 +17,15 @@ grant usage on schema auth to anon, authenticated; grant execute on function aut
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a','admin@x'), ('00000000-0000-0000-0000-00000000000b','student@x');
+-- Supabase Storage stand-ins (for 0009 photos): buckets, objects and storage.foldername().
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text, owner uuid, unique (bucket_id, name));
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated;
+grant select, insert, delete on storage.objects to authenticated;
+grant execute on function storage.foldername(text) to authenticated;
 `);
 // Every migration in order, then all of them again (each must be safe to re-run).
 const files = readdirSync(R + "/supabase/migrations").filter((f) => f.endsWith(".sql")).sort();
@@ -212,4 +221,60 @@ ok("unknown group type refused", !!(await as("f", `insert into student_groups (n
   await db.query(`insert into email_log (kind, key, user_id) values ('welcome', '${S}', '${S}')`);
   r = await db.query(`insert into email_log (kind, key, user_id) values ('welcome', '${S}', '${S}') on conflict (kind, key) do nothing returning id`);
   ok("same email can't be logged twice", r.rows.length === 0);
+}
+
+// ---- 0009: photos (profile photos live at once; group photos wait for an admin; reports, strikes, storage) ----
+{
+  const P = "00000000-0000-0000-0000-0000000000f1", Q = "00000000-0000-0000-0000-0000000000f2", Rr = "00000000-0000-0000-0000-0000000000f3", A = "00000000-0000-0000-0000-00000000000a";
+  Object.assign(USERS, { p: P, q: Q, r: Rr });
+  await db.exec(`insert into auth.users values ('${P}', 'p@x'), ('${Q}', 'q@x'), ('${Rr}', 'r@x')`);
+  await as("p", `insert into profiles (user_id, display_name, visible) values ('${P}', 'Pia', true)`);
+  await as("q", `insert into profiles (user_id, display_name, visible) values ('${Q}', 'Quinn', true)`);
+  await as("r", `insert into profiles (user_id, display_name, visible) values ('${Rr}', 'Rafi', true)`);
+  const bucket = (await db.query("select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'photos'")).rows[0];
+  ok("photos bucket is private, 256 KB, images only", bucket && bucket.public === false && Number(bucket.file_size_limit) === 262144 && bucket.allowed_mime_types.join(",") === "image/webp,image/jpeg,image/png");
+  let r = await as("p", `insert into photos (target_type, target_id, path) values ('profile', '${P}', '${P}/me-1.webp') returning status, checked, owner`);
+  ok("a profile photo goes live at once, unchecked", !r.error && r.rows[0].status === "live" && r.rows[0].checked === false && r.rows[0].owner === P);
+  ok("other students see a live photo of a visible profile", (await as("q", "select * from photos where target_type = 'profile'")).rows.length === 1);
+  ok("can't set someone else's photo", !!(await as("q", `insert into photos (target_type, target_id, path) values ('profile', '${P}', '${Q}/me-1.webp')`)).error);
+  ok("can't point a photo at someone else's file", !!(await as("q", `insert into photos (target_type, target_id, path) values ('profile', '${Q}', '${P}/me-1.webp')`)).error);
+  ok("can't approve your own photo", !!(await as("p", `update photos set checked = true where target_id = '${P}'`)).error);
+  r = await as("p", `insert into photos (target_type, target_id, path) values ('profile', '${P}', '${P}/me-2.webp') on conflict (target_type, target_id) do update set target_type = excluded.target_type, target_id = excluded.target_id, path = excluded.path returning path, status`);
+  ok("the site's upsert replaces your photo with a new file", !r.error && r.rows[0].path === `${P}/me-2.webp` && r.rows[0].status === "live");
+  await as("p", `update profiles set visible = false where user_id = '${P}'`);
+  ok("a private profile's photo is hidden from others", (await as("q", "select * from photos where target_type = 'profile'")).rows.length === 0 && (await as("p", "select * from photos")).rows.length === 1);
+  await as("p", `update profiles set visible = true where user_id = '${P}'`);
+  // Storage: own folder only; view only what you may see.
+  ok("upload into your own folder works", !(await as("p", `insert into storage.objects (bucket_id, name, owner) values ('photos', '${P}/me-2.webp', '${P}')`)).error);
+  ok("upload into another student's folder is refused", !!(await as("q", `insert into storage.objects (bucket_id, name, owner) values ('photos', '${P}/sneaky.webp', '${Q}')`)).error);
+  ok("other students can read the file of a photo they may see", (await as("q", "select name from storage.objects")).rows.length === 1);
+  // Reports: 2 different students hide it.
+  await as("q", `insert into community_reports (target_type, target_id) values ('photo', 'profile:${P}')`);
+  ok("1 photo report: still live", (await db.query(`select status from photos where target_id = '${P}'`)).rows[0].status === "live");
+  await as("r", `insert into community_reports (target_type, target_id) values ('photo', 'profile:${P}')`);
+  ok("2 photo reports: hidden for review", (await db.query(`select status from photos where target_id = '${P}'`)).rows[0].status === "review");
+  ok("a hidden photo and its file are gone for others", (await as("q", "select * from photos where target_type = 'profile'")).rows.length === 0 && (await as("q", "select name from storage.objects")).rows.length === 0);
+  // Admin: remove = strike; 2 strikes turn uploads off.
+  r = await as("admin", `update photos set status = 'removed', checked = true where target_id = '${P}' returning status, reviewed_by`);
+  ok("admin removes it; the review is stamped", !r.error && r.rows[0].status === "removed" && r.rows[0].reviewed_by === A);
+  ok("removing counts a strike", (await db.query(`select strikes from photo_strikes where user_id = '${P}'`)).rows[0].strikes === 1);
+  ok("students can't read others' strikes or clear their own", (await as("q", "select * from photo_strikes")).rows.length === 0 && (await as("p", `delete from photo_strikes where user_id = '${P}' returning user_id`)).rows.length === 0);
+  r = await as("p", `insert into photos (target_type, target_id, path) values ('profile', '${P}', '${P}/me-3.webp') on conflict (target_type, target_id) do update set target_type = excluded.target_type, target_id = excluded.target_id, path = excluded.path returning status`);
+  ok("after one strike, a new photo is allowed", !r.error && r.rows[0].status === "live");
+  await as("admin", `update photos set status = 'removed' where target_id = '${P}'`);
+  ok("after two strikes, the database refuses new photos", !!(await as("p", `insert into photos (target_type, target_id, path) values ('profile', '${P}', '${P}/me-4.webp') on conflict (target_type, target_id) do update set path = excluded.path`)).error);
+  ok("and storage refuses the upload", !!(await as("p", `insert into storage.objects (bucket_id, name, owner) values ('photos', '${P}/me-4.webp', '${P}')`)).error);
+  // Group photos: only the creator; hidden until approved.
+  const g = (await as("q", `insert into student_groups (name, kind) values ('Camp Galil alumni', 'camp') returning id`)).rows[0].id;
+  await as("admin", `update student_groups set status = 'approved' where id = '${g}'`);
+  ok("only the group's creator can set its photo", !!(await as("r", `insert into photos (target_type, target_id, path) values ('group', '${g}', '${Rr}/g-x.webp')`)).error);
+  r = await as("q", `insert into photos (target_type, target_id, path) values ('group', '${g}', '${Q}/g-${g}-1.webp') returning status`);
+  ok("a group photo starts pending", !r.error && r.rows[0].status === "pending");
+  ok("a pending group photo is hidden from other students", (await as("r", "select * from photos where target_type = 'group'")).rows.length === 0);
+  await as("admin", `update photos set status = 'live', checked = true where target_type = 'group'`);
+  ok("once an admin approves it, everyone sees it", (await as("r", "select * from photos where target_type = 'group'")).rows.length === 1);
+  await as("q", `delete from student_groups where id = '${g}'`);
+  ok("deleting the group deletes its photo row", (await db.query(`select count(*)::int n from photos where target_type = 'group'`)).rows[0].n === 0);
+  await db.exec(`delete from auth.users where id = '${Q}'`);
+  ok("deleting an account deletes its photo rows", (await db.query(`select count(*)::int n from photos where owner = '${Q}'`)).rows[0].n === 0);
 }

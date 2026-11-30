@@ -68,7 +68,8 @@ begin
   if tg_op = 'UPDATE' and new.path = old.path then
     -- Same file: a review. Only admins, or the database itself when reports hide a photo (that sets
     -- gyf.photo_auto for its own transaction only).
-    if not (public.is_admin() or current_setting('gyf.photo_auto', true) = 'on') then
+    -- (coalesce: an unset setting is NULL, and "not (false or NULL)" is NULL, which would skip the refusal.)
+    if not (public.is_admin() or coalesce(current_setting('gyf.photo_auto', true), '') = 'on') then
       raise exception 'Only an admin can review photos.' using errcode = '42501';
     end if;
     new.owner := old.owner; new.target_type := old.target_type; new.target_id := old.target_id; new.created_at := old.created_at;
