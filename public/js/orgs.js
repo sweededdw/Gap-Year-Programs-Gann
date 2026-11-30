@@ -92,7 +92,7 @@ window.GYF_ORGS = {
       blurb: "Progressive Zionist youth movement founded in 1913. Its North American home is Camp Shomria, run by young leaders.",
       website: "https://campshomria.com",
       sources: ["https://campshomria.com/pages/about-us", "https://www.hashomerhatzair.ca/"],
-      programs: ["arevim"],
+      programs: [], // (Arevim is run by Hanoar Hatzioni, not Hashomer Hatzair)
     },
     {
       id: "tzofim", logo: "static/orgs/tzofim.png",

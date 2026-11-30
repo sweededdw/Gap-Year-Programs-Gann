@@ -550,7 +550,7 @@
       id: "arevim",
       name: "Arevim: Masa Year of Service",
       short: "AR",
-      operator: "Hashomer Hatzair Olami / Masa",
+      operator: "Hanoar Hatzioni / Masa",
       orientation: "secular",
       gender: "coed",
       cities: ["tel-aviv"],
@@ -4604,6 +4604,24 @@
     a.decision = Object.assign({}, a.decision, { release: "2027-02-20", commit: "2027-02-25", note: "A written entrance exercise runs Dec 14–24, 2026. Acceptances go out Feb 20–21, 2027; register and pay the non-refundable deposit by Feb 25, 2027 at 23:59 Israel time. Dates can change." });
   });
 
+  // Arevim: the full program page on the Hanoar Hatzioni site (read Nov 30, 2026). Staff contacts are left out.
+  REPLY("arevim", function (p) {
+    const a = p.app;
+    p.blurb = "A nine-month Masa Year of Service from Tel Aviv for ages 18–20. You volunteer four days a week in health, education or welfare, for example as a nurse's aide at Ichilov or Sheba hospital or a teacher's assistant at King Solomon School in Herzliya, alongside seminars on Israel, the Middle East and leadership. Applicants need to be self-sufficient and speak good English or Hebrew.";
+    a.portal = Object.assign({}, a.portal, { parts: [
+      "Online application form (have your passport and COVID vaccination card ready)",
+      "Apply for the Masa scholarship, then upload a screenshot of the confirmation email",
+      "Physical and mental health evaluation, signed by a doctor",
+      "Health insurance form",
+      "Rules and Regulations, signed by you and a guardian",
+      "Payment scheme form and a deposit",
+    ] });
+    a.essays = { verified: false, items: [], note: "The published steps don't list any essays." };
+    a.aid = { program: ["Local scholarships are also available (ask Hanoar Hatzioni)"], outside: [Object.assign({}, MASA_GRANT, { amount: "$2,000 for Arevim, per Hanoar Hatzioni. Confirm 2027–28 amounts with Masa." }), FEDERATION] };
+    a.fees = Object.assign({}, a.fees, { deposit: "A deposit with the payment scheme form (amount not stated)" });
+    if (p.sources.indexOf("https://www.hholamit.org.il/en/arevim/") < 0) p.sources.push("https://www.hholamit.org.il/en/arevim/");
+  });
+
   // Aardvark (its Early Bird mailing, Nov 30, 2026): the 2027-28 Early Bird offer and the deposit terms.
   REPLY("aardvark", function (p) {
     const a = p.app;
@@ -4679,7 +4697,7 @@
   });
   // Prices and program details
   FIX("arevim", {
-    length: "9 months (September to May)",
+    length: "9 months, September to May (current cohort: Sep 2026 – May 2027; next year's dates aren't posted)",
     costUSD: 16500,
     costText: "$16,500 before the Masa grant (Hanoar Hatzioni)",
     base: "Apartments in Tel Aviv's suburbs",

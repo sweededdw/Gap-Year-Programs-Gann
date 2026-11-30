@@ -176,14 +176,14 @@ window.GYF_DETAILS = {
     },
     arevim: {
       week: "Volunteering four days a week, a weekly Israel-update talk or trip, and seminars on Israel, the Middle East and leadership. The Jerusalem program adds Jewish studies at Pardes twice a week.",
-      housing: "An apartment in the Tel Aviv suburbs.",
+      housing: "Shared apartments in the Tel Aviv suburbs. Free time is spent in Florentin, at the beach and around the city.",
       meals: "No meal plan: a monthly ₪1,100 stipend covers food and transportation.",
       shabbat: "Holidays as a local, such as Yom Ha'atzmaut street parties, a Pesach seder, Rosh Hashanah and Yom Kippur programming.",
       trips: "Travel around Israel and day trips to museums, holy sites, hikes, nature reserves and communities, such as the north, the desert and the Kotel.",
       included: "$16,500 before the Masa grant: apartment, health insurance, the monthly stipend, a six-class ulpan voucher (Tel Aviv), your placement and trips. Airfare isn't included.",
       internships: { offered: false },
       tracks: [
-        { name: "Social service (Sherut Leumi)", desc: "Choose a placement in health, education or welfare, matched to your strengths, such as Ichilov or Sheba hospitals, King Solomon School, a WIZO daycare or a youth disability center." },
+        { name: "Social service (Sherut Leumi)", desc: "Choose a placement in health, education or welfare, matched to your strengths, such as Ichilov or Sheba hospitals, King Solomon School (Herzliya), the Chime's Foundation, a WIZO daycare or a youth disability center. Roles include nurse's aide, teacher's assistant and helping local staff with daily tasks." },
         { name: "Israel update", desc: "Weekly talks or trips on the conflict, politics and current affairs." },
         { name: "Jewish identity", desc: "Holiday and memorial-day experiences; Pardes classes in the Jerusalem program." },
       ],
