@@ -31,6 +31,8 @@
     kotel: { url: "/media/sounds/western-wall.mp3", from: 5, to: 57 },
   };
   const nameOf = (mix) => { const n = parse(mix).slice(0, 2).map((l) => NAMES[l.kind]); return n.length > 1 ? n[0] + " and " + n[1].toLowerCase() : n[0] || "Sound"; };
+  // Overall volume of every scene (0.7 at first; the user asked for everything 30% quieter: 0.7 x 0.7).
+  const VOLUME = 0.49;
   let ctx = null, master = null, on = false, want = currentSound(), playing = null;
   const scapes = {}; // kind -> live soundscape while it plays or fades
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -457,7 +459,7 @@
       fadeTo(want);
       const t = ctx.currentTime;
       master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
-      master.gain.linearRampToValueAtTime(0.7, t + 1);
+      master.gain.linearRampToValueAtTime(VOLUME, t + 1);
     } else if (ctx) {
       const t = ctx.currentTime;
       master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
@@ -481,7 +483,7 @@
     const t = ctx.currentTime;
     master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
     if (document.hidden) { master.gain.linearRampToValueAtTime(0, t + 0.3); setTimeout(() => { if (document.hidden) ctx.suspend(); }, 400); }
-    else { ctx.resume(); master.gain.linearRampToValueAtTime(0.7, t + 0.8); }
+    else { ctx.resume(); master.gain.linearRampToValueAtTime(VOLUME, t + 0.8); }
   });
   window.GYF_AMBIENT = { state: () => ({ on: on, want: want, playing: playing, live: Object.keys(scapes), ctx: ctx ? ctx.state : null, recordingsPlaying: recPlaying }) };
 })();
