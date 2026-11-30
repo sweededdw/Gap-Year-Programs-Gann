@@ -4622,6 +4622,26 @@
     if (p.sources.indexOf("https://www.hholamit.org.il/en/arevim/") < 0) p.sources.push("https://www.hholamit.org.il/en/arevim/");
   });
 
+  // Mechinat Galil Elyon: its 2027-28 application form for international participants (read Nov 30, 2026).
+  // One form covers its year-long Hebrew mechina, the six-month Gal.il track, Shvilim and its short programs.
+  const GALIL_ELYON_APP = function (p) {
+    const a = p.app;
+    p.operator = "Mechinat Galil Elyon";
+    a.portal = { url: a.portal.url, label: "Galil Elyon application for international participants (2027–28)", parts: [
+      "One online form for international participants only, for 2027–28",
+      "Your details: name, gender, phone, ID or passport number, date of birth, country, city and street address, and a parent's name and email",
+      "Confirm you aren't required to enlist in the IDF (a child of immigrants, not an Israeli citizen, or exempt for another reason; explain if \"Other\")",
+      "Confirm you're applying as an international participant, which means applying from outside Israel and paying international tuition",
+      "Pick the programs you're interested in: the year-long mechina (in Hebrew), the six-month Gal.il track (English and Hebrew), Shvilim (10 months), Heznek (2 months), the Hagshama-Hamatzpen summer camp, or just general info",
+      "How you heard about Galil Elyon, your youth movement, and whether you've spoken to anyone at Yachad, Kol Ami or Galil Elyon",
+      "Masa registration (masaisrael.org)",
+    ] };
+    a.essays = { verified: true, note: "On the application form. No word limit is given.", items: [
+      { prompt: "Tell us about yourself and why you want to do a Mechina.", limit: "Required" },
+    ] };
+  };
+  ["galil-plus", "galil", "shvilim"].forEach(function (id) { REPLY(id, GALIL_ELYON_APP); });
+
   // Aardvark (its Early Bird mailing, Nov 30, 2026): the 2027-28 Early Bird offer and the deposit terms.
   REPLY("aardvark", function (p) {
     const a = p.app;
