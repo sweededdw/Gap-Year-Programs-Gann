@@ -2349,7 +2349,7 @@
       q.done = true; q.step = 0;
       state.passed = {}; state.swipeHistory = [];
       save();
-      if (TOUR && TOUR.onQuizDone()) { window.scrollTo(0, 0); return; } // the site tour carries on to Home
+      if (TOUR && TOUR.onQuizDone()) { window.scrollTo(0, 0); return; } // the site tour carries on to the swipe deck
       if (location.hash === "#/results") route(); else location.hash = "#/results";
       window.scrollTo(0, 0);
       return;
@@ -2661,6 +2661,7 @@
       isAdmin = !error && data === true;
     } catch (e) { isAdmin = false; }
     document.getElementById("acct-admin").hidden = !isAdmin;
+    document.getElementById("acct-tour").hidden = !isAdmin; // admins can replay the tour as often as they like
   }
   let adminScript = null;
   function renderAdmin() {
@@ -2700,6 +2701,11 @@
   }) : null;
   const tourAgain = document.getElementById("tour-again");
   if (tourAgain && TOUR) tourAgain.addEventListener("click", () => { window.scrollTo(0, 0); TOUR.restart(); });
+  const acctTour = document.getElementById("acct-tour");
+  if (acctTour && TOUR) acctTour.addEventListener("click", () => {
+    const menu = document.getElementById("account"); if (menu) menu.open = false;
+    window.scrollTo(0, 0); TOUR.restart();
+  });
 
   // ---------- Delete my account ----------
   // Shown only when the server has the Supabase secret key (api/config says so). The secret key stays

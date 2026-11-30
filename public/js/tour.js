@@ -1,5 +1,5 @@
 // The site tour: the first time someone signs in or joins as a guest, it takes them through the quiz (which
-// can't be skipped), then Home (watch the video), their youth group, Colleges, and ends on Browse all, where
+// can't be skipped), the swipe deck, Home (watch the video), their youth group, Colleges, and ends on Browse all, where
 // they're free to explore. Every section after the quiz can be skipped, and the tour can be ended (with
 // Undo) or taken again from the footer.
 //
@@ -16,12 +16,16 @@ window.GYF_TOUR = function (ctx) {
       { key: "quiz", label: "Quiz", steps: [done
         ? { hash: "#/start", view: "quiz", title: "The quiz", text: "You’ve taken the quiz already. Retake it any time from Discover." }
         : { hash: "#/start", view: "quiz", quiz: true, title: "Start with the quiz", text: "Two short screens, and we’ll rank every program by how well it fits you. The tour carries on when you finish." }] },
+      { key: "swipe", label: "Swipe", steps: [
+        { hash: "#/swipe", view: "swipe", target: [".swipe-stage"], also: [".swipe-actions"], title: "Swipe through your matches", text: "Swipe right or tap the heart to save a program, left to pass. Tap a card to see its details." },
+      ] },
       { key: "home", label: "Home", steps: [
         { hash: "#/", view: "home", target: [".home-video"], video: true, title: "Watch the video", text: "Press play for a quick look at a year in Israel. It’s under a minute and a half." },
       ] },
       { key: "groups", label: "Youth groups", steps: [
-        { hash: "#/community", view: "community", target: [".comm-kind + .org-grid", "#app .card.empty", "#app h1"], title: "Your youth group",
-          text: ctx.guest() ? "Make a free account to join your youth group and see which programs other members are looking at." : "Join your youth group to see which programs other members are looking at. Your profile is private until you choose to show it." },
+        // Nothing is highlighted here: the youth groups are further down the page, so the panel says to scroll.
+        { hash: "#/community", view: "community", title: "Your youth group",
+          text: ctx.guest() ? "Make a free account to join your youth group and see which programs other members are looking at." : "Scroll down to Youth movements and find your youth group. Join it to see which programs other members are looking at." },
       ] },
       { key: "colleges", label: "Colleges", steps: [
         { hash: "#/colleges", view: "colleges", target: [".colsearch"], title: "Colleges", text: "Look up your colleges’ gap year policies, then track your application and deferral for each one." },
@@ -85,7 +89,7 @@ window.GYF_TOUR = function (ctx) {
   }
   function restart() { ctx.setTour({ i: 0 }); setIndex(0); }
 
-  // The quiz is finished: carry on to Home instead of the results (the tour shows those under Discover).
+  // The quiz is finished: carry on to the swipe deck (the tour's next stop) instead of the results.
   function onQuizDone() {
     if (!active()) return false;
     const st = flat()[index()];
@@ -128,19 +132,26 @@ window.GYF_TOUR = function (ctx) {
     }
     return null;
   }
-  let target = null;
+  // The highlighted part: the step's target, stretched over any "also" elements (e.g. the swipe buttons).
+  let target = null, extras = [];
+  function box() {
+    const r = target.getBoundingClientRect();
+    let l = r.left, t = r.top, rt = r.right, b = r.bottom;
+    extras.forEach((x) => { if (!x.isConnected) return; const q = x.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); rt = Math.max(rt, q.right); b = Math.max(b, q.bottom); });
+    return { left: l, top: t, right: rt, bottom: b, width: rt - l, height: b - t };
+  }
   function place() {
     if (!ring) return;
     if (!target || !target.isConnected) { ring.classList.remove("on"); return; }
-    const r = target.getBoundingClientRect(), pad = 6;
+    const r = box(), pad = 6;
     ring.style.transform = "translate(" + Math.round(r.left - pad) + "px," + Math.round(r.top - pad) + "px)";
     ring.style.width = Math.round(r.width + pad * 2) + "px";
     ring.style.height = Math.round(r.height + pad * 2) + "px";
     ring.classList.add("on");
   }
   // Bring the highlighted part into view, below the top bar and above the tour panel.
-  function reveal(x) {
-    const r = x.getBoundingClientRect();
+  function reveal() {
+    const r = box();
     const top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-h")) || 64) + 16;
     const bottom = window.innerHeight - (dock ? dock.offsetHeight + 24 : 0);
     if (r.top >= top && r.bottom <= bottom) return;
@@ -160,11 +171,12 @@ window.GYF_TOUR = function (ctx) {
       draw(st, steps, here);
     }
     target = here && st.target ? visible(st.target) : null;
+    extras = target && st.also ? st.also.map((sel) => document.querySelector(sel)).filter(Boolean) : [];
     place();
     if (i !== lastIndex) {
       const first = lastIndex === -1;
       lastIndex = i;
-      if (target) requestAnimationFrame(() => reveal(target));
+      if (target) requestAnimationFrame(reveal);
       // Move keyboard focus to the panel, except on the quiz (where the student is answering).
       const btn = dock.querySelector(".tour-go");
       if (btn && !st.quiz && !first) btn.focus({ preventScroll: true });

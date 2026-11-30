@@ -1,4 +1,4 @@
-// The site tour: a new guest or account goes through the quiz, then Home, then each page, and can skip any
+// The site tour: a new guest or account goes through the quiz, the swipe deck, Home, then each page, and can skip any
 // section, end the tour (with Undo) or take it again from the footer.
 import { readFileSync, writeFileSync } from 'node:fs';
 const SP = process.argv[2], B = 'http://localhost:3124', MOCK = readFileSync(new URL('../mock-supabase.js', import.meta.url), 'utf8');
@@ -40,7 +40,7 @@ ok('without the test switch, the test server keeps the tour off (the other suite
 await ev('localStorage.clear(); localStorage.setItem("gyf:tour-test","1"); true'); await nav(B+'/login');
 await click('#guest',1400);
 ok('new guest: the tour opens on the quiz', (await hash())==='#/start' && await has('.tour') && /Start with the quiz/.test(await txt('.tour-title')));
-ok('step 1 of 5 · Quiz', /^1 of 5 · Quiz/.test(await where()));
+ok('step 1 of 6 · Quiz', /^1 of 6 · Quiz/.test(await where()));
 ok('the quiz can’t be skipped: no Skip, no End tour', !(await has('.tour [data-tour="skip"]')) && !(await has('.tour [data-tour="end"]')) && !(await has('.tour-actions')));
 ok('the quiz has no dimming (the student is answering)', !(await ringOn()));
 ok('the panel is a labelled dialog', (await ev(`document.querySelector('.tour').getAttribute('role')`))==='dialog' && (await ev(`document.querySelector('.tour').getAttribute('aria-label')`))==='Site tour');
@@ -52,24 +52,30 @@ await act('back-to',900);
 ok('… which goes back to it', (await hash())==='#/start');
 await click('[data-act="quiz-next"]'); await click('[data-act="quiz-next"]');
 await click('[data-act="quiz-finish"]',1200);
-ok('finishing the quiz goes to Home, not the results', (await hash())==='#/' && await has('video.promo-video'));
-ok('Home: asks you to watch the video, which is outlined', /^2 of 5 · Home/.test(await where()) && /Watch the video/.test(await txt('.tour-title')) && await ringAround('.home-video'));
+ok('finishing the quiz goes to the swipe deck, outlined', (await hash())==='#/swipe' && /^2 of 6 · Swipe/.test(await where()) && await ringOn());
+ok('the outline covers the card and the save / pass buttons', await ev(`(() => { const r=document.querySelector('.tour-ring.on').getBoundingClientRect(), b=document.querySelector('.swipe-actions').getBoundingClientRect(); return r.bottom >= b.bottom && r.top <= document.querySelector('.swipe-stage').getBoundingClientRect().top; })()`));
+ok('Swipe has Next: Home and End tour', /Next: Home/.test(await txt('.tour [data-tour="next"]')) && await has('.tour [data-tour="end"]'));
+await shot('tour-swipe');
+await act('next',1000);
+ok('then Home', (await hash())==='#/' && await has('video.promo-video'));
+ok('Home: asks you to watch the video, which is outlined', /^3 of 6 · Home/.test(await where()) && /Watch the video/.test(await txt('.tour-title')) && await ringAround('.home-video'));
 ok('Home has Play, Next and End tour', /Play the video/.test(await txt('.tour-actions')) && /Next: Youth groups/.test(await txt('.tour [data-tour="next"]')) && await has('.tour [data-tour="end"]'));
 await shot('tour-home');
 await ev(`window.__played=0; const v=document.querySelector('video.promo-video'), pl=v.play.bind(v); v.play=()=>{ window.__played++; return pl(); }; true`);
 await act('play',600);
 ok('"Play the video" starts the video', (await ev('window.__played'))===1);
 await act('next',1300);
-ok('Youth groups: on Community, guest wording', (await hash())==='#/community' && /^3 of 5 · Youth groups/.test(await where()) && /join your youth group/.test(await txt('.tour-text')) && await ringOn());
+ok('Youth groups: on Community, guest wording', (await hash())==='#/community' && /^4 of 6 · Youth groups/.test(await where()) && /join your youth group/.test(await txt('.tour-text')));
+ok('Youth groups: nothing is highlighted or dimmed', !(await ringOn()));
 ok('focus moved to the Next button', await ev(`document.activeElement && document.activeElement.dataset.tour === 'next'`));
 await nav(B+'/#/compare'); await sleep(300);
 ok('wandering off: no outline; "Skip Youth groups" or "Back to the tour"', !(await ringOn()) && /Back to the tour/.test(await txt('.tour-actions')) && /Skip Youth groups/.test(await txt('.tour-actions')));
 await act('back-to',1200);
 ok('"Back to the tour" returns to that step', (await hash())==='#/community');
 await act('next',1000);
-ok('Colleges, outlined', (await hash())==='#/colleges' && /^4 of 5 · Colleges/.test(await where()) && await ringAround('.colsearch'));
+ok('Colleges, outlined', (await hash())==='#/colleges' && /^5 of 6 · Colleges/.test(await where()) && await ringAround('.colsearch'));
 await act('next',1000);
-ok('the end is Browse all, with "Start exploring"', (await hash())==='#/browse' && /^5 of 5 · Browse all/.test(await where()) && await ringAround('.toolbar') && /Start exploring/.test(await txt('.tour-actions')));
+ok('the end is Browse all, with "Start exploring"', (await hash())==='#/browse' && /^6 of 6 · Browse all/.test(await where()) && await ringAround('.toolbar') && /Start exploring/.test(await txt('.tour-actions')));
 await shot('tour-end');
 await act('finish',600);
 ok('"Start exploring" closes the tour and stays on Browse all', (await hash())==='#/browse' && !(await has('.tour')) && !(await has('.tour-ring')) && (await tourState())==='done' && !(await ev(`document.documentElement.classList.contains('touring')`)));
@@ -79,13 +85,13 @@ ok('after a reload it stays closed', !(await has('.tour')));
 // --- Take it again; end it; undo.
 ok('the footer has "Take the tour"', /Take the tour/.test(await txt('#tour-again')));
 await click('#tour-again',1000);
-ok('taking it again starts at the quiz step, which knows the quiz is done', (await hash())==='#/start' && /taken the quiz already/.test(await txt('.tour-text')) && /Next: Home/.test(await txt('.tour [data-tour="next"]')));
-await act('next',1000);
-ok('… and goes on to Home', (await hash())==='#/' && /Home/.test(await where()));
+ok('taking it again starts at the quiz step, which knows the quiz is done', (await hash())==='#/start' && /taken the quiz already/.test(await txt('.tour-text')) && /Next: Swipe/.test(await txt('.tour [data-tour="next"]')));
+await act('next',1000); await act('next',1000);
+ok('… and goes on through Swipe to Home', (await hash())==='#/' && /Home/.test(await where()));
 await act('end',500);
 ok('End tour closes it and offers Undo', !(await has('.tour')) && /Tour ended/.test(await txt('.undo-toast .ut-text')) && (await tourState())==='done');
 await click('.undo-toast .ut-undo',800);
-ok('Undo brings it back on the same step', await has('.tour') && /^2 of 5 · Home/.test(await where()));
+ok('Undo brings it back on the same step', await has('.tour') && /^3 of 6 · Home/.test(await where()));
 
 // --- Phones.
 await size(390,780);
@@ -109,13 +115,14 @@ await ev(`localStorage.clear(); localStorage.setItem('gyf:tour-test','1');
   localStorage.setItem('mock:users', JSON.stringify({ 'new@x.com': { id: 'uid-n', email: 'new@x.com', password: 'pw', confirmed: true, user_metadata: { name: 'New' } } }));
   localStorage.setItem('mock:session', JSON.stringify({ access_token: 'tok-uid-n', user: { id: 'uid-n', email: 'new@x.com', user_metadata: { name: 'New' } } })); true`);
 await nav('about:blank'); await nav(B+'/'); await sleep(900);
-ok('new account: the tour opens on the quiz', (await hash())==='#/start' && /^1 of 5 · Quiz/.test(await where()));
+ok('new account: the tour opens on the quiz', (await hash())==='#/start' && /^1 of 6 · Quiz/.test(await where()));
 ok('… and it is saved in the account copy', await ev(`(() => { const r = JSON.parse(localStorage.getItem('mock:rows')||'{}')['uid-n']; return !!(r && r.state && r.state.tour && r.state.tour.i === 0); })()`));
 ok('new account: no way to skip the quiz', !(await has('.tour [data-tour="skip"]')));
 await click('[data-act="quiz-next"]'); await click('[data-act="quiz-next"]'); await click('[data-act="quiz-finish"]',1200);
-ok('… finishing it goes on to Home', (await hash())==='#/' && /Home/.test(await where()));
-await act('next',1300);
-ok('signed in: the youth group step outlines the youth movements', (await hash())==='#/community' && /Join your youth group/.test(await txt('.tour-text')) && await ringAround('.comm-kind + .org-grid'));
+ok('… finishing it goes on to the swipe deck', (await hash())==='#/swipe' && /Swipe/.test(await where()));
+await act('next',1000); await act('next',1300);
+ok('signed in: the youth group step says to scroll down, with nothing highlighted', (await hash())==='#/community' && /Scroll down to Youth movements/.test(await txt('.tour-text')) && !(await ringOn()) && await has('.comm-kind + .org-grid'));
+ok('the account menu has no "Take the tour" for students', await ev(`document.getElementById('acct-tour').hidden`));
 await act('end',400);
 
 // --- An account that has used the site already doesn't get it.
@@ -123,6 +130,21 @@ await ev(`(() => { const r = JSON.parse(localStorage.getItem('mock:rows')||'{}')
   localStorage.setItem('mock:rows', JSON.stringify(r)); localStorage.removeItem('gyf:v1:uid-n'); return true; })()`);
 await nav('about:blank'); await nav(B+'/');
 ok('an account with saved programs gets no tour', !(await has('.tour')) && (await hash())!=='#/start');
+
+// --- Admins: "Take the tour" in the account menu, as often as they like.
+await ev(`(() => { localStorage.setItem('mock:admin','1'); const r = JSON.parse(localStorage.getItem('mock:rows')||'{}');
+  r['uid-n'] = { state: { saved: { aardvark: 1 }, colleges: [], p: {}, filters: {}, tour: 'done', quiz: { v: 3, step: 0, done: true, answers: { deal: {}, prefs: {}, field: [], city: [] } } }, updated_at: '2026-01-02T00:00:00.000Z' };
+  localStorage.setItem('mock:rows', JSON.stringify(r)); localStorage.removeItem('gyf:v1:uid-n'); return true; })()`);
+await nav('about:blank'); await nav(B+'/#/colleges'); await sleep(400);
+ok('admin: the account menu has "Take the tour"', !(await ev(`document.getElementById('acct-tour').hidden`)) && /Take the tour/.test(await txt('#acct-tour')));
+for (const n of [1, 2, 3]) {
+  await ev(`document.getElementById('account').open = true; true`); await sleep(150);
+  await click('#acct-tour',1000);
+  const first = (await hash())==='#/start' && /^1 of 6 · Quiz/.test(await where()) && !(await ev(`document.getElementById('account').open`));
+  await act('next',1000);
+  ok('admin: take the tour again, time ' + n + ' (opens at step 1, closes the menu, goes on)', first && /^2 of 6 · Swipe/.test(await where()));
+  await act('end',400);
+}
 
 ok('no page errors', errs.length===0);
 if (errs.length) console.log(errs.join('\n'));
