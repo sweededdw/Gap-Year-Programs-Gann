@@ -40,6 +40,7 @@ function run(cmd, args, opts = {}) {
 const servers = spawn(process.execPath, [path.join(HERE, "servers.cjs"), ROOT], { stdio: "ignore" });
 await sleep(500);
 let failed = 0, passed = 0;
+const fails = []; // [suite, "FAIL ..."] for the GitHub annotations at the end
 const chrome = suites.some((s) => s !== "api") ? findChrome() : null;
 
 for (const s of suites) {
@@ -48,6 +49,7 @@ for (const s of suites) {
     res = await run(process.execPath, ["--test", path.join(HERE, "api.test.mjs")]);
     const ok = res.code === 0;
     console.log("== api\n" + (ok ? "PASS api handlers (node --test)" : res.out));
+    if (!ok) fails.push(["api", "FAIL api handlers (node --test)"]);
     ok ? passed++ : failed++;
     continue;
   }
@@ -58,7 +60,8 @@ for (const s of suites) {
     const p = lines.filter((l) => l.startsWith("PASS")).length, f = lines.filter((l) => l.startsWith("FAIL")).length;
     console.log("== db  (" + p + " passed" + (f ? ", " + f + " FAILED" : "") + ")");
     lines.filter((l) => process.env.VERBOSE || !l.startsWith("PASS")).forEach((l) => console.log("   " + l));
-    if (!p) { failed++; console.log(res.out); }
+    lines.filter((l) => l.startsWith("FAIL")).forEach((l) => fails.push(["db", l]));
+    if (!p) { failed++; console.log(res.out); fails.push(["db", "FAIL no results"]); }
     passed += p; failed += f;
     continue;
   }
@@ -79,9 +82,16 @@ for (const s of suites) {
   const p = lines.filter((l) => l.startsWith("PASS")).length, f = lines.filter((l) => l.startsWith("FAIL")).length;
   console.log("== " + s + "  (" + p + " passed" + (f ? ", " + f + " FAILED" : "") + ")");
   lines.filter((l) => process.env.VERBOSE || !l.startsWith("PASS")).forEach((l) => console.log("   " + l));
-  if (!p && !f) { console.log("   FAIL test produced no results (exit " + res.code + ")"); failed++; }
+  lines.filter((l) => l.startsWith("FAIL")).forEach((l) => fails.push([s, l]));
+  if (!p && !f) { console.log("   FAIL test produced no results (exit " + res.code + ")"); failed++; fails.push([s, "FAIL test produced no results (exit " + res.code + ")"]); }
   passed += p; failed += f;
 }
 servers.kill();
 console.log("\n" + passed + " passed, " + failed + " failed");
+// On GitHub, each failed check also becomes an annotation, so the run's summary page (and its email) names
+// exactly what failed instead of only "exit code 1".
+if (process.env.GITHUB_ACTIONS) {
+  const clean = (t) => String(t).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").slice(0, 900);
+  fails.slice(0, 40).forEach(([suite, line]) => console.log("::error title=" + clean("Test failed: " + suite).replace(/[:,]/g, " ") + "::" + clean(line.replace(/^FAIL\s*/, ""))));
+}
 process.exit(failed ? 1 : 0);
