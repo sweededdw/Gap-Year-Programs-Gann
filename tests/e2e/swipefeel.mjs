@@ -57,7 +57,7 @@ ok(`Save: the next card moves to the front in small steps (biggest one-frame mov
 ok('Save: the next card is the same element, not rebuilt', !r.rebuilt);
 ok('Save: its picture is already there when it reaches the front', await ev(`(()=>{const i=document.querySelector('.scard.top .scard-hero img'); return !i || i.complete})()`));
 ok('Save: the deck keeps three cards and the leaving one is cleaned up', await ev(`document.querySelectorAll('.swipe-stage .scard').length`)===3 && !(await ev(`!!document.querySelector('.scard.leaving')`)));
-ok('Save: the counter and the Saved badge update without a redraw', /^2 of \d+ · 1 saved$/.test(await ev(`document.querySelector('.swipe-count').textContent`)) && await ev('document.getElementById("saved-count").textContent')==='1');
+ok('Save: the counter and the Saved badge update without a redraw', /^2 of 6 · \d+ matches · 1 saved$/.test(await ev(`document.querySelector('.swipe-count').textContent`)) && await ev('document.getElementById("saved-count").textContent')==='1');
 
 // 2. A long drag: the card behind grows as you pull, and the card keeps its speed when let go.
 // (Speed checks run at normal CPU speed: slowed down, the test's mouse events arrive in bursts.)
@@ -97,7 +97,8 @@ await press('swipe-pass'); await sleep(90); await press('swipe-pass');
 f = await rec;
 ok(`two fast presses move two cards (${advances(f)})`, advances(f) === 2);
 await sleep(300);
-ok('after fast presses the deck still has three cards, one on top', await ev(`document.querySelectorAll('.swipe-stage .scard').length===3 && document.querySelectorAll('.scard.top').length===1`));
+// (Rounds are 6 cards, so near a round's end fewer than three are left to stack.)
+ok('after fast presses the deck still has three cards (or what is left of the round), one on top', await ev(`(()=>{ const m=document.querySelector('.swipe-count').textContent.match(/^(\\d+) of (\\d+)/); return document.querySelectorAll('.swipe-stage .scard').length===Math.min(3, m[2]-m[1]+1) && document.querySelectorAll('.scard.top').length===1; })()`));
 
 // 5. Undo brings the last card back.
 const beforeUndo = await topId();
@@ -124,7 +125,7 @@ ok('reduced motion: the card is gone at once, nothing flies', !(await ev(`!!docu
 await cmd('Emulation.setEmulatedMedia',{features:[]});
 
 // 8. Swiping through to the end shows the end screen.
-for (let k=0;k<200;k++) { if (!(await ev(`!!document.querySelector('.scard.top')`))) break; await ev(`document.querySelector('[data-act=swipe-pass]').click(); true`); await sleep(30); }
+for (let k=0;k<400;k++) { if (await ev(`!!document.querySelector('[data-act=swipe-more]')`)) { await ev(`document.querySelector('[data-act=swipe-more]').click(); true`); await sleep(60); continue; } if (!(await ev(`!!document.querySelector('.scard.top')`))) { await sleep(400); if (await ev(`!!document.querySelector('.scard.top, [data-act=swipe-more]')`)) continue; break; } await ev(`document.querySelector('[data-act=swipe-pass]').click(); true`); await sleep(30); }
 await sleep(500);
 ok('the last swipe leads to the end screen', /seen all your matches/.test(await ev(`document.getElementById('app').textContent`)));
 

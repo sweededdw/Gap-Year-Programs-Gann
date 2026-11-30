@@ -56,6 +56,11 @@ ok('finishing the quiz goes to the swipe deck, outlined', (await hash())==='#/sw
 ok('the outline covers the card and the save / pass buttons', await ev(`(() => { const r=document.querySelector('.tour-ring.on').getBoundingClientRect(), b=document.querySelector('.swipe-actions').getBoundingClientRect(); return r.bottom >= b.bottom && r.top <= document.querySelector('.swipe-stage').getBoundingClientRect().top; })()`));
 ok('Swipe has Next: Home and End tour', /Next: Home/.test(await txt('.tour [data-tour="next"]')) && await has('.tour [data-tour="end"]'));
 await shot('tour-swipe');
+// After 6 swipes the round ends and the tour points on to the next stop.
+for (let k=0;k<6;k++){ await ev(`document.querySelector('[data-act=swipe-pass]')?.click(); true`); await sleep(380); }
+await sleep(300);
+ok('after 6 swipes: the tour says that was the top 6 and focuses Next: Home', /top 6/.test(await txt('.tour-title')) && /Next: Home/.test(await txt('.tour [data-tour="next"]')) && await ev(`document.activeElement && document.activeElement.dataset.tour === 'next'`) && await has('[data-act=swipe-more]'));
+await shot('tour-swipe-done');
 await act('next',1000);
 ok('then Home', (await hash())==='#/' && await has('video.promo-video'));
 ok('Home: asks you to watch the video, which is outlined', /^3 of 6 · Home/.test(await where()) && /Watch the video/.test(await txt('.tour-title')) && await ringAround('.home-video'));

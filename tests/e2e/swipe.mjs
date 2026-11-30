@@ -46,8 +46,22 @@ ok('detail has official website button + Website fact', !!(await ev('!!document.
 ok('back link says "Back to swiping"', /Back to swiping/.test(await ev('document.querySelector(".back").textContent')));
 await click('.back'); await sleep(200);
 ok('back returns to same card', await ev('document.querySelector(".scard.top")?.dataset.id')===third);
+// The deck goes 6 at a time: finish this round (3 decided so far), then keep swiping round by round.
+ok('header says "Your top 6"', /^Your top 6$/.test(await ev('document.querySelector(".swipe-head h1").textContent')));
+for (let i=0;i<10 && await ev('!!document.querySelector("[data-act=swipe-pass]")');i++){ await click('[data-act=swipe-pass]'); await sleep(150); }
+ok('after 6 swipes the round ends: "That\'s your top 6"', /That[’']s your top 6/.test(await ev('document.querySelector("h1").textContent')) && !!(await ev('!!document.querySelector("[data-act=swipe-more]")')));
+await shot('d-round');
+await click('[data-act=swipe-undo]'); await sleep(200);
+ok('undo on the round screen brings back the 6th card', await ev('!!document.querySelector(".scard.top")') && (await ev('document.querySelector(".swipe-count").textContent')).startsWith('6 of 6'));
+await click('[data-act=swipe-pass]'); await sleep(450);
+await click('[data-act=swipe-more]'); await sleep(200);
+ok('"Keep swiping" deals the next 6 best matches', /^Your next \d$/.test(await ev('document.querySelector(".swipe-head h1").textContent')) && (await ev('document.querySelector(".swipe-count").textContent')).startsWith('1 of '));
 // swipe through the rest
-for (let i=0;i<40 && await ev('!!document.querySelector("[data-act=swipe-pass]")');i++){ await click('[data-act=swipe-pass]'); await sleep(150); }
+for (let i=0;i<200;i++){
+  if (await ev('!!document.querySelector("[data-act=swipe-pass]")')) { await click('[data-act=swipe-pass]'); await sleep(120); }
+  else if (await ev('!!document.querySelector("[data-act=swipe-more]")')) { await click('[data-act=swipe-more]'); await sleep(150); }
+  else break;
+}
 ok('end screen after last card', /seen all your matches/.test(await ev('document.querySelector("h1").textContent')));
 await shot('d-end');
 await click('[data-act=swipe-reset]'); await sleep(200);

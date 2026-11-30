@@ -16,8 +16,10 @@ window.GYF_TOUR = function (ctx) {
       { key: "quiz", label: "Quiz", steps: [done
         ? { hash: "#/start", view: "quiz", title: "The quiz", text: "You’ve taken the quiz already. Retake it any time from Discover." }
         : { hash: "#/start", view: "quiz", quiz: true, title: "Start with the quiz", text: "Two short screens, and we’ll rank every program by how well it fits you. The tour carries on when you finish." }] },
-      { key: "swipe", label: "Swipe", steps: [
-        { hash: "#/swipe", view: "swipe", target: [".swipe-stage"], also: [".swipe-actions"], title: "Swipe through your matches", text: "Swipe right or tap the heart to save a program, left to pass. Tap a card to see its details." },
+      { key: "swipe", label: "Swipe", steps: [ctx.swipeRoundDone && ctx.swipeRoundDone()
+        // After the first 6 swipes the tour moves on (the page still offers the next 6 for later).
+        ? { hash: "#/swipe", view: "swipe", target: [".swipe-done"], title: "That’s your top 6", text: "Nice. Your saved programs are under Saved, and you can keep swiping any time from Discover. Next stop: Home." }
+        : { hash: "#/swipe", view: "swipe", target: [".swipe-stage"], also: [".swipe-actions"], title: "Swipe through your top 6", text: "Swipe right or tap the heart to save a program, left to pass. Tap a card to see its details. After 6, the tour moves on." },
       ] },
       { key: "home", label: "Home", steps: [
         { hash: "#/", view: "home", target: [".home-video"], video: true, title: "Watch the video", text: "Press play for a quick look at a year in Israel. It’s under a minute and a half." },
@@ -165,10 +167,13 @@ window.GYF_TOUR = function (ctx) {
     if (!dock) build();
     document.documentElement.classList.add("touring");
     const here = ctx.view() === st.view;
-    const key = i + "|" + here + "|" + ctx.quizDone();
+    const key = i + "|" + here + "|" + ctx.quizDone() + "|" + st.title;
     if (key !== shownKey) {
+      const retitled = shownKey && shownKey.split("|")[0] === String(i) && shownKey.split("|")[3] !== st.title;
       shownKey = key;
       draw(st, steps, here);
+      // The step changed in place (the swipe round just ended): point the student at the next stop.
+      if (retitled && here) { const go = dock.querySelector(".tour-go"); if (go) { go.focus({ preventScroll: true }); go.classList.add("nudge"); } }
     }
     target = here && st.target ? visible(st.target) : null;
     extras = target && st.also ? st.also.map((sel) => document.querySelector(sel)).filter(Boolean) : [];

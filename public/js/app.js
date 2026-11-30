@@ -2120,7 +2120,7 @@
           '<div class="bcard-actions">' + websiteLink(p, "btn sm") + '<a class="btn sm primary" href="#/program/' + p.id + '">Details</a></div>' +
           "</div></article>";
       }).join("") + "</div>" +
-      '<div class="results-foot"><a class="btn primary big" href="#/swipe">Swipe through all ' + all.length + " matches</a>" +
+      '<div class="results-foot"><a class="btn primary big" href="#/swipe">Swipe through your matches</a>' +
       "</div>" +
       "</section>";
   }
@@ -2130,6 +2130,13 @@
     const passed = state.passed || {};
     return matches().filter((m) => !state.saved[m.p.id] && !passed[m.p.id]);
   }
+  // Swiping goes 6 cards at a time, best matches first. state.swipeRound counts the cards decided in this
+  // round; once it reaches ROUND the deck stops and offers the next 6.
+  const ROUND = 6;
+  const roundDone = () => state.swipeRound || 0;
+  function roundDeck() { return deck().slice(0, Math.max(0, ROUND - roundDone())); }
+  // The first round is the top 6: nothing was decided before it.
+  const firstRound = (all, d) => all.length - d.length - roundDone() <= 0;
   function swipeCard(m, i) {
     const p = m.p;
     const nd = nextDeadline(p);
@@ -2160,6 +2167,21 @@
     const savedHere = all.filter((m) => state.saved[m.p.id]).length;
     const seen = all.length - d.length;
     const hist = (state.swipeHistory || []).length;
+    const r = roundDeck();
+    if (d.length && !r.length) {
+      // This round of 6 is done: offer the next 6 (and, on the tour, the tour panel offers the next stop).
+      const first = firstRound(all, d), touring = TOUR && TOUR.active();
+      $app.innerHTML =
+        '<section class="quiz quiz-intro swipe-done"><h1>' + (first ? "That's your top " + roundDone() : "That's " + roundDone() + " more") + "</h1>" +
+        '<p class="muted">' + (savedHere ? "You've saved <strong>" + savedHere + "</strong> " + (savedHere === 1 ? "program" : "programs") + " so far. " : "") +
+        d.length + " more " + (d.length === 1 ? "match" : "matches") + " to go, next best first.</p>" +
+        '<div class="end-actions">' +
+        '<button class="btn' + (touring ? "" : " primary big") + '" data-act="swipe-more">Keep swiping: next ' + Math.min(ROUND, d.length) + "</button>" +
+        (savedHere ? '<a class="btn" href="#/my-list">See my saved programs</a>' : "") +
+        '<a class="btn ghost" href="#/results">Your top 3</a></div>' +
+        (hist ? '<p class="small"><button class="btn ghost sm" data-act="swipe-undo">' + I("undo") + ' Undo last swipe</button></p>' : "") + "</section>";
+      return;
+    }
     if (!d.length) {
       $app.innerHTML =
         '<section class="quiz quiz-intro"><h1>' + (all.length ? "You've seen all your matches" : "No matches yet") + "</h1>" +
@@ -2173,9 +2195,9 @@
     }
     $app.innerHTML =
       '<section class="swipe">' +
-      '<div class="swipe-head"><div><h1>Your matches</h1><p class="small muted swipe-count">' + swipeCount(all) + "</p></div>" +
+      '<div class="swipe-head"><div><h1>' + (firstRound(all, d) ? "Your top " : "Your next ") + (roundDone() + r.length) + "</h1>" + '<p class="small muted swipe-count">' + swipeCount(all) + "</p></div>" +
       '<div class="swipe-head-actions"><button class="btn ghost sm" data-act="retake">Change answers</button></div></div>' +
-      '<div class="swipe-stage">' + d.slice(0, 3).map(swipeCard).reverse().join("") + "</div>" +
+      '<div class="swipe-stage">' + r.slice(0, 3).map(swipeCard).reverse().join("") + "</div>" +
       '<div class="swipe-actions">' +
       '<button class="sbtn small" data-act="swipe-undo"' + (hist ? "" : " disabled") + ' aria-label="Undo last swipe" title="Undo">' + I("undo") + '</button>' +
       '<button class="sbtn nope" data-act="swipe-pass" aria-label="Pass" title="Pass (←)">' + I("x") + '</button>' +
@@ -2186,8 +2208,8 @@
     bindTop();
   }
   function swipeCount(all) {
-    const d = deck(), saved = all.filter((m) => state.saved[m.p.id]).length;
-    return Math.min(all.length - d.length + 1, all.length) + " of " + all.length + " · " + saved + " saved";
+    const size = roundDone() + roundDeck().length, saved = all.filter((m) => state.saved[m.p.id]).length;
+    return Math.min(roundDone() + 1, size) + " of " + size + " · " + all.length + " matches · " + saved + " saved";
   }
 
   // ---------- The deck ----------
@@ -2228,6 +2250,7 @@
     if (kind === "like") state.saved[id] = true;
     else (state.passed = state.passed || {})[id] = true;
     state.swipeHistory = (state.swipeHistory || []).concat([{ id: id, kind: kind }]).slice(-30);
+    state.swipeRound = roundDone() + 1;
     save();
     const hadFocus = card.contains(document.activeElement);
     // The leaving card: no longer the top, above everything, on its way out.
@@ -2252,8 +2275,8 @@
     } else card.remove();
     st.classList.remove("dragging");
     st.style.setProperty("--pull", 0);
-    // The rest step forward, and one more joins at the back.
-    const d = deck();
+    // The rest step forward, and one more joins at the back (only from this round's 6).
+    const d = roundDeck();
     const live = [...st.querySelectorAll(".scard:not(.leaving)")].reverse(); // front first
     live.forEach((c, k) => c.style.setProperty("--i", k));
     const have = live.length;
@@ -2287,6 +2310,7 @@
     if (!lastMove) return;
     if (lastMove.kind === "like") delete state.saved[lastMove.id];
     else if (state.passed) delete state.passed[lastMove.id];
+    state.swipeRound = Math.max(0, roundDone() - 1);
     save();
     if (current.view !== "swipe") location.hash = "#/swipe"; else render();
   }
@@ -2383,7 +2407,7 @@
     else if (act === "quiz-back") { q.step = Math.max(0, q.step - 1); save(); render(); window.scrollTo(0, 0); return; }
     else if (act === "quiz-finish") {
       q.done = true; q.step = 0;
-      state.passed = {}; state.swipeHistory = [];
+      state.passed = {}; state.swipeHistory = []; state.swipeRound = 0;
       save();
       if (TOUR && TOUR.onQuizDone()) { window.scrollTo(0, 0); return; } // the site tour carries on to the swipe deck
       if (location.hash === "#/results") route(); else location.hash = "#/results";
@@ -2448,17 +2472,18 @@
     if (act === "swipe-pass") return decide("pass");
     if (act === "swipe-undo") return undoSwipe();
     if (act === "swipe-info") { const c = $app.querySelector(".scard.top"); if (c) location.hash = "#/program/" + c.dataset.id; return; }
-    if (act === "swipe-reset") { state.passed = {}; save(); return render(); }
+    if (act === "swipe-reset") { state.passed = {}; state.swipeRound = 0; save(); return render(); }
+    if (act === "swipe-more") { state.swipeRound = 0; save(); render(); window.scrollTo(0, 0); return; }
     if (act === "restart") {
-      const before = JSON.stringify({ quiz: state.quiz, passed: state.passed, swipeHistory: state.swipeHistory });
+      const before = JSON.stringify({ quiz: state.quiz, passed: state.passed, swipeHistory: state.swipeHistory, swipeRound: state.swipeRound });
       state.quiz = { v: 3, step: 1, done: false, answers: {} };
-      state.passed = {}; state.swipeHistory = [];
+      state.passed = {}; state.swipeHistory = []; state.swipeRound = 0;
       save();
       if (location.hash === "#/start") render(); else location.hash = "#/start";
       window.scrollTo(0, 0);
       undoToast("Quiz answers cleared. Saved programs stay saved.", () => {
         const b = JSON.parse(before);
-        state.quiz = b.quiz; state.passed = b.passed || {}; state.swipeHistory = b.swipeHistory || [];
+        state.quiz = b.quiz; state.passed = b.passed || {}; state.swipeHistory = b.swipeHistory || []; state.swipeRound = b.swipeRound || 0;
         save();
         const to = quiz().done ? "#/results" : "#/start";
         if (location.hash === to) render(); else location.hash = to;
@@ -2736,6 +2761,7 @@
     fresh: () => !quiz().done && !savedCount() && !Object.keys(state.p).length && !(state.colleges || []).length,
     getTour: () => state.tour, setTour: (v) => { state.tour = v; save(); },
     rerender: render, undoToast, I: (n) => I(n, true),
+    swipeRoundDone: () => quiz().done && !!deck().length && !roundDeck().length,
   }) : null;
   const tourAgain = document.getElementById("tour-again");
   if (tourAgain && TOUR) tourAgain.addEventListener("click", () => { window.scrollTo(0, 0); TOUR.restart(); });

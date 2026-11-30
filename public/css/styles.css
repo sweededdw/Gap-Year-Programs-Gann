@@ -2311,6 +2311,9 @@ body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bot
 .tour-hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .tour-actions .btn.sm { min-height: 36px; padding: 0 14px; }
+/* The swipe round just ended: the "Next" button pulses twice so the student sees where to go. */
+@media (prefers-reduced-motion: no-preference) { .tour-go.nudge { animation: tour-nudge .6s ease-out 2; } }
+@keyframes tour-nudge { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent, #2563eb) 30%, transparent); } }
 .tour-actions .btn .ic { font-size: 18px; }
 .tour-ring { position: fixed; left: 0; top: 0; z-index: 63; border-radius: 14px; pointer-events: none; opacity: 0; visibility: hidden;
   box-shadow: 0 0 0 2px var(--cta), 0 0 0 100vmax var(--tour-dim); transition: opacity .2s ease-out, visibility .2s; }
