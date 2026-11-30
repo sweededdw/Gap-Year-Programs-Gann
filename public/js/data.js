@@ -4490,6 +4490,113 @@
   REPLY("ba-torani", WBA_APP);
   REPLY("ba-mta", WBA_APP);
 
+  // ---------- Fact check, 2026-11-30 ----------
+  // Each program's own site, Instagram and 2025-26 news, searched with Firecrawl. Only facts a newer
+  // source contradicts are changed here; each change adds the source that shows it.
+  const FIX = function (id, f) {
+    REPLY(id, function (p) {
+      ["base", "cities", "blurb", "costText", "costUSD", "highlights", "name", "length"].forEach(function (k) {
+        if (f[k] !== undefined) p[k] = f[k];
+      });
+      if (f.website) {
+        p.website = f.website; // an official site replaces a listing page, so the "Program listing" label goes too
+        if (f.websiteLabel) p.websiteLabel = f.websiteLabel; else delete p.websiteLabel;
+      }
+      (f.website ? [f.website] : []).concat(f.sources || []).forEach(function (s) { if (p.sources.indexOf(s) < 0) p.sources.push(s); });
+    });
+  };
+  // Moves
+  FIX("mayanot", {
+    base: "Mayanot World Center, 7 Ben Zvi Blvd., central Jerusalem (new campus, 2025)",
+    blurb: "Yeshiva and Jewish study in Jerusalem. Since 2025 it has been in the new Mayanot World Center, which holds the beit midrash, library, classrooms and student dorms. Language: English with Hebrew/Torah study.",
+    highlights: ["Men's yeshiva · new campus in central Jerusalem (2025)", "English with Hebrew/Torah study", "$18,000 for the South 2027 session, before Masa…"],
+    sources: ["https://mayanotworldcenter.blog/contact-us/", "https://www.lubavitch.com/jerusalems-mayanot-yeshiva-opens-state-of-the-art-new-building/"],
+  });
+  FIX("meorot", {
+    base: "Ramat Beit Shemesh (Nachal Kidron 4)",
+    cities: ["beit-shemesh"],
+    blurb: "Students from public school, day school and youth-movement backgrounds (NCSY, Chabad, Tribe, Batya, Oorah); beginner and advanced tracks; video interview with the co-director after applying; students come from the US, Canada and the UK. Meorot is now based in Ramat Beit Shemesh (it used to be in Har Nof). Housing: Apartments with madrichot living with the students; ask where they are now. Language: English.",
+    highlights: ["Women's seminary · Ramat Beit Shemesh", "English", "Tuition not yet verified - check with the…"],
+    sources: ["https://gomeorot.com/contact/", "https://gomeorot.com/faqs/"],
+  });
+  FIX("shaalvim-women", {
+    base: "Malcha, Jerusalem (Ella Residence, 21 Hadishon St.)",
+    cities: ["jerusalem"],
+    blurb: "Midrasha now based at the Ella Residence in Malcha, Jerusalem (it used to be on Kibbutz Sha'alvim). Housing: Hotel-style residence. Language: English support with Hebrew Torah study.",
+    website: "https://shaalvimforwomen.org/",
+    highlights: ["Women's seminary · Malcha, Jerusalem", "English support with Hebrew Torah study", "$42,000 before Masa grants (2026-27 published…"],
+  });
+  FIX("darkaynu-men", {
+    base: "Alon Shvut, on Yeshivat Har Etzion's campus (Gush Etzion)",
+    highlights: ["Men's yeshiva · Alon Shvut, Gush Etzion", "English", "$45,000 before Masa grants (2026-27 published…"],
+    sources: ["https://darkaynu.org.il/yeshivat-darkaynu/campus-location-men/"],
+  });
+  // Prices and program details
+  FIX("arevim", {
+    length: "9 months (September to May)",
+    costUSD: 16500,
+    costText: "$16,500 before the Masa grant (Hanoar Hatzioni)",
+    base: "Apartments in Tel Aviv's suburbs",
+    highlights: ["Volunteer year, 4 days a week", "Hospitals, schools or welfare placements", "Apartment near Tel Aviv + ₪1,100 monthly stipend"],
+    sources: ["https://www.hholamit.org.il/en/arevim/"],
+  });
+  FIX("maccabi", {
+    base: "Rented apartments in Tel Aviv and Jerusalem",
+    cities: ["tel-aviv", "jerusalem"],
+    costText: "Masa now shows $19,000 for the Mar 4 – Oct 31, 2027 (southern-hemisphere) cohort; the September–June cohort's price isn't shown. Masa's 2025–26 listing was $28,500.",
+  });
+  FIX("eshel", {
+    base: "Jewish Quarter, Old City of Jerusalem (two minutes from the Kotel)",
+    blurb: "Sephardic midrasha and seminary in the Old City's Jewish Quarter. Housing: Renovated dorm rooms overlooking the Jewish Quarter. Language: English with Hebrew/Torah study.",
+    costUSD: 34000,
+    costText: "$34,000 for the full year, September to June ($5,000 non-refundable deposit)",
+    highlights: ["Women's seminary · Old City, Jerusalem", "English with Hebrew/Torah study", "$34,000 for the full year"],
+    sources: ["https://sephardicseminary.org/application/tuition-and-credits/", "https://sephardicseminary.org/about/location/"],
+  });
+  FIX("tlalim", {
+    costText: "Masa Connect: Jerusalem cohort (Ulpan Etzion) $5,900 for 5 months from Jan 17, 2027; Tel Aviv cohort (Beit Brodetsky) $7,900 for 5 months from May 9, 2027. Ages 18-35, before the Masa grant, flights extra.",
+    highlights: ["Gap year · Jerusalem for the first five months…", "English with Hebrew exposure", "5-month Hebrew cohorts from $5,900"],
+    sources: ["https://masatlalim.com/connect-israel-tel-aviv/"],
+  });
+  FIX("amudim", {
+    costText: "Previously published 2026-27 tuition: $32,850 including registration. Covers room and board (3 meals a day), all tiyulim, activities and seminars; excludes airfare, mandatory health insurance and personal expenses.",
+    base: "City Center, Jerusalem (17 Hillel St.); students live in apartments in Rechavia",
+    highlights: ["Women's seminary · central Jerusalem", "English", "Apartments in Rechavia, not dorms"],
+    sources: ["https://www.amudimisrael.org/campus/", "https://www.amudimisrael.org/contact-us"],
+  });
+  FIX("ashreinu", {
+    base: "Ramat Beit Shemesh Alef",
+    highlights: ["Yeshiva in Ramat Beit Shemesh", "Classes average 6 students", "Tiyul every Tuesday, plus weekly chessed"],
+  });
+  FIX("shnat-betar", { base: "Jerusalem (Kiryat Moriah), Ariel and Tel Aviv, plus a seminar in Poland and a week at Betar's camp in Rome" });
+  FIX("nativ", {
+    base: "Downtown Jerusalem by Machane Yehuda (fall) → Florentin, Tel Aviv (spring)",
+    website: "https://aardvarkisrael.com/nativ/",
+    sources: ["https://uscj.org/usy-partners-with-aardvark-israel-for-a-gap-year-program-like-no-other/"],
+  });
+  FIX("torat-shraga", { base: "Yeshiva University's Israel campus, Jerusalem" });
+  FIX("pninim", { name: "Pninim Bais Yaakov (PBY)", base: "Neve Yerushalayim campus, Har Nof, Jerusalem" });
+  FIX("bnot-torah", { base: "27 Yam Suf St., Ramat Eshkol, Jerusalem", sources: ["https://bnottorah.com/connect/contact-us/"] });
+  FIX("mercaz-hatorah", { base: "Ein Tzurim St. 17, south Jerusalem", sources: ["https://mercazhatorah.org/contact/"] });
+  FIX("ateret-yerushalayim", { base: "Ramot, Jerusalem (13 Mishol Hadekalim St.)", website: "https://www.ateret.org/" });
+  FIX("matisyahu", { name: "Yeshiva Matisyahu (Fischer's)" });
+  // Official websites in place of listing pages (each checked live, 2026-11-30)
+  FIX("aish-hatorah", { website: "https://yeshiva.aish.com/" });
+  FIX("aish-gesher", { website: "https://efgmen.aish.com/" }); // aishgesher.com now forwards here
+  FIX("maayanot", { website: "https://maayanotsem.com/" });
+  FIX("havineini", { website: "https://havineinibaisyaakov.com/" });
+  FIX("hashomer-shnat", { website: "https://www.hholami.com/shnat-hachshara" });
+  FIX("dvar-yerushalayim", { website: "https://dvar.org.il/" });
+  FIX("lev-aharon", { website: "https://levaharon.com/" });
+  FIX("tiferes-chaim", { website: "https://www.tifereschaim.org/" });
+  FIX("midrash-shmuel", { website: "https://www.midrashshmuel.org/" });
+  FIX("orayta", {
+    base: "Coresh St., central Jerusalem (moved from the Old City in 2026)",
+    blurb: "Yeshiva for overseas students. In 2026 it moved from the Old City to a new campus on Coresh St. in central Jerusalem, near City Hall and Ben Yehuda Street. Uses the Joint Yeshiva Application.",
+    highlights: ["New campus in central Jerusalem (2026)", "Six Gemara shiur levels", "Shabbatot in communities around Israel"],
+    sources: ["https://www.orayta.org/contact-us.html", "https://www.instagram.com/p/DezFZcvO1UQ/"],
+  });
+
   // Every program gets the standard documents list and the dual-citizen visa note.
   programs.forEach(function (p) {
     p.app.documents = p.app.documents || DOCS_STANDARD.map(function (d) { return Object.assign({}, d); });
@@ -4497,7 +4604,7 @@
   });
 
   window.GYF_DATA = {
-    asOf: "2026-11-24",
+    asOf: "2026-11-30", // fact check of every program shown on the site (Firecrawl, 2026-11-30)
     cycle: "2027–28",
     programs: programs,
     labels: {

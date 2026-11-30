@@ -275,7 +275,7 @@ window.GYF_DETAILS = {
       sources: ["https://hakotel.org.il/english/student-life/daily-schedule/", "https://hakotel.org.il/english/student-life/shabbatot-and-yom-tov/", "https://hakotel.org.il/english/student-life/tiyulim/"],
     },
     orayta: {
-      housing: "Dorms in a central building a few steps from the Kotel, supervised by trained dorm counselors.",
+      housing: "Dorms supervised by trained dorm counselors. Orayta's FAQ still places the dorms near the Kotel, but it was written before the 2026 move to Coresh St., so ask the office where students live now.",
       shabbat: "Many Shabbatot together, at the yeshiva and in communities around Israel; optional Shabbatot (stay or go) and 'out' Shabbatot with host families, which staff help arrange. Holidays together; dorms stay open over breaks except Yom Tov and Shabbat Chol Hamoed.",
       trips: "Group hikes, biking and outdoor activities over the holidays (some areas depend on security).",
       staff: "Dorm counselors and rebbeim who stay in touch with alumni.",
