@@ -4432,6 +4432,64 @@
     p.sources.push("https://drive.google.com/file/d/11VhSMfr3QRjs2aR00bEp6O1tcZEht_Lz/view");
   });
 
+  // World Bnei Akiva (Israel Programs office, reply of Nov 29, 2026): one application for all its programs,
+  // the official logo for all of them, and the descriptions it prefers for Kadima and Mechina Olamit.
+  const WBA_SOURCE = "World Bnei Akiva Israel Programs office (email, Nov 29, 2026)";
+  const WBA_APP = function (p) {
+    const a = p.app;
+    a.rolling = true;
+    a.portal.parts = ["One World Bnei Akiva application (the same one for all its programs)", "₪200 application fee", "Short answers and a personal statement", "Three references", "Zoom interview", "Masa registration (masaisrael.org)"];
+    a.essays = {
+      verified: true,
+      note: "World Bnei Akiva uses one application for all its programs (per World Bnei Akiva, Nov 2026). Five short answers about your Jewish and Israel experience, then a personal statement on one of three subjects.",
+      items: [
+        { prompt: "Briefly outline your involvement with your Jewish community.", limit: "Short answer" },
+        { prompt: "Why do you want to come on a World Bnei Akiva program?", limit: "Short answer" },
+        { prompt: "Why do you think World Bnei Akiva's program is most suitable for you?", limit: "Short answer" },
+        { prompt: "What are your general plans after your year in Israel?", limit: "Short answer" },
+        { prompt: "Please list all summer programs, tours, school trips or family visits in Israel that you have attended.", limit: "Short answer" },
+        { prompt: "Personal statement, on one of: Why is my Jewish identity important to me? What does the Land of Israel / State of Israel mean to me? How do I think the State of Israel can be more of a light unto the nations?", limit: "Essay: choose one of the three" },
+      ],
+    };
+    a.interview = { required: true, format: "On Zoom.", note: null };
+    a.recs = { count: 3, from: "Three people who aren't family: first, your school guidance counselor, a teacher or a school leader; the other two can be your shaliach, rabbi or rebbetzin, a community leader, a Bnei Akiva madrich or boger, or anyone active in your Jewish community.", note: null };
+    a.fees = Object.assign({}, a.fees, { application: "₪200" });
+    a.aid = { program: ["World Bnei Akiva scholarship: each program has its own scholarship fund, which is limited and given out by need"], outside: (a.aid && a.aid.outside) || [MASA_GRANT] };
+    a.decision = Object.assign({}, a.decision, { note: "Rolling: applications are accepted all year. Once a program is full, new applicants go on a waitlist." });
+    p.logo = "programs/world-bnei-akiva/logo.png";
+    if (p.sources.indexOf(WBA_SOURCE) < 0) p.sources.push(WBA_SOURCE);
+  };
+  // The early-bird discount: a full application plus the ₪15,000 deposit by Dec 15, 2026 (Kadima and Mechina Olamit).
+  const WBA_EARLY = { label: "Early bird: full application + ₪15,000 deposit", date: "2026-12-15", type: "priority", note: "Apply and pay the ₪15,000 deposit by Dec 15, 2026 for the early-bird discount. After that, applications stay open on a rolling basis." };
+  REPLY("bnei-akiva-kadima", function (p) {
+    WBA_APP(p);
+    p.app.deadlines = [Object.assign({}, WBA_EARLY, { note: WBA_EARLY.note + " (₪3,000 off.)" })];
+    p.blurb = "A co-ed, nine-month gap year in Jerusalem run by World Bnei Akiva, for young Jews from the UK, Europe, the USA, Canada and Mexico. A close-knit group lives, cooks, travels and takes on new experiences together in a welcoming, non-judgemental Modern Orthodox environment.";
+    p.about = [
+      "Run by World Bnei Akiva, Kadima is a co-ed, nine-month gap year program based in Jerusalem, bringing together young Jews from the UK, Europe, USA, Canada and Mexico for a year of Jewish growth, adventure and fun.",
+      "At the heart of Kadima is a close-knit group that lives, cooks, travels and takes on new experiences together. In a welcoming, non-judgemental Modern Orthodox environment, you'll build lasting friendships while discovering Israel and growing in independence.",
+      "The program is based around experiential modules lasting from one week to a month, including living and working on a kibbutz, work experience, MDA ambulance volunteering, the Marva IDF experience, seminars on Judaism and Zionism, hiking and camping along the Israel National Trail, community volunteering, Israel discovery and more.",
+      "Shabbat is central to the experience: one week you'll spend Shabbat together as a group, and the next you're free to visit friends and family. The program fee covers food, transport, activities, medical insurance and the Pesach program. The only optional extra is a week-long journey to Poland.",
+      "Kadima is your opportunity to experience Israel from the inside, build your Jewish identity and create friendships that last a lifetime.",
+    ];
+    p.aboutSource = "World Bnei Akiva";
+  });
+  REPLY("bnei-akiva-mechina", function (p) {
+    WBA_APP(p);
+    p.app.deadlines = [Object.assign({}, WBA_EARLY, { note: WBA_EARLY.note + " (Locks in last year's price: ₪90,000 full / ₪60,000 six months.)" })];
+    p.blurb = "A co-ed, 9.5-month leadership year in Jerusalem run by World Bnei Akiva with Kol Ami: young Jews from around the world live and learn alongside Israelis preparing for the IDF, alternating 'in' weeks of Torah, discussion, volunteering and fitness with themed 'out' weeks.";
+    p.about = [
+      "Mechina Olamit is a co-ed, 9.5-month leadership program run by World Bnei Akiva in partnership with Kol Ami. Based in Jerusalem, it brings together young Jews from around the world and Israelis of a similar age for a challenging year of learning, new experiences and personal growth.",
+      "Living and learning alongside Israelis preparing for the IDF, you'll experience Israeli society from the inside, build lasting friendships and deepen your connection to Am Yisrael, Torat Yisrael and Eretz Yisrael.",
+      "The program alternates between \"in\" weeks, combining Torah learning, classroom discussions, volunteering, fitness and communal responsibilities, and \"out\" weeks, each with a distinct focus. Activities include navigation, combat fitness, desert survival, agriculture, seminars on Jewish Peoplehood and Zionism, hikes and exploring Israel. Through shared experiences that challenge you physically, intellectually and personally, you'll develop resilience, independence and leadership skills.",
+      "In a supportive Modern Orthodox environment, Mechina Olamit prepares you for the next stage of life, whether that means IDF service, university, aliyah or leadership in your community.",
+      "Mechina Olamit is an opportunity to grow alongside Israelis and become an active part of the Jewish future.",
+    ];
+    p.aboutSource = "World Bnei Akiva";
+  });
+  REPLY("ba-torani", WBA_APP);
+  REPLY("ba-mta", WBA_APP);
+
   // Every program gets the standard documents list and the dual-citizen visa note.
   programs.forEach(function (p) {
     p.app.documents = p.app.documents || DOCS_STANDARD.map(function (d) { return Object.assign({}, d); });

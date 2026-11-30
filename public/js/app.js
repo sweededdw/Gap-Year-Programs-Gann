@@ -1441,6 +1441,8 @@
       acc("overview", "<h2>Overview</h2>",
       (p.audience ? '<div class="callout warn" style="margin-bottom:12px"><span aria-hidden="true">' + I("users") + '</span><div><strong>Who it\'s for:</strong> ' + esc(p.audience) + "</div></div>" : "") +
       "<p>" + esc(p.blurb) + "</p>" +
+      // A program's own description, when it sent us one: shown as written, credited to the program.
+      (p.about && p.about.length ? '<div class="in-their-words"><h3>In ' + esc(p.aboutSource || p.operator) + "\u2019s words</h3>" + p.about.map((x) => "<p>" + esc(x) + "</p>").join("") + "</div>" : "") +
       '<div class="facts"><div class="fact"><div class="k">Community</div><div class="v">' + esc(L.orientation[p.orientation]) + '</div></div><div class="fact"><div class="k">Where</div><div class="v">' + esc(p.base) + "</div></div>" +
       '<div class="fact"><div class="k">Tuition</div><div class="v">' + esc(p.costText) + '</div></div><div class="fact"><div class="k">Focus</div><div class="v">' + esc(p.focus.map((f) => L.focus[f]).join(", ")) + "</div></div>" +
       '<div class="fact"><div class="k">College credit</div><div class="v">' + (p.credit === true ? "Yes" : p.credit === false ? "No" : "Not researched") + '</div></div><div class="fact"><div class="k">Israeli peers</div><div class="v">' + esc(L.israeliPeers[p.israeliPeers]) + "</div></div>" +
@@ -1463,7 +1465,7 @@
         '<div class="tl-item' + (daysUntil(t.date) < 0 ? " past" : "") + '"><div class="tl-date">' + fmtDate(t.date, { month: "short", day: "numeric" }) + '</div><div class="tl-what">' + esc(t.what) + "<br>" + countdown(t.date) + "</div></div>"
       ).join("") + "</div>" : '<p class="small muted">No dates yet.</p>') + "</div>" +
       '<div class="card" id="sources"><h3>Sources</h3><p class="small muted">Checked ' + fmtDate(checkedOn(p.id)) + ".</p><div class=\"sources\">" +
-      allSources.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>").join("") + "</div></div>" +
+      allSources.map((u) => (/^https?:\/\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>" : '<span class="src-text">' + esc(u) + "</span>")).join("") + "</div></div>" +
       "</aside></div>";
   }
 

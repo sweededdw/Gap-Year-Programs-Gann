@@ -2284,3 +2284,10 @@ body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bot
 .photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
 .photo-row .chip { margin: 0; }
 .photo-queue .avatar.big { width: 64px; height: 64px; border-radius: 14px; }
+
+/* A program's own description on its page (data.js `about`, sent by the program). */
+.in-their-words { margin: 4px 0 16px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 12px 12px 0; }
+.in-their-words h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.in-their-words p { margin: 0 0 8px; }
+.in-their-words p:last-child { margin-bottom: 0; }
+.sources .src-text { color: var(--muted); }
