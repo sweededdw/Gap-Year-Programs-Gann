@@ -6,8 +6,10 @@
 // "chatter feet:0.7 birds:0.4". Layers: waves, lapping (small waves on a lake), wind (desert wind), breeze,
 // birds, gulls, chatter (a crowd talking), feet (people walking), water (a stream or fountain), bees, clinks
 // (market stalls). The button names the first two.
-// One layer is a real recording instead: market (the Carmel Market in Tel Aviv, by TOC1 on Freesound,
-// https://freesound.org/s/217203/, CC0). It downloads only when sound is turned on, and loops seamlessly.
+// Two layers are real recordings instead: market (the Carmel Market in Tel Aviv, by TOC1 on Freesound,
+// https://freesound.org/s/217203/, CC0) and kotel (prayer at the Western Wall, by Oh_my_dear_deer on
+// Freesound, https://freesound.org/s/524354/, CC BY 4.0; credited on the page while it plays). They download
+// only when sound is turned on, and loop seamlessly.
 (function () {
   "use strict";
   const btn = document.getElementById("sound-btn");
@@ -17,13 +19,17 @@
   if (!AC) { btn.hidden = true; return; }
 
   const NAMES = { waves: "Waves", lapping: "Lapping water", wind: "Desert wind", breeze: "Breeze", birds: "Birds", gulls: "Gulls",
-    chatter: "Chatter", feet: "Footsteps", water: "Running water", bees: "Bees", clinks: "Market stalls", market: "Market crowd" };
+    chatter: "Chatter", feet: "Footsteps", water: "Running water", bees: "Bees", clinks: "Market stalls", market: "Market crowd", kotel: "Prayer" };
   const parse = (mix) => String(mix || "waves").trim().split(/\s+/).map((x) => { const [k, v] = x.split(":"); return { kind: k, level: v ? +v : 1 }; }).filter((l) => NAMES[l.kind]);
   // Each layer's level on its own, measured, then trimmed so they sit together: steady beds around -27 to
   // -30 dB, calls and footsteps loud enough to pick out over them.
-  const TRIM = { waves: 0.75, lapping: 1.4, wind: 1, breeze: 1.8, birds: 1.3, gulls: 7, chatter: 4.4, feet: 3.5, water: 3.2, bees: 7, clinks: 9, market: 2 };
-  // Recorded layers (the recording averages -35 dB, so market's trim of 2 puts it near -29 dB like the beds).
-  const RECORDINGS = { market: "/media/sounds/carmel-market.mp3" };
+  const TRIM = { waves: 0.75, lapping: 1.4, wind: 1, breeze: 1.8, birds: 1.3, gulls: 7, chatter: 4.4, feet: 3.5, water: 3.2, bees: 7, clinks: 9, market: 1.2, kotel: 2.5 };
+  // Recorded layers, with the part to loop (seconds; skips each recording's own fade-in and fade-out). The
+  // market averages -35 dB and the Western Wall -41 dB; their trims put both near -33 dB, a background bed.
+  const RECORDINGS = {
+    market: { url: "/media/sounds/carmel-market.mp3", from: 3, to: 52 },
+    kotel: { url: "/media/sounds/western-wall.mp3", from: 5, to: 57 },
+  };
   const nameOf = (mix) => { const n = parse(mix).slice(0, 2).map((l) => NAMES[l.kind]); return n.length > 1 ? n[0] + " and " + n[1].toLowerCase() : n[0] || "Sound"; };
   let ctx = null, master = null, on = false, want = currentSound(), playing = null;
   const scapes = {}; // kind -> live soundscape while it plays or fades
@@ -84,14 +90,17 @@
   let recPlaying = 0;
   function recording(kind) {
     if (!recs[kind]) {
-      recs[kind] = fetch(RECORDINGS[kind])
+      const R = RECORDINGS[kind];
+      recs[kind] = fetch(R.url)
         .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
         .then((b) => new Promise((res, rej) => ctx.decodeAudioData(b, res, rej)))
         .then((buf) => {
-          const f = Math.min(Math.floor(buf.sampleRate * 2), Math.floor(buf.length / 4)), len = buf.length - f;
+          const a = Math.min(Math.floor((R.from || 0) * buf.sampleRate), buf.length - 1);
+          const b = Math.max(a + 1, Math.min(buf.length, Math.floor((R.to || buf.duration) * buf.sampleRate)));
+          const span = b - a, f = Math.min(Math.floor(buf.sampleRate * 2), Math.floor(span / 4)), len = span - f;
           const out = ctx.createBuffer(buf.numberOfChannels, len, buf.sampleRate);
           for (let c = 0; c < buf.numberOfChannels; c++) {
-            const src = buf.getChannelData(c), dst = out.getChannelData(c);
+            const src = buf.getChannelData(c).subarray(a, b), dst = out.getChannelData(c);
             dst.set(src.subarray(0, len));
             for (let i = 0; i < f; i++) { const k = i / f; dst[i] = src[i] * Math.sqrt(k) + src[len + i] * Math.sqrt(1 - k); }
           }

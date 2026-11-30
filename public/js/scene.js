@@ -52,6 +52,15 @@
     place.textContent = s.dataset.place;
     credit.textContent = "Photo: " + s.dataset.by + " / Unsplash";
     credit.href = s.dataset.href;
+    // Scenes with a recorded sound credit its recordist too (CC BY asks for it; CC0 gets it anyway).
+    const sc = document.getElementById("sound-credit");
+    if (sc) {
+      sc.hidden = !s.dataset.soundBy;
+      if (s.dataset.soundBy) {
+        sc.textContent = "Sound: " + s.dataset.soundBy + " / Freesound" + (s.dataset.soundLicense && s.dataset.soundLicense !== "CC0" ? ", " + s.dataset.soundLicense : "");
+        sc.href = s.dataset.soundHref;
+      }
+    }
     load(at + 1); // the next one is ready before it's needed
     load(at - 1); // and so is the one before, for going back
     document.dispatchEvent(new CustomEvent("scene:change", { detail: { index: at, place: s.dataset.place, sound: s.dataset.sound } }));
