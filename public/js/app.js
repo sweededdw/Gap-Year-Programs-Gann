@@ -843,6 +843,38 @@
     );
   }
 
+  // ---------- "We want your help!" (help.js): ask for details a program or college is missing ----------
+  const HELP = window.GYF_HELP || { box: () => "", ask: () => "", wire: () => {} };
+  // What a program page shows as not published yet, in the words the page uses.
+  function programMissing(p) {
+    const a = p.app, out = [];
+    if (!(a.deadlines.some((d) => d.date) || a.rolling)) out.push("Application deadlines");
+    if (!a.portal.url) out.push("Application portal");
+    if (!a.essays.verified) out.push("Essay questions");
+    if (a.interview.required == null) out.push("Interview");
+    if (a.recs.count == null) out.push("Recommendations");
+    if (!a.fees.application) out.push("Application fee");
+    if (!a.fees.deposit) out.push("Deposit");
+    if (!a.decision.release) out.push("Decision date");
+    if (p.costUSD == null && compactCost(p) === "Price TBD") out.push("Tuition");
+    if (p.credit !== true && p.credit !== false) out.push("College credit");
+    if (p.websiteLabel === "Program listing") out.push("Official website");
+    if (Object.keys(L.categories).some((k) => !p.profile[k])) out.push("Ratings marked Unknown");
+    return out;
+  }
+  // The same for a college: its gap year policy, or the parts of it that aren't stated.
+  function collegeMissing(c) {
+    if (!c || c.kind === "not_found") return ["Gap year policy"];
+    const out = [];
+    if (!DEFER_LABEL[c.deferral]) out.push("Deferral policy");
+    if (!c.deadline) out.push("Request-by date");
+    if (!c.length) out.push("How long you can defer");
+    if (!c.how) out.push("How to ask");
+    if (!c.credit) out.push("Credit during the gap year");
+    return out;
+  }
+  const collegeHelp = (name, missing) => (missing.length ? HELP.box({ type: "college", id: name, name: name, missing: missing, compact: true }) : "");
+
   // ---------- Program detail ("school page") ----------
   const SECTIONS = [
     ["deadlines", "Deadlines"], ["portal", "Application portal"], ["essays", "Essays & short answers"], ["interview", "Interview"],
@@ -863,6 +895,8 @@
     return '<details class="card sec acc" id="sec-' + key + '" data-sec="' + key + '"' + (open ? " open" : "") + '><summary class="sec-head">' + head +
       '<span class="acc-chev" aria-hidden="true">' + I("chev") + '</span></summary><div class="sec-body">' + body + "</div></details>";
   }
+  // Which missing item a "Know this?" link in each application section stands for.
+  const ASK_FOR = { deadlines: "Application deadlines", portal: "Application portal", essays: "Essay questions", interview: "Interview", recs: "Recommendations", fees: "Application fee", decision: "Decision date" };
   function section(i, key, title, badgeHtml, body) {
     return acc(key, '<span class="sec-num">' + (i + 1) + "</span><h2>" + esc(title) + "</h2>" + badgeHtml, body);
   }
@@ -1421,6 +1455,7 @@
     ];
 
     accFor = p.id;
+    const missing = programMissing(p);
     const yearSecs = yearSections(p);
     const costSec = yearSecs.find((x) => x[0] === "cost"), yearOnly = yearSecs.filter((x) => x[0] !== "cost");
     const det = DETAILS[p.id];
@@ -1472,7 +1507,8 @@
       (yearOnly.length ? '<h2 class="group-h" id="grp-year">The year</h2>' + yearOnly.map((x) => infoSection(x[0], x[1], x[2])).join("") : "") +
       (costSec ? '<h2 class="group-h" id="grp-cost">Cost</h2>' + infoSection(costSec[0], costSec[1], costSec[2]) : "") +
       '<h2 class="group-h" id="grp-app">Application</h2>' +
-      sections.map((x, i) => section(i, SECTIONS[i][0], SECTIONS[i][1], x[0], x[1])).join("") +
+      sections.map((x, i) => section(i, SECTIONS[i][0], SECTIONS[i][1], x[0], x[1] + (ASK_FOR[SECTIONS[i][0]] && missing.indexOf(ASK_FOR[SECTIONS[i][0]]) >= 0 ? '<p class="hb-ask-row">' + HELP.ask(ASK_FOR[SECTIONS[i][0]]) + "</p>" : ""))).join("") +
+      (missing.length ? HELP.box({ type: "program", id: p.id, name: p.name, missing: missing }) : "") +
       "</div>" +
       '<aside class="side">' +
       '<div class="card"><div class="ring">' + ring + '<div><div class="big">' + pr.pct + '%</div><div class="small muted">' + (pr.done % 1 ? pr.done.toFixed(1) : pr.done) + " of " + pr.total + " items done</div></div></div></div>" +
@@ -1786,7 +1822,7 @@
           '<label class="field wide"><span>Notes</span><textarea class="textarea" rows="2" placeholder="Portal login, essays, who to email about the deferral…"' + bindAttr(["colleges", i, "notes"], "g") + ">" + esc(c.notes || "") + "</textarea></label>" +
           "</div>" +
           (c.plan === "binding" ? '<p class="small muted">Binding: if you\'re admitted you commit to attend, so confirm the gap year deferral rules before you apply.</p>' : "") +
-          (ci ? '<details class="mycol-policy"><summary>Gap year policy</summary>' + policyFacts(ci) + "</details>" : "") +
+          (ci ? '<details class="mycol-policy"><summary>Gap year policy</summary>' + policyFacts(ci) + collegeHelp(ci.name, collegeMissing(ci)) + "</details>" : collegeHelp(c.name || "College", ["Gap year policy"])) +
           "</div>"
         : "") +
       "</article>";
@@ -1812,10 +1848,10 @@
           '<article class="card college"><div class="college-head"><div class="college-title"><h3>' + esc(c.name) + "</h3>" + addButton(c.name) + "</div>" +
           '<div class="chips">' + deferBadge(c) + creditBadge(c) + (c.noApplyingElsewhere ? '<span class="pbadge warn">Can\'t apply elsewhere</span>' : "") + "</div>" +
           (c.deadline ? '<p class="college-by small"><span class="muted">Ask by</span> ' + esc(c.deadline) + (c.deadlineDate ? " " + countdown(c.deadlineDate) : "") + "</p>" : "") + "</div>" +
-          '<details class="college-more"><summary>Full policy' + I("chev") + "</summary>" + hillelLine(c) + policyFacts(c) + "</details></article>").join("") + "</div>" + (hits.length > 12 ? '<p class="small muted" style="margin-top:8px">Showing 12 of ' + hits.length + ". Keep typing to narrow it down.</p>" : "") : "") +
+          '<details class="college-more"><summary>Full policy' + I("chev") + "</summary>" + hillelLine(c) + policyFacts(c) + collegeHelp(c.name, collegeMissing(c)) + "</details></article>").join("") + "</div>" + (hits.length > 12 ? '<p class="small muted" style="margin-top:8px">Showing 12 of ' + hits.length + ". Keep typing to narrow it down.</p>" : "") : "") +
         (nf.length ? '<div class="nf-list">' + nf.map((n) =>
           '<div class="nf-row"><div><strong>' + esc(n.name) + "</strong>" + (n.hillel && n.hillel.rank ? ' <span class="muted small">Hillel #' + n.hillel.rank + "</span>" : "") +
-          '<p class="small muted">No published gap year policy found. Ask the admissions office directly.</p></div>' + addButton(n.name) + "</div>").join("") + "</div>" : "") +
+          '<p class="small muted">No published gap year policy found. Ask the admissions office directly.</p></div>' + addButton(n.name) + "</div>" + collegeHelp(n.name, ["Gap year policy"])).join("") + "</div>" : "") +
         (!exact ? '<p style="margin-top:12px"><button class="btn sm" data-act="col-add" data-name="' + esc(raw) + '">+ Add “' + esc(raw) + "” as my own college</button></p>" : "");
     }
     $app.innerHTML =
@@ -2688,6 +2724,8 @@
     esc, I, byId, D, banner, render, fmtDate,
     savedIds: () => Object.keys(state.saved).filter((k) => state.saved[k] && byId[k]),
   });
+
+  HELP.wire({ sb: () => sb });
 
   // ---------- Site tour (tour.js): new students go through the quiz, Home and each page ----------
   const TOUR = window.GYF_TOUR ? window.GYF_TOUR({

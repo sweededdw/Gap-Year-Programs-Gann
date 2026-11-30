@@ -100,6 +100,15 @@ await db.exec(`delete from auth.users where email = 'sg@x'`);
 ok("deleting the account keeps the suggestion without the user", (await db.query("select count(*)::int n from suggestions where user_id is null")).rows[0].n === 2);
 ok("admin can delete a suggestion", (await as("admin", "delete from suggestions returning id")).rows?.length === 2);
 
+// ---- 0010 "We want your help!": information for a program or college with missing details
+ok("a guest can send missing information for a program", !(await as("anon", `insert into suggestions (kind, message, about_type, about_id, about_name, missing) values ('info', 'Interview is on Zoom', 'program', 'aardvark', 'Aardvark Israel', 'Interview')`)).error);
+ok("and for a college", !(await as("anon", `insert into suggestions (kind, message, about_type, about_id, about_name) values ('info', 'Ask by May 1', 'college', 'Tufts University', 'Tufts University')`)).error);
+ok("it must be about a program or a college", !!(await as("anon", `insert into suggestions (kind, message, about_type) values ('info', 'hello there', 'school')`)).error);
+ok("a huge missing list is refused", !!(await as("anon", `insert into suggestions (kind, message, missing) values ('info', 'hello there', repeat('x', 601))`)).error);
+ok("guests still can't read them", !!(await as("anon", "select about_name from suggestions")).error);
+ok("admin reads what it's about", (await as("admin", "select about_type, about_id, missing from suggestions where kind = 'info' order by id")).rows?.map((r) => r.about_type + ":" + r.about_id + ":" + (r.missing || "")).join("|") === "program:aardvark:Interview|college:Tufts University:");
+ok("admin can delete them", (await as("admin", "delete from suggestions where kind = 'info' returning id")).rows?.length === 2);
+
 // ---- 0003 community: profiles, groups, interests
 const C = USERS.c, Dd = USERS.d;
 await db.exec(`insert into auth.users values ('${C}','c@x'), ('${Dd}','d@x')`);

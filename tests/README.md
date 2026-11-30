@@ -17,3 +17,6 @@ GitHub runs the same tests on every push (`.github/workflows/test.yml`).
   (accounts, tracker rows, the programs/colleges edit tables, history, the error log, `is_admin`).
 - `servers.cjs` serves `public/` with the production headers from `vercel.json` on ports 3124–3126 and 4010.
 - Screenshots go to `tests/out/` (not committed).
+- Chrome's throwaway profiles go in the system temp folder (`gyf-test-profiles`), not `tests/out/`, and are deleted after each suite. On a Mac with iCloud Desktop sync, keeping them in the repo made iCloud re-upload about 1 GB on every run, which slowed everything enough to fail timing checks.
+- If a run is interrupted, its Chrome can stay open on port 9342. The next run stops with a message saying so; close it with `pkill -f remote-debugging-port=9342`.
+- Files named like `photos 2.mjs` or `tour 2.js` are iCloud sync conflict copies, not real files. Delete them (the runner would otherwise run a `… 2.mjs` copy as an extra suite).

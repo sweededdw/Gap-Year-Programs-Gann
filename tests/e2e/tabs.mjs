@@ -35,7 +35,9 @@ const SAMPLER = `(()=>{ if (!window.__ctl) { window.__ctl=1; document.addEventLi
       t:Math.round(t), bar:r('.topbar'), brand:r('.topbar .brand'), nav:r('.topnav'), tools:r('.topbar-tools'), y:Math.round(scrollY),
       txt:(app.innerText||'').trim().length, loading:/Loading/.test((app.firstElementChild||{}).textContent||''),
       anims:document.getAnimations().filter(a=>a.playState==='running'&&a.animationName).map(a=>desc(a.effect&&a.effect.target)+':'+a.animationName) });
-    if (t<ms) requestAnimationFrame(tick); else res(out); };
+    // Keep sampling until ms after the click (it may land late on a busy machine); give up after 6s.
+    const since = performance.now() - window.__ct;
+    if (t < 6000 && (window.__ct === Infinity ? true : since < ms)) requestAnimationFrame(tick); else res(out); };
   requestAnimationFrame(tick); }); return true; })()`;
 const mouseClick = async (sel) => {
   const p = await ev(`(()=>{const b=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return {x:b.left+b.width/2, y:b.top+b.height/2}})()`);
@@ -83,7 +85,10 @@ async function everySwitch(who) {
 // ---- Guest ----
 await nav(B+'/login'); await ev('localStorage.clear(); true');
 await nav(B+'/?guest=1#/');
-ok('scrollbars take room in this test (short and long pages alike)', await ev('innerWidth-document.documentElement.clientWidth')===15 && await ev('(location.hash="#/compare", innerWidth-document.documentElement.clientWidth)')===15);
+const until=async(expr,ms=5000)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(await ev(expr)) return true; await sleep(100); } return !!(await ev(expr)); };
+const wide1 = await until('innerWidth-document.documentElement.clientWidth===15');
+await ev('location.hash="#/compare"; true');
+ok('scrollbars take room in this test (short and long pages alike)', wide1 && await until('innerWidth-document.documentElement.clientWidth===15'));
 await everySwitch('guest');
 
 // Home's video is built once: same element, no new poster or video request on the way back.

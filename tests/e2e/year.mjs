@@ -11,7 +11,11 @@ const vp=(w,h)=>cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,devic
 const shot=async n=>{const r=await cmd('Page.captureScreenshot',{format:'png',captureBeyondViewport:true}); writeFileSync(`${SP}/${n}.png`,Buffer.from(r.result.data,'base64'));};
 const click=async sel=>{ await ev(`document.querySelector(${JSON.stringify(sel)}).click(); true`); await sleep(150); };
 const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
-const go=async h=>{ await cmd('Page.navigate',{url:'about:blank'}); await sleep(100); await cmd('Page.navigate',{url:B+h}); await sleep(700); };
+// Opens a page and waits (up to 8s) until the app has drawn it, instead of a fixed pause that a busy Mac outruns.
+const go=async h=>{ await cmd('Page.navigate',{url:'about:blank'}); await sleep(100); await cmd('Page.navigate',{url:B+h});
+  const t=Date.now(); await sleep(300);
+  while(Date.now()-t<8000 && !(await ev(`document.readyState==='complete' && !!document.getElementById('app') && !/^\\s*Loading/.test(document.getElementById('app').textContent) && document.getElementById('app').textContent.trim().length>40 && (!/^#\\/program\\//.test(location.hash) || !!document.getElementById('key-features'))`))) await sleep(100);
+  await sleep(150); };
 const txt=sel=>ev(`document.querySelector(${JSON.stringify(sel)})?.textContent||""`);
 await cmd('Page.enable'); await cmd('Runtime.enable'); await vp(1280,1400);
 await go('#/browse'); await ev('localStorage.clear(); true');

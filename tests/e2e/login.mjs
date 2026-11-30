@@ -18,6 +18,8 @@ ws.onmessage = async m => { const d=JSON.parse(m.data);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ev=async e=>(await cmd('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true})).result?.result?.value;
 const nav=async u=>{ await cmd('Page.navigate',{url:u}); await sleep(1200); };
+// Waits until a condition holds (up to ms), so a slow machine gets more time instead of a failed check.
+const until=async(expr,ms=5000)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(await ev(expr)) return true; await sleep(100); } return !!(await ev(expr)); };
 const vp=(w,h)=>cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<500});
 const shot=async n=>{ const r=await cmd('Page.captureScreenshot',{format:'png'}); writeFileSync(`${SP}/${n}.png`,Buffer.from(r.result.data,'base64')); };
 const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
@@ -63,13 +65,13 @@ await ev('document.documentElement.setAttribute("data-theme","sunset"); true');
 // ---- Live Jerusalem sky ----
 const jlm = await ev('new Intl.DateTimeFormat(undefined,{timeZone:"Asia/Jerusalem",hour:"numeric",minute:"2-digit"}).format(Date.now())');
 ok('the chip shows the time in Jerusalem', await txt('#sky-time')===jlm && /Jerusalem/.test(await txt('#sky-chip')));
-ok('and the weather there', /^\d+°[FC] Clear$/.test(await txt('#sky-wx')) && await ev('!document.getElementById("sky-wx").hidden'));
+ok('and the weather there', await until('/^\\d+°[FC] Clear$/.test(document.getElementById("sky-wx").textContent) && !document.getElementById("sky-wx").hidden'));
 ok('the sun is worked out from the clock (high at noon, below the horizon at midnight, Jerusalem time)', await ev('(()=>{const e=GYF_SKY.sunElevation; return e(Date.parse("2026-06-21T09:40:00Z"))>75 && e(Date.parse("2026-06-21T21:40:00Z"))<-30 && Math.abs(e(Date.parse("2026-12-21T14:40:00Z")))<3})()'));
 ok('the photos are shown as they are: no sky tint, no stars', !(await ev('!!document.querySelector(".sky, .sky-gold, .sky-stars")')));
-await nav(B+'/login?sky=night'); await sleep(500);
-ok('at night the chip shows a moon, and the photo still isn\'t tinted', await ev('!!document.querySelector("#sky-ic path[d^=\\"M9.37 5.\\"]")') && !(await ev('!!document.querySelector(".sky")')));
-await nav(B+'/login?sky=day&wx=61'); await sleep(500);
-ok('rain in Jerusalem: the chip says Rain', /Rain/.test(await txt('#sky-wx')));
+await nav(B+'/login?sky=night');
+ok('at night the chip shows a moon, and the photo still isn\'t tinted', await until('!!document.querySelector("#sky-ic path[d^=\\"M9.37 5.\\"]")') && !(await ev('!!document.querySelector(".sky")')));
+await nav(B+'/login?sky=day&wx=61');
+ok('rain in Jerusalem: the chip says Rain', await until('/Rain/.test(document.getElementById("sky-wx").textContent)'));
 await shot('login-sky-rain');
 await nav(B+'/login'); await sleep(300);
 

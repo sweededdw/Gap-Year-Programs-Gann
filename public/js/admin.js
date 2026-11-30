@@ -19,7 +19,8 @@
   let note = null;           // { kind, text } message shown above the editor
   let history = null;        // earlier versions of the open item
   let errors = null;         // rows from client_errors
-  let ideas = null;          // rows from suggestions (Home › Contact)
+  let ideas = null;          // rows from suggestions: Home › Contact, and "We want your help!" (kind 'info')
+  let commentsSub = "information"; // Comments tab: "information" or "suggestions"
   const pendingNew = {};     // new items not saved yet: "programs:<id>" -> data
 
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
@@ -98,18 +99,44 @@
     return out;
   }
   const pills = (list) => list.map((x) => '<span class="chip ' + x[0] + '">' + x[1] + "</span>").join(" ");
-  const IDEA_KIND = { program: "Program", feature: "Feature", fix: "Fix", other: "Other" };
-  function ideasView() {
+  const IDEA_KIND = { program: "Program", feature: "Feature", fix: "Fix", other: "Other", info: "Information" };
+  // "We want your help!" messages: kind 'info' (after migration 0010), or, sent before it ran, a plain
+  // suggestion that starts "Information for …".
+  const isInfo = (r) => r.kind === "info" || /^Information for /.test(r.message || "");
+  const when = (r) => C.esc(new Date(r.created_at).toLocaleString());
+  const replyTo = (r) => (r.contact ? ' · Reply to <a href="mailto:' + C.esc(r.contact) + '">' + C.esc(r.contact) + "</a>" : "");
+  const delBtn = (r) => '<button class="btn sm" type="button" data-adm="idea-del" data-id="' + C.esc(r.id) + '">Delete</button>';
+  function commentsView() {
     if (ideas == null) return '<p class="muted">Loading…</p>';
-    if (ideas.error) return '<div class="callout warn">Couldn\'t load suggestions. If you haven\'t yet, run <code>supabase/migrations/0007_suggestions.sql</code> in the Supabase SQL editor.</div>';
-    return '<p class="muted">What people sent from Home › Contact, newest first.</p>' +
-      '<button class="btn sm" type="button" data-adm="ideas-reload">Refresh</button>' +
-      (ideas.rows.length ? '<ul class="admin-errs admin-ideas">' + ideas.rows.map((r) =>
-        '<li><div class="small muted"><span class="tag">' + C.esc(IDEA_KIND[r.kind] || r.kind) + "</span> " + C.esc(new Date(r.created_at).toLocaleString()) +
-        (r.contact ? ' · Reply to <a href="mailto:' + C.esc(r.contact) + '">' + C.esc(r.contact) + "</a>" : "") + "</div>" +
+    if (ideas.error) return '<div class="callout warn">Couldn\'t load comments. If you haven\'t yet, run <code>supabase/migrations/0007_suggestions.sql</code> (and <code>0010_info_help.sql</code>) in the Supabase SQL editor.</div>';
+    const info = ideas.rows.filter(isInfo), rest = ideas.rows.filter((r) => !isInfo(r));
+    const subLink = (k, label, n) => '<a href="#/admin/comments/' + k + '"' + (commentsSub === k ? ' class="on" aria-current="page"' : "") + ">" + label + ' <span class="sub-count">' + n + "</span></a>";
+    return '<nav class="subtabs" aria-label="Comments">' + subLink("information", "Information", info.length) + subLink("suggestions", "Suggestions", rest.length) + "</nav>" +
+      '<div class="adm-comments-bar"><p class="muted">' + (commentsSub === "information"
+        ? "Missing details that people sent from program pages and colleges (“We want your help!”), newest first. Check them before adding them to the site."
+        : "What people sent from Home › Contact, newest first.") + "</p>" +
+      '<button class="btn sm" type="button" data-adm="ideas-reload">Refresh</button></div>' +
+      (commentsSub === "information" ? infoList(info) : ideaList(rest));
+  }
+  function infoList(rows) {
+    if (!rows.length) return '<p class="muted" style="margin-top:12px">No information sent yet.</p>';
+    return '<ul class="admin-errs admin-info">' + rows.map((r) => {
+      const t = r.about_type === "college" ? "colleges" : r.about_type === "program" ? "programs" : null;
+      const name = r.about_name || (/^Information for (.+?) \((program|college)\)/.exec(r.message || "") || [])[1] || "";
+      const page = r.page ? r.page.replace(/^\/(?=#)/, "") : "";
+      return '<li><div class="small muted"><span class="tag">' + C.esc(r.about_type === "college" ? "College" : r.about_type === "program" ? "Program" : "Information") + "</span> " +
+        (name ? "<strong>" + C.esc(name) + "</strong> · " : "") + when(r) + replyTo(r) + "</div>" +
+        (r.missing ? '<p class="small adm-missing">Fills in: ' + r.missing.split(/,\s*/).map((m) => '<span class="chip">' + C.esc(m) + "</span>").join(" ") + "</p>" : "") +
         '<p class="admin-idea">' + C.esc(r.message || "") + "</p>" +
-        '<button class="btn sm" type="button" data-adm="idea-del" data-id="' + C.esc(r.id) + '">Delete</button></li>').join("") + "</ul>"
-        : '<p class="muted" style="margin-top:12px">No suggestions yet.</p>');
+        '<p class="adm-info-acts">' + (page && /^#\//.test(page) ? '<a class="btn sm" href="' + C.esc(page) + '">See the page</a>' : "") +
+        (t && r.about_id ? '<a class="btn sm" href="' + hashFor(t, r.about_id) + '">Edit ' + (t === "colleges" ? "this college" : "this program") + "</a>" : "") + delBtn(r) + "</p></li>";
+    }).join("") + "</ul>";
+  }
+  function ideaList(rows) {
+    if (!rows.length) return '<p class="muted" style="margin-top:12px">No suggestions yet.</p>';
+    return '<ul class="admin-errs admin-ideas">' + rows.map((r) =>
+      '<li><div class="small muted"><span class="tag">' + C.esc(IDEA_KIND[r.kind] || r.kind) + "</span> " + when(r) + replyTo(r) + "</div>" +
+      '<p class="admin-idea">' + C.esc(r.message || "") + "</p>" + delBtn(r) + "</li>").join("") + "</ul>";
   }
 
   const verified = (t, id) => (C.EDITS[t][id] && C.EDITS[t][id].verified_at) || null;
@@ -118,7 +145,10 @@
   function render(ctx, sub) {
     C = ctx;
     const parts = (sub || "").split("/");
-    tab = ["programs", "colleges", "errors", "suggestions"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
+    // Comments has two lists; the old #/admin/suggestions link opens its Suggestions list.
+    if (parts[0] === "suggestions") parts.splice(0, 1, "comments", "suggestions");
+    tab = ["programs", "colleges", "errors", "comments"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
+    if (tab === "comments") { commentsSub = parts[1] === "suggestions" ? "suggestions" : "information"; parts.length = 1; }
     openId = parts[1] ? decodeURIComponent(parts.slice(1).join("/")) : null;
     const key = tab + ":" + openId;
     if (openId && draftFor !== key) {
@@ -132,7 +162,7 @@
     }
     if (!openId) { draftFor = null; draft = null; }
     if (tab === "errors" && errors == null) loadErrors();
-    if (tab === "suggestions" && ideas == null) loadIdeas();
+    if (tab === "comments" && ideas == null) loadIdeas();
     paint();
   }
 
@@ -144,8 +174,8 @@
       '<div class="admin-head"><div><h1>Edit site data</h1>' +
       '<p class="muted">Changes go live for every student as soon as you save. Each save keeps the previous version under History, so nothing is lost.</p></div>' +
       '<button class="btn" type="button" data-adm="export">Download all data</button></div>' +
-      '<nav class="tabs" aria-label="Admin sections">' + tabLink("programs", "Programs (" + counts.programs + ")") + tabLink("colleges", "Colleges (" + counts.colleges + ")") + tabLink("errors", "Errors") + tabLink("suggestions", "Suggestions") + "</nav>" +
-      (tab === "errors" ? errorsView() : tab === "suggestions" ? ideasView() : openId ? editorView() : listView()) +
+      '<nav class="tabs" aria-label="Admin sections">' + tabLink("programs", "Programs (" + counts.programs + ")") + tabLink("colleges", "Colleges (" + counts.colleges + ")") + tabLink("errors", "Errors") + tabLink("comments", "Comments") + "</nav>" +
+      (tab === "errors" ? errorsView() : tab === "comments" ? commentsView() : openId ? editorView() : listView()) +
       "</div>";
   }
 
@@ -269,9 +299,11 @@
     if (tab === "errors") paint();
   }
   async function loadIdeas() {
-    const { data, error } = await C.sb.from("suggestions").select("id, created_at, kind, message, contact, page").order("created_at", { ascending: false }).limit(100);
-    ideas = error ? { error: true } : { rows: data || [] };
-    if (tab === "suggestions") paint();
+    const q = (cols) => C.sb.from("suggestions").select(cols).order("created_at", { ascending: false }).limit(200);
+    let { data, error } = await q("id, created_at, kind, message, contact, page, about_type, about_id, about_name, missing");
+    if (error) ({ data, error } = await q("id, created_at, kind, message, contact, page")); // before migration 0010
+    ideas = error ? { error: true } : { rows: (data || []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1)) };
+    if (tab === "comments") paint();
   }
   // Repaint without losing the cursor in the field being typed in.
   function paintSide() {
