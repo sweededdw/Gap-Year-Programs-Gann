@@ -316,7 +316,9 @@
   }
   async function deleteData() {
     if (!confirm("Delete everything you've saved: your saved programs, application progress, quiz answers, colleges and your community profile? This can't be undone.")) return;
+    const tour = state.tour;
     state = blankState();
+    if (tour !== undefined) state.tour = tour; // don't replay the site tour
     if (sb) { try { await COMM.deleteAll(); } catch (e) { /* the tables may not exist yet */ } }
     try { Object.keys(localStorage).filter((k) => k.indexOf(STORE_KEY) === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
     if (sb && remoteOk) { conflict = false; await pushRemote(true); }
@@ -517,6 +519,7 @@
       a.classList.toggle("active", a.dataset.nav === NAV_FOR[current.view]);
     });
     document.getElementById("saved-count").textContent = savedCount();
+    if (TOUR) TOUR.sync();
   }
 
   // ---------- Home: the promo video, with its credits underneath (no shortcuts; the menu does the navigating) ----------
@@ -619,6 +622,7 @@
   // (MIT). Each entry is [outline, filled]; I(name, true) draws the filled one where there is one.
   const SVG = {
     heart: ['<path d="M19.66 3.99c-2.64-1.8-5.9-.96-7.66 1.1-1.76-2.06-5.02-2.91-7.66-1.1-1.4.96-2.28 2.58-2.34 4.29-.14 3.88 3.3 6.99 8.55 11.76l.1.09c.76.69 1.93.69 2.69-.01l.11-.1c5.25-4.76 8.68-7.87 8.55-11.75-.06-1.7-.94-3.32-2.34-4.28M12.1 18.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05"/>', '<path d="M13.35 20.13c-.76.69-1.93.69-2.69-.01l-.11-.1C5.3 15.27 1.87 12.16 2 8.28c.06-1.7.93-3.33 2.34-4.29 2.64-1.8 5.9-.96 7.66 1.1 1.76-2.06 5.02-2.91 7.66-1.1 1.41.96 2.28 2.59 2.34 4.29.14 3.88-3.3 6.99-8.55 11.76z"/>'],
+    play: ['<path d="M10 8.64 15.27 12 10 15.36zM8 5.14v13.72L19 12z"/>', '<path d="M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18c.62-.39.62-1.29 0-1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82"/>'],
     x: ['<path d="M18.3 5.71a.996.996 0 0 0-1.41 0L12 10.59 7.11 5.7a.996.996 0 0 0-1.41 0c-.39.39-.39 1.02 0 1.41L10.59 12 5.7 16.89c-.39.39-.39 1.02 0 1.41s1.02.39 1.41 0L12 13.41l4.89 4.89c.39.39 1.02.39 1.41 0s.39-1.02 0-1.41L13.41 12l4.89-4.89c.38-.38.38-1.02 0-1.4"/>', ''],
     undo: ['<path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L3.71 8.71C3.08 8.08 2 8.52 2 9.41V15c0 .55.45 1 1 1h5.59c.89 0 1.34-1.08.71-1.71l-1.91-1.91c1.39-1.16 3.16-1.88 5.12-1.88 3.16 0 5.89 1.84 7.19 4.5.27.56.91.84 1.5.64.71-.23 1.07-1.04.75-1.72C20.23 10.42 16.65 8 12.5 8"/>', ''],
     info: ['<path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8"/>', ''],
@@ -680,18 +684,36 @@
     if (gbp) return "£" + String(Math.round(+gbp[1].replace(/,/g, "") / 100) / 10).replace(/\.0$/, "") + "k";
     return "Price TBD";
   }
+  // "How it rates": each of the 12 ratings is a knob on a line between its two plain-words ends (1 to 5).
+  // Rows the student asked about in the quiz get a dash at their pick and turn green when the program is
+  // close (within 1) or red when it's far. A dashed knob is our estimate.
   function ratingsBox(p) {
     const prefs = quiz().answers.prefs;
     const keys = Object.keys(L.categories);
-    return '<div class="fields-box ratings"><h3>How it rates <span class="small muted" style="font-weight:400">· ≈ = estimate</span></h3>' +
+    const asked = (k) => (prefs[k] && +prefs[k].weight ? prefs[k].want : 0);
+    const gap = (k) => { const r = p.profile[k], w = asked(k); return r && w ? Math.abs(r.v - w) : null; };
+    const pos = (v) => ((v - 1) / 4) * 100;
+    const fitTag = (k) => {
+      const g = gap(k);
+      if (g === null) return "";
+      if (g === 0) return '<span class="rfit yes">' + I("check") + "Your pick</span>";
+      if (g === 1) return '<span class="rfit near">Close to your pick</span>';
+      return '<span class="rfit off">You picked ' + asked(k) + "</span>";
+    };
+    const askedKeys = keys.filter((k) => gap(k) !== null), hits = askedKeys.filter((k) => gap(k) <= 1).length;
+    return '<div class="fields-box ratings"><div class="r-head"><h3>How it rates</h3>' +
+      (askedKeys.length ? '<span class="r-score"><strong>' + hits + "</strong> of " + askedKeys.length + " of your picks fit</span>" : "") +
+      '<span class="r-key small muted">Dashed: our estimate</span></div><div class="r-spec">' +
       keys.map((k) => {
-        const c = L.categories[k], r = p.profile[k], want = prefs[k] && +prefs[k].weight ? prefs[k].want : 0;
-        const dots = [1, 2, 3, 4, 5].map((n) => '<span class="rdot' + (r && n <= r.v ? " on" : "") + (want === n ? " want" : "") + '"></span>').join("");
-        return '<div class="rrow"><span class="rl">' + esc(c.label) + '</span><span class="rdots" title="' + esc(c.low + " → " + c.high) + '">' + dots + "</span>" +
-          '<span class="rv small">' + (r ? (r.est ? "≈" : "") + r.v + " · " + esc(r.v <= 2 ? c.low : r.v >= 4 ? c.high : "In between") : '<span class="muted">Unknown</span>') + "</span></div>";
-      }).join("") +
-      '<p class="small muted" style="margin-top:6px">Learning style: <strong>' + esc(L.learning[p.learning]) + "</strong>" +
-      (Object.keys(prefs).some((k) => +(prefs[k] || {}).weight) ? ' · <span class="rdot want" style="display:inline-block;vertical-align:middle"></span> marks what you asked for' : "") + "</p></div>";
+        const c = L.categories[k], r = p.profile[k], w = asked(k), g = gap(k);
+        return '<div class="rrow' + (g === null ? "" : g <= 1 ? " fits" : " far") + '"><div class="rs-top"><span class="rl">' + esc(c.label) + "</span>" + fitTag(k) + "</div>" +
+          '<div class="rs-track"' + (r ? ' style="--p:' + pos(r.v) + '%"' : "") + ">" +
+          (r ? '<span class="rs-fill"></span><span class="rs-knob' + (r.est ? ' est" title="Our estimate' : "") + '">' + r.v + "</span>" : '<span class="rs-none">Unknown</span>') +
+          (w ? '<span class="rs-you" style="--y:' + pos(w) + '%" title="What you asked for"></span>' : "") + "</div>" +
+          '<div class="rs-ends small"><span>' + esc(c.low) + "</span><span>" + esc(c.high) + "</span></div></div>";
+      }).join("") + "</div>" +
+      '<p class="small muted r-foot">Learning style: <strong>' + esc(L.learning[p.learning]) + "</strong>" +
+      (askedKeys.length ? ' · <span class="rs-you-key" aria-hidden="true"></span> marks what you asked for' : "") + "</p></div>";
   }
   function fieldsBox(p) {
     const keys = Object.keys(p.fields || {});
@@ -2327,6 +2349,7 @@
       q.done = true; q.step = 0;
       state.passed = {}; state.swipeHistory = [];
       save();
+      if (TOUR && TOUR.onQuizDone()) { window.scrollTo(0, 0); return; } // the site tour carries on to Home
       if (location.hash === "#/results") route(); else location.hash = "#/results";
       window.scrollTo(0, 0);
       return;
@@ -2665,6 +2688,19 @@
     savedIds: () => Object.keys(state.saved).filter((k) => state.saved[k] && byId[k]),
   });
 
+  // ---------- Site tour (tour.js): new students go through the quiz, Home and each page ----------
+  const TOUR = window.GYF_TOUR ? window.GYF_TOUR({
+    view: () => current.view, quizDone: () => quiz().done, count: () => D.programs.length,
+    // The program page it shows: your best match, or else the first program with a logo.
+    topId: () => { const m = quiz().done ? matches() : []; const p = (m[0] && m[0].p) || D.programs.find((x) => x.logo) || D.programs[0]; return p ? p.id : ""; },
+    guest: () => !userId,
+    fresh: () => !quiz().done && !savedCount() && !Object.keys(state.p).length && !(state.colleges || []).length,
+    getTour: () => state.tour, setTour: (v) => { state.tour = v; save(); },
+    rerender: render, undoToast, I: (n) => I(n, true),
+  }) : null;
+  const tourAgain = document.getElementById("tour-again");
+  if (tourAgain && TOUR) tourAgain.addEventListener("click", () => { window.scrollTo(0, 0); TOUR.restart(); });
+
   // ---------- Delete my account ----------
   // Shown only when the server has the Supabase secret key (api/config says so). The secret key stays
   // on the server: api/delete-account checks who's asking with their login token, then deletes them.
@@ -2716,6 +2752,7 @@
       document.getElementById("guest-tools").hidden = false;
       document.getElementById("storage-note").textContent = "As a guest, your list stays in this browser.";
       await loadEdits().catch(() => {});
+      if (TOUR) TOUR.maybeStart();
       return route();
     }
     endGuest();
@@ -2768,6 +2805,7 @@
       }
       document.getElementById("storage-note").textContent = "";
     }
+    if (TOUR) TOUR.maybeStart();
     route();
     // Fetch Community's data while the browser is idle, so the tab opens straight to its content.
     (window.requestIdleCallback || ((f) => setTimeout(f, 400)))(() => { Promise.resolve(COMM.load()).catch(() => {}); });
@@ -2795,6 +2833,7 @@
     }
     banner("Demo account: you start fresh at the quiz each time you log in, and nothing is kept.");
     document.getElementById("storage-note").textContent = "This is the demo account, so nothing you do here is saved.";
+    if (TOUR) TOUR.maybeStart();
     route();
   }
   init();

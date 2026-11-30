@@ -6,6 +6,7 @@
    theme.js sets html[data-theme]; every color below is a token, so components never pick a theme themselves. */
 :root, :root[data-theme="sunset"] {
   color-scheme: dark;
+  --tour-dim: rgba(6, 4, 2, 0.55);
   --bg: #15110d;
   --surface: #1e1914;
   --surface-2: #2a231b;
@@ -43,6 +44,7 @@
 }
 :root[data-theme="daylight"] {
   color-scheme: light;
+  --tour-dim: rgba(43, 33, 23, 0.4);
   --bg: #fbf5ea;
   --surface: #ffffff;
   --surface-2: #f6ecdb;
@@ -79,6 +81,7 @@
 }
 :root[data-theme="sea"] {
   color-scheme: dark;
+  --tour-dim: rgba(6, 4, 2, 0.55);
   --bg: #0f1217;
   --surface: #171b22;
   --surface-2: #1e232c;
@@ -634,7 +637,6 @@ html, body { overscroll-behavior-x: none; }
 .results-foot { text-align: center; margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 
 /* ================= How it rates (program page) ================= */
-.ratings .rrow { display: grid; grid-template-columns: 190px auto 1fr; align-items: center; gap: 12px; padding: 4px 0; font-size: 14px; }
 .rdots { display: inline-flex; gap: 4px; }
 .rdot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); }
 .rdot.on { background: var(--accent); border-color: var(--accent); }
@@ -642,8 +644,6 @@ html, body { overscroll-behavior-x: none; }
 
 @media (max-width: 900px) { .top3 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
-  .ratings .rrow { grid-template-columns: 1fr auto; }
-  .ratings .rv { grid-column: 1 / -1; color: var(--muted); }
   .results-head { flex-direction: column; align-items: flex-start; }
 }
 .swipe-head-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
@@ -2291,3 +2291,69 @@ body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bot
 .in-their-words p { margin: 0 0 8px; }
 .in-their-words p:last-child { margin-bottom: 0; }
 .sources .src-text { color: var(--muted); }
+
+/* ---------- Site tour (tour.js) ----------
+   A panel in the corner (the whole width on phones) walks a new student through the quiz and each page.
+   The ring outlines the part of the page the step is about and dims the rest; clicks pass through it. */
+.tour { position: fixed; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 64; width: min(380px, calc(100vw - 32px)); padding: 14px 16px 16px;
+  border-radius: 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-pop); animation: tour-in .22s cubic-bezier(.2, .8, .2, 1); }
+.tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.tour-sub { margin-left: 4px; font-weight: 500; }
+.tour-end { min-height: 32px; margin: -6px -8px -6px 0; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.tour-end:hover { background: var(--surface-2); color: var(--text); }
+.tour-pips { list-style: none; display: flex; gap: 4px; margin: 10px 0 12px; padding: 0; }
+.tour-pips li { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background-color .2s ease-out; }
+.tour-pips li.done { background: var(--accent); }
+.tour-pips li.now { background: var(--cta); }
+.tour-pips span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tour-title { font-family: var(--serif); font-size: 18px; margin: 0 0 4px; }
+.tour-text { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.tour-hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.tour-actions .btn.sm { min-height: 36px; padding: 0 14px; }
+.tour-actions .btn .ic { font-size: 18px; }
+.tour-ring { position: fixed; left: 0; top: 0; z-index: 63; border-radius: 14px; pointer-events: none; opacity: 0; visibility: hidden;
+  box-shadow: 0 0 0 2px var(--cta), 0 0 0 100vmax var(--tour-dim); transition: opacity .2s ease-out, visibility .2s; }
+.tour-ring.on { opacity: 1; visibility: visible; }
+/* Room to scroll the end of a page out from under the panel; toasts sit above it. */
+.touring .footer { padding-bottom: calc(var(--tour-h, 0px) + 40px); }
+.touring .undo-toast { bottom: calc(var(--tour-h, 0px) + 32px); }
+.menu-lock .tour, .menu-lock .tour-ring { display: none; }
+.footer .link-btn { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.footer .link-btn:hover { text-decoration: underline; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(10px); } }
+@media (max-width: 600px) {
+  .tour { left: 16px; right: 16px; width: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+@media (prefers-reduced-motion: reduce) { .tour, .tour-ring, .tour-pips li { animation: none; transition: none; } }
+
+/* ---------- How it rates (program page): Spectrum ----------
+   Each rating is a knob on a line between its two ends. A vertical dash marks what the student asked for;
+   rows they asked about turn green when close (within 1) or red when far. Dashed knob = our estimate. */
+.ratings .r-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+.ratings .r-head h3 { margin: 0; font-size: 17px; }
+.ratings .r-score { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 13px; }
+.ratings .r-key { margin-left: auto; }
+.ratings .r-key::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 50%; border: 2px dashed var(--accent); box-sizing: border-box; }
+.ratings .r-foot { margin-top: 12px; }
+.rs-you-key { display: inline-block; width: 3px; height: 14px; margin: 0 4px; vertical-align: -2px; border-radius: 2px; background: var(--text); }
+.rfit { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.rfit .ic { font-size: 14px; }
+.rfit.yes, .rfit.near { background: var(--ok-soft); color: var(--ok); }
+.rfit.off { background: var(--bad-soft); color: var(--bad); }
+.r-spec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.r-spec .rrow { padding: 10px 0 6px; }
+.rs-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.r-spec .rl { font-weight: 700; font-size: 14.5px; }
+.rs-track { --c: var(--accent); --c-soft: var(--gold-soft); position: relative; height: 8px; border-radius: 4px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); margin: 0 13px; }
+.r-spec .rrow.fits .rs-track { --c: var(--ok); --c-soft: var(--ok-soft); }
+.r-spec .rrow.far .rs-track { --c: var(--bad); --c-soft: var(--bad-soft); }
+.rs-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p); border-radius: 4px; background: linear-gradient(90deg, var(--c-soft), var(--c)); }
+.rs-knob { position: absolute; left: var(--p); top: 50%; transform: translate(-50%, -50%); z-index: 2; box-sizing: border-box; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--c); color: var(--surface); font-size: 13px; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.rs-knob.est { background: var(--surface); color: var(--c); border: 2px dashed var(--c); }
+.rs-you { position: absolute; left: var(--y); top: 50%; transform: translate(-50%, -50%); z-index: 1; width: 4px; height: 36px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.rs-none { position: absolute; inset: -6px 0 auto; font-size: 12px; color: var(--muted); text-align: center; }
+.rs-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.3; }
+.rs-ends span:last-child { text-align: right; }
+@media (max-width: 600px) { .r-spec { grid-template-columns: minmax(0, 1fr); } }

@@ -25,6 +25,7 @@ function serve(port, mode) {
       return json(r, 200, { ok: true });
     }
     if (u === "/_vercel/insights/script.js") { r.writeHead(200, { "Content-Type": "text/javascript" }); return r.end(""); }
+    if (u === "/__notour.js") { r.writeHead(200, { "Content-Type": "text/javascript" }); return r.end("window.GYF_TOUR_OFF=true;"); }
     if (u === "/__cspwatch.js") { r.writeHead(200, { "Content-Type": "text/javascript" }); return r.end(CSPWATCH); }
     if (u.endsWith("/")) u += "index.html";
     if (!path.extname(u)) u += ".html";
@@ -41,6 +42,8 @@ function serve(port, mode) {
         } else {
           s = s.replace(/ integrity="[^"]+" crossorigin="anonymous"/g, ""); // so the mock can stand in for supabase-js
         }
+        // The site tour would open for every fresh test account; only tests/e2e/tour.mjs turns it back on.
+        s = s.replace("<head>", '<head>\n  <script src="/__notour.js"></script>');
         body = Buffer.from(s);
       }
       r.writeHead(200, Object.assign({}, H, { "Content-Type": T[path.extname(u)] || "application/octet-stream" }));
