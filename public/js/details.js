@@ -514,6 +514,17 @@ window.GYF_DETAILS = {
     sources: ["https://aishgesherwomen.com/faq/", "https://aishgesherwomen.com/meet-your-faculty/"],
   };
 
+  // Derech Institute: its published daily schedule and pages, plus a call with the program (Nov 2026).
+  P["derech-institute"] = {
+    week: "Classes Sunday to Thursday, in small groups with a round-table feel. Afternoon classes this year include Judaism 101, Halacha, Hilchos Shabbos, Gemara Bekiyus, Jewish Philosophy, Navi, Chumash, Mishnayos, Tefillah \"Plus\", Controversial Issues and a Hebrew ulpan. Night classes include Contemporary Halacha, Pirkei Avos and Mishna Berura.",
+    day: "7:55 Shacharis, then breakfast · 9:30–1:00 Morning shiur and beis medrash learning · 1:00–3:20 Lunch and break (optional ulpan workshop at 3:00) · 3:20 Mincha · 3:40–4:30 Afternoon class 1 · 4:30–4:40 Cake break · 4:40–5:30 Afternoon class 2 · 5:40–6:20 Masmidim (optional) · 7:30–8:30 Dinner · 8:30–9:10 Night class 1 · 9:25–10:10 Night class 2",
+    housing: "Dormitory rooms on the Ohr Somayach campus in Maalot Dafna, which is gated, with a 24-hour guard and cameras at every entrance.",
+    meals: "Three meals a day, even on vacation days and holidays with no programming.",
+    trips: "Trips and Shabbatons around Israel: hiking, the beach, cycling, rafting, barbecues and the Kinneret. Trips follow Masa's security rules, with medical and armed escorts.",
+    staff: "Founded by Rabbi Brickman. Every first-year student gets a tutor, with one-on-one Hebrew reading help for anyone who needs it, and the yeshiva puts a strong emphasis on mental health. Being on the Ohr Somayach campus, students can also learn from its faculty, such as Rabbi Yitzchok Breitowitz, Rabbi Dovid Gottlieb and Rabbi Dovid Kaplan.",
+    sources: ["https://derechyeshiva.org/daily-schedule/", "https://derechyeshiva.org/faqs/", "https://derechyeshiva.org/why-derech/", "https://derechyeshiva.org/"],
+  };
+
   // The Opportunity Year (Torah Tech): 2027–28 breaks and tuition, per the program (Nov 29, 2026).
   P["torah-tech"].shabbat = P["torah-tech"].shabbat + " 2027–28 breaks: Sukkot Oct 12–22, 2027 and Pesach Mar 30 – Apr 20, 2028.";
   P["torah-tech"].included = "Meals, classes, trips, rent, internships and activities. Tuition isn't public: families email office@torahtech.co. Extra: round-trip airfare, a city bus pass ($25 a month), a phone ($25 a month), health insurance and spending money. Some courses are recommended for college credit by NCCRS (through the Theological Research Institute); ask the office for details.";

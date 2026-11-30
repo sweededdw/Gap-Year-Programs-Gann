@@ -4490,6 +4490,23 @@
   REPLY("ba-torani", WBA_APP);
   REPLY("ba-mta", WBA_APP);
 
+  // Derech Institute: what Derech told us in a call (Nov 2026), plus its own site's FAQ and application page.
+  // Derech says no written letter is needed, only a reference it can call (its site still says "letters").
+  const DERECH_SOURCE = "Derech Institute (call with the program, Nov 2026)";
+  REPLY("derech-institute", function (p) {
+    const a = p.app;
+    p.blurb = "A Jerusalem yeshiva for motivated, wholesome students (often from NCSY) who want to grow but may not have the background for a regular yeshiva. Founded by Rabbi Brickman in the late 1990s, it builds learning skills, teaches the hows and whys of Judaism in a warm, non-judgmental atmosphere, and sets goals around each student's strengths. About 20 students a year, from public schools, day schools and yeshiva high schools, on the Ohr Somayach campus. Language: English.";
+    a.portal = { url: "https://ohr.edu/forms/start.php?progid=3", label: "Derech application (on the Ohr Somayach site)", parts: ["Free application on Derech's own site (not the joint yeshiva application)", "Passport-style photo", "A short essay, inside the application", "One reference Derech can call", "Interview: in person, or on Zoom from out of town", "Registration form and $1,500 deposit once accepted", "Masa registration (masaisrael.org)"] };
+    a.essays = { verified: false, items: [], note: "The application includes a short essay. Derech hasn't published the prompt; it shows once you start the application." };
+    a.interview = { required: true, format: "In person if you can; on Zoom if you're out of town.", note: "Derech reads your application for red flags, calls your reference, then interviews you. Interviews usually run from late January to early February." };
+    a.recs = { count: 1, from: "No written letter: one reference Derech can call, who will vouch strongly for you.", note: null };
+    a.fees = Object.assign({}, a.fees, { application: "Free", deposit: "$1,500, nonrefundable; counts as your first tuition payment", note: "Sent to Derech's New York office with the signed registration form, after you're accepted." });
+    a.aid = { program: ["Derech works with NCSY, Olami Launch, Oorah and the Jeff Seidel Student Center scholarships", "FAFSA, through Derech's joint programs with Yeshiva University and Hebrew Theological College"], outside: [MASA_GRANT, FEDERATION] };
+    a.deadlines = [{ label: "Interviews", date: null, type: "other", note: "Usually late January to early February. Derech hasn't set a fixed application deadline; apply before interview season." }];
+    a.decision = Object.assign({}, a.decision, { note: "Derech's admissions committee reviews your application. If you're accepted, you get a welcome email with the registration form." });
+    ["https://derechyeshiva.org/faqs/", "https://ohr.edu/forms/start.php?progid=3", DERECH_SOURCE].forEach(function (s) { if (p.sources.indexOf(s) < 0) p.sources.push(s); });
+  });
+
   // ---------- Fact check, 2026-11-30 ----------
   // Each program's own site, Instagram and 2025-26 news, searched with Firecrawl. Only facts a newer
   // source contradicts are changed here; each change adds the source that shows it.
