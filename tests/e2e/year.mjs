@@ -84,7 +84,7 @@ await go('#/program/torat-shraga');
 ok('Torat Shraga: daily schedule, one row per entry, times on the left', await ev('document.querySelectorAll("#sec-life .sched li").length')===15 && await ev('document.querySelector("#sec-life .sched .t").textContent')==='8:00' && /Gemara b.iyun/.test(await txt('#sec-life')));
 await go('#/program/tomer-devorah');
 ok('Tomer Devorah: schedule + PDF download', /10:50–11:10/.test(await txt('#sec-life .sched')) && await ev('!!document.querySelector(\'#sec-life .dl-files a[download][href="programs/tomer-devorah/weekly-schedule-fall-2026-27.pdf"]\')'));
-ok('Tomer Devorah: joint seminary app (applytosem.org, $125 + $10, Dec 6)', await ev('[...document.querySelectorAll("a")].some(a=>/applytosem\\.org/.test(a.href))') && /\$125 per school/.test(await txt('#app')));
+ok('Tomer Devorah: joint seminary app (applytosem.org, $125 + $10, Dec 6)', await ev('[...document.querySelectorAll("a")].some(a=>/applytosem\\.org/.test(a.href))') && /\$125 per seminary/.test(await txt('#app')));
 await go('#/program/moriah');
 ok('Moriah: catalog PDF, rakezet, night schedule', /Course catalog, Fall 5787/.test(await txt('#sec-life .dl-files')) && /rakezet/.test(await txt('#sec-life')) && /9:30–10:20/.test(await txt('#sec-life .sched')));
 await go('#/program/kivunim');

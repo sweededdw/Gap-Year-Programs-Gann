@@ -267,7 +267,7 @@
       website: "https://www.hartman.org.il/program/hevruta-gap-year-program/",
       app: {
         deadlines: [
-          { label: "Early Action", date: "2026-12-31", type: "priority", note: null },
+          { label: "Early Action", date: "2026-12-30", type: "priority", note: "Non-binding. Apply by then to interview and get your admissions decision earlier." },
           { label: "Regular Decision", date: "2027-01-30", type: "regular", note: "Applications are also reviewed on a rolling basis." },
         ],
         rolling: false,
@@ -839,13 +839,13 @@
       semesterOption: false,
       endDate: "2028-06-30",
       costUSD: null,
-      costText: "Not published",
+      costText: "Varies by mechina: each one sets its own tuition. Compare them on Yachad's mechina pages.",
       credit: false,
       israeliPeers: "integrated",
       focus: ["volunteering", "leadership", "outdoors"],
       audience: "You join an Israeli mechina and learn in Hebrew alongside Israeli high-school graduates. Mechinot range from non-religious to Reform, Orthodox and mixed.",
       blurb:
-        "Discussion-based learning on Israeli society, Zionist history and Jewish identity, community volunteering in schools and with the elderly, seminars around the country (some hike the Israel Trail), and a self-run group with committees and a shared budget.",
+        "Yachad places international students in one of several Israeli pre-army mechinot, so the schedule, tuition and other details depend on the mechina you choose. Typically: discussion-based learning on Israeli society, Zionist history and Jewish identity, community volunteering in schools and with the elderly, seminars around the country (some hike the Israel Trail), and a self-run group with committees and a shared budget.",
       website: "https://mechinot.org.il/en/yachad",
       app: unknownApp({
         portal: { url: "https://mechinot.org.il/en/register", label: "Yachad registration", parts: ["Registration form", "Masa registration (masaisrael.org)"] },
@@ -1138,7 +1138,7 @@
 // aliyah, Hebrew) or, for Shnat Betar, a calendar that doesn't fit a fall start.
   const AUDIENCE_TAG = {
     "fzy-year-course": "UK-specific",
-    "ba-torani": "UK, Europe & Canada only",
+    "ba-torani": "Europe only",
     "ba-mta": "Australia, NZ & South Africa only",
     "hdoz-shnat": "Australia-specific",
     "garin-tzabar": "Must be making aliyah",
@@ -4487,8 +4487,134 @@
     ];
     p.aboutSource = "World Bnei Akiva";
   });
-  REPLY("ba-torani", WBA_APP);
+  // Torani (its reply, Nov 30, 2026): for applicants from Europe only, and the partner yeshivot and midrashot
+  // set the application dates and details, so World Bnei Akiva's shared application dates don't apply.
+  REPLY("ba-torani", function (p) {
+    WBA_APP(p);
+    const a = p.app;
+    a.rolling = null;
+    a.deadlines = [{ label: "Application", date: null, type: "other", note: "Dates and details are set by the partner yeshiva or midrasha, not World Bnei Akiva. Check with the one you want." }];
+    a.essays = { verified: false, items: [], note: "Set by the partner yeshiva or midrasha." };
+    a.decision = Object.assign({}, a.decision, { note: "The partner yeshiva or midrasha sets its own dates." });
+    p.audience = "For applicants from Europe only. Men learn at a partner yeshiva and women at a partner midrasha, with Bnei Akiva seminars together.";
+    p.audienceTag = "Europe only";
+    p.sources.push("Bnei Akiva Torani (email, Nov 30, 2026)");
+  });
   REPLY("ba-mta", WBA_APP);
+
+  // Yachad (Joint Council of Mechinot), read from its site Nov 30, 2026: every mechina below takes international
+  // students through one shared Yachad application and a matching round, so these answers are the same for all.
+  // (Its December dates are newer than an older Yachad page that says November to April.)
+  const YACHAD_SRC = "https://mechinot.org.il/en/register";
+  const YACHAD_APP = function (p) {
+    const a = p.app;
+    a.rolling = false;
+    a.deadlines = [
+      { label: "Rank the mechinot you applied to", date: "2026-12-04", type: "regular", note: "Applications for 2027–28 are open now through Yachad. By this date you rank the mechinot you applied to." },
+      { label: "Matching results", date: "2026-12-14", type: "other", note: "Yachad sends out the matches." },
+      { label: "Accept or turn down your placement", date: "2026-12-23", type: "other", note: "Last day to answer your match." },
+    ];
+    a.portal = { url: YACHAD_SRC, label: "Yachad application (one form for every mechina)", parts: [
+      "One Yachad form: pick any of the mechinot (Yachad suggests 5 or 6)",
+      "Page 1: your own email (not a parent's) and mobile, home address, citizenship, passport number and expiry, school, graduation date, youth movements, and a parent's contact details and job",
+      "Each mechina you pick then contacts you, usually within a few days, often with its own questionnaire",
+      "Interviews (most mechinot: two, on Zoom)",
+      "Rank the mechinot that you applied to",
+      "Masa registration (masaisrael.org), once accepted",
+    ] };
+    a.essays = { verified: true, items: [], note: "The Yachad form has no essays. Each mechina usually sends its own personal questionnaire, and the questions differ." };
+    a.interview = { required: true, format: "Most mechinot hold two interviews on Zoom; the format can vary.", note: null };
+    a.fees = Object.assign({}, a.fees, { application: "None listed", note: "Tuition only; each mechina sets its own." });
+    a.aid = { program: ["Yachad itself offers no loans or credit"], outside: [MASA_GRANT, FEDERATION] };
+    a.decision = Object.assign({}, a.decision, { release: "2026-12-14", commit: "2026-12-23", note: "Each mechina decides on its own whether to accept you. Yachad then matches you to the one you ranked highest among those that accepted you. If none accepts you, there is no match. Israeli citizens living abroad have special rules about the draft: Yachad asks them to get in touch (yachad@mechinot.org.il)." });
+    if (!/basic Hebrew/.test(p.audience || "")) p.audience = (p.audience ? p.audience.replace(/\.?$/, ". ") : "") + "Through Yachad: for 18-year-old high school graduates, and basic Hebrew is required.";
+    if (p.sources.indexOf(YACHAD_SRC) < 0) p.sources.push(YACHAD_SRC);
+  };
+  ["yachad-mechinot", "aderet", "arava", "beeri", "beit-yisrael-mechina", "dror", "five-fingers", "haemek", "hannaton", "haviva-reik", "lachish", "meitzar", "melach-haaretz", "nachshon", "rabin", "rakia", "tavor", "telem-jaffa"].forEach(function (id) {
+    REPLY(id, function (p) {
+      const keep = id === "beit-yisrael-mechina" ? p.app.portal.parts.filter(function (x) { return /Open house/.test(x); }) : [];
+      YACHAD_APP(p);
+      p.app.portal.parts = p.app.portal.parts.concat(keep);
+    });
+  });
+  // Tuition and places from each mechina's Yachad profile, where they differ from what the site had.
+  REPLY("meitzar", function (p) { p.costUSD = 19600; p.costText = "$19,600 tuition (Yachad profile, Nov 2026)."; });
+  REPLY("telem-jaffa", function (p) {
+    p.costUSD = 18000; p.costText = "$18,000 tuition (Yachad profile, Nov 2026).";
+    p.app.deadlines.unshift({ label: "Telem online info session", date: "2026-12-13", type: "other", note: "5 PM Israel time. The last of Yachad's online info sessions this year." });
+  });
+  REPLY("tavor", function (p) { p.costUSD = 22000; p.costText = "$22,000 tuition (Yachad profile, Nov 2026)."; });
+  REPLY("haemek", function (p) { p.costUSD = null; p.costText = "₪58,000 tuition (Yachad profile, Nov 2026)."; p.base = "Kfar Ruppin, Gilboa and Menahamia"; });
+  REPLY("rabin", function (p) { p.costUSD = null; p.costText = "₪53,000 tuition (Yachad profile, Nov 2026)."; });
+  // Nachshon: its Yachad profile (Nov 30, 2026).
+  REPLY("nachshon", function (p) {
+    p.base = "3 campuses: Lehavim and Sderot in the northern Negev, Mikveh Israel in central Israel";
+    p.costText = "₪60,000 tuition (Yachad profile, Nov 2026).";
+    p.website = "https://m-nachshon.org.il/"; delete p.websiteLabel;
+    p.blurb = "The first non-Orthodox mechina, and the first to take international students. Pluralistic and co-ed, all in Hebrew. 'In' weeks on campus (lectures, and volunteering every week) alternate with 'out' weeks of bus tours and hikes around Israel. Classes cover education, philosophy, politics, economics, Bible and Israeli society, with a focus on leadership, Zionism and Jewish identity. Committees run almost everything, and the group decides together.";
+    p.highlights = ["The first non-Orthodox mechina", "In weeks on campus, out weeks hiking Israel", "Students plan weeks and teach the group"];
+    if (p.sources.indexOf("https://m-nachshon.org.il/") < 0) p.sources.push("https://m-nachshon.org.il/");
+  });
+
+  // ---------- Israel Central Station check, 2026-11-30 ----------
+  // Every program's ICS page, compared with the site. Only used where the site had no figure, or ICS shows a
+  // newer year; a program's own word (email, application form) or Yachad's profiles still win. Each change
+  // adds its ICS page as a source.
+  const ICS = "https://www.israelcentralstation.com/program/";
+  const ICS_FIX = function (id, slug, fn) {
+    REPLY(id, function (p) {
+      fn(p, p.app);
+      const u = ICS + slug;
+      if (p.sources.indexOf(u) < 0) p.sources.push(u);
+    });
+  };
+  ICS_FIX("aardvark", "aardvark-israel-classic", function (p, a) {
+    p.costText = "Classic: $26,990 year / $14,990 semester (2027–28). Tech and Culinary: $31,990 year / $19,490 semester. Service: $21,990 year / $12,990 semester. Meals and flights not included.";
+    a.fees.application = "$100";
+    ["aardvark-israel-tech", "aardvark-israel-culinary", "aardvark-israel-service"].forEach(function (x) { if (p.sources.indexOf(ICS + x) < 0) p.sources.push(ICS + x); });
+  });
+  ICS_FIX("ashreinu", "yeshivat-ashreinu", function (p) { p.costUSD = 38000; p.costText = "$38,000 before Masa grants (2026–27 price)."; });
+  ICS_FIX("hakotel", "yeshivat-hakotel", function (p) { p.costUSD = 34500; p.costText = "$34,500 before Masa grants (2026–27, northern-hemisphere session). Confirm other fees with the yeshiva."; });
+  ICS_FIX("kby", "yeshivat-kerem-b-yavneh", function (p) { p.costUSD = 30000; p.costText = "$30,000 before Masa grants (2026–27 price)."; });
+  ICS_FIX("lindenbaum", "midreshet-lindenbaum-overseas-program", function (p) { p.costUSD = 42500; p.costText = "$42,500 before Masa grants (2026–27 price)."; });
+  ICS_FIX("migdal-oz", "midreshet-migdal-oz-overseas-program", function (p) { p.costUSD = 36000; p.costText = "$36,000 before Masa grants (2026–27 price)."; });
+  ICS_FIX("migdal-hatorah", "yeshivat-migdal-hatorah", function (p) { p.costUSD = 35500; p.costText = "$35,500 for 2026–27, including room, board, trips and seminars."; });
+  ICS_FIX("michlalah", "michlalah-yerushalayim-machal", function (p, a) {
+    p.costUSD = 35000;
+    p.costText = "$35,000 for 2027–28, including library fees, field trips, school shabbatonim, the dorm, one main meal on school days and all Shabbat meals on campus.";
+    a.fees.application = "$150 (non-refundable)";
+  });
+  ICS_FIX("nativ", "nativ-college-leadership-program", function (p) { p.costUSD = 29990; p.costText = "$29,990 for 2026–27 before the Masa grant: housing, medical insurance, trips, ulpan and classes. Meals and airfare not included."; });
+  ICS_FIX("ytva", "yeshivat-torah-v-avodah-ytva", function (p) { p.costUSD = 39500; p.costText = "$39,500 before Masa grants (2026–27 price) · $4,000 non-refundable registration fee after acceptance"; });
+  ICS_FIX("bar-ilan-xp", "israel-xp-at-bar-ilan-university", function (p) { p.costUSD = 29500; p.costText = "$29,500 for 2026–27. Airfare, health insurance and the optional meal plan are extra."; });
+  ICS_FIX("shnat-netzer", "netzer-shnat", function (p) { p.costUSD = 21500; p.costText = "Full Shnat $21,500 · Half Shnat $17,500 · Short Program $5,500"; });
+  ICS_FIX("shnat-betar", "shnat-betar", function (p) { p.costUSD = 16700; p.costText = "English track $16,700 (Jan–Aug 2027) · Amlat track $19,000 (Mar–Nov 2027), before Masa grants. Paid through your country's Shnat coordinator."; });
+  ICS_FIX("hanoar-hatzioni", "hanoar-hatzioni-shnat-hachshara", function (p) { p.costText = "$18,200–$18,900 before Masa grants or scholarships (2027 sessions)"; });
+  ICS_FIX("habonim-workshop", "habonim-dror-workshop", function (p) { p.costUSD = 24750; p.costText = "$24,750 for Workshop 76 (2026–27); the Workshop 77 price (Sep 2027 – May 2028) isn't announced yet. Includes food and housing."; });
+  ICS_FIX("kol-ami", "kol-ami-kibbutz-bachan", function (p) {
+    p.costUSD = 13000;
+    p.costText = "$13,000 at the Bachan and Kiryat Yearim campuses, $15,000 at Kibbutz Amir (Kol Ami's prices, before Masa), including room, board, tuition and activities. Beit Rimon and Afikim fees aren't published.";
+  });
+  ICS_FIX("ba-torani", "torani", function (p) { p.costText = "Bnei Akiva UK programme and flight fee: £3,100 with the group flight, or £2,350 if you book your own (5787 payment form; the WBA Torani page says £3,000 / £2,300). The yeshiva or midrasha's own tuition is separate and paid to it directly."; });
+  ICS_FIX("ba-mta", "mta", function (p) { p.costText = p.costText + " · the 2027 session (Feb 2, 2027 – Jan 2, 2028) is listed at $35,385 before Masa grants"; });
+  ICS_FIX("ein-hanetziv", "midreshet-ein-hanetziv-gap-year", function (p, a) { p.costText = "Full tuition not published. $1,000 enrollment fee."; a.fees.deposit = "$1,000 enrollment fee"; });
+  ICS_FIX("mtva", "mtva-midreshet-torah-v-avodah", function (p, a) { p.costText = "Total tuition not published. Its refund policy lists a $5,000 non-refundable registration fee."; a.fees.deposit = "$5,000 registration fee (non-refundable)"; });
+  ICS_FIX("torah-tech", "masa-torah-tech", function (p) { p.costText = "Not published: families email office@torahtech.co for tuition. (Listed at $40,000 for 2026–27 before Masa grants; Masa's 2025–26 listing showed $38,000.)"; });
+  ICS_FIX("mmy", "mmy-michlelet-mevaseret-yerushalayim", function (p, a) {
+    a.decision = Object.assign({}, a.decision, { release: "2027-02-20", commit: "2027-02-25", note: "A written entrance exercise runs Dec 14–24, 2026. Acceptances go out Feb 20–21, 2027; register and pay the non-refundable deposit by Feb 25, 2027 at 23:59 Israel time. Dates can change." });
+  });
+
+  // Aardvark (its Early Bird mailing, Nov 30, 2026): the 2027-28 Early Bird offer and the deposit terms.
+  REPLY("aardvark", function (p) {
+    const a = p.app;
+    a.deadlines = [
+      { label: "Early Bird: start the application + $5,000 deposit", date: "2026-12-15", type: "priority", note: "Start your 2027–28 application and pay the standard $5,000 deposit by Dec 15, 2026 to get a free 5–7 day international trip during the program (Italy, UAE, Ethiopia or China). For programs starting in August. Service Track: no trip; the bonus is a linens package and a SIM card with monthly data." },
+      { label: "Rolling admissions", date: null, type: "rolling", note: "After the Early Bird, spots still fill on a first-come basis. Apply early." },
+    ];
+    a.portal = Object.assign({}, a.portal, { url: "https://aardvarkisrael.com/applynow/", label: "Aardvark application (2027–28)", parts: ["Basic information and your track first (the other forms can wait)", "Track & add-on selection", "$5,000 deposit (refundable until June 1, 2027)", "Masa registration (masaisrael.org)"] });
+    a.fees = Object.assign({}, a.fees, { deposit: "$5,000 (every student pays it), 100% refundable until June 1, 2027" });
+    ["https://aardvarkisrael.com/applynow/", "Aardvark Israel (Early Bird offer, Nov 30, 2026)"].forEach(function (s) { if (p.sources.indexOf(s) < 0) p.sources.push(s); });
+  });
 
   // Derech Institute: what Derech told us in a call (Nov 2026), plus its own site's FAQ and application page.
   // Derech says no written letter is needed, only a reference it can call (its site still says "letters").
@@ -4496,14 +4622,17 @@
   REPLY("derech-institute", function (p) {
     const a = p.app;
     p.blurb = "A Jerusalem yeshiva for motivated, wholesome students (often from NCSY) who want to grow but may not have the background for a regular yeshiva. Founded by Rabbi Brickman in the late 1990s, it builds learning skills, teaches the hows and whys of Judaism in a warm, non-judgmental atmosphere, and sets goals around each student's strengths. About 20 students a year, from public schools, day schools and yeshiva high schools, on the Ohr Somayach campus. Language: English.";
-    a.portal = { url: "https://ohr.edu/forms/start.php?progid=3", label: "Derech application (on the Ohr Somayach site)", parts: ["Free application on Derech's own site (not the joint yeshiva application)", "Passport-style photo", "A short essay, inside the application", "One reference Derech can call", "Interview: in person, or on Zoom from out of town", "Registration form and $1,500 deposit once accepted", "Masa registration (masaisrael.org)"] };
-    a.essays = { verified: false, items: [], note: "The application includes a short essay. Derech hasn't published the prompt; it shows once you start the application." };
+    a.portal = { url: "https://ohr.edu/forms/start.php?progid=3", label: "Derech application (on the Ohr Somayach site)", parts: ["Free application on Derech's own site (not the joint yeshiva application)", "Passport-style photo", "Passport copy (all your passports, if more than one)", "Family, Jewish background, school and medical information", "An essay of at least 300 words", "Two references Derech can call (no written letters)", "Interview: in person, or on Zoom from out of town", "Registration form and $1,500 deposit once accepted", "Masa registration (masaisrael.org)"] };
+    a.essays = { verified: true, items: [{ prompt: "My Jewish educational background and how I relate to Judaism.", limit: "At least 300 words" }], note: "One essay, inside Derech's application form." };
     a.interview = { required: true, format: "In person if you can; on Zoom if you're out of town.", note: "Derech reads your application for red flags, calls your reference, then interviews you. Interviews usually run from late January to early February." };
-    a.recs = { count: 1, from: "No written letter: one reference Derech can call, who will vouch strongly for you.", note: null };
+    a.recs = { count: 2, from: "Two references, such as rabbis, NCSY directors or community leaders (not family or friends). Derech calls them; no written letters are needed.", note: "Give each one's name, address, phone and how they know you." };
     a.fees = Object.assign({}, a.fees, { application: "Free", deposit: "$1,500, nonrefundable; counts as your first tuition payment", note: "Sent to Derech's New York office with the signed registration form, after you're accepted." });
     a.aid = { program: ["Derech works with NCSY, Olami Launch, Oorah and the Jeff Seidel Student Center scholarships", "FAFSA, through Derech's joint programs with Yeshiva University and Hebrew Theological College"], outside: [MASA_GRANT, FEDERATION] };
     a.deadlines = [{ label: "Interviews", date: null, type: "other", note: "Usually late January to early February. Derech hasn't set a fixed application deadline; apply before interview season." }];
-    a.decision = Object.assign({}, a.decision, { note: "Derech's admissions committee reviews your application. If you're accepted, you get a welcome email with the registration form." });
+    a.decision = Object.assign({}, a.decision, { note: "Derech's admissions committee reviews your application. If you're accepted, you get a welcome email with the registration form. If you don't get an email confirming your application within a week, write to derech@ohr.edu." });
+    p.costUSD = 32500;
+    p.highlights = ["For NCSY and public-school students ready to grow", "About 20 students, with a tutor for each first-year", "On the Ohr Somayach campus in Jerusalem"];
+    p.costText = "$32,500 tuition for the school year, per Derech's current application form, before Masa grants. Medical insurance is extra and required, and private tutoring, if Derech and your parents agree you need it, is about $2,500 more. (The FAQ on Derech's site still lists $28,500 for 2025-26.)";
     ["https://derechyeshiva.org/faqs/", "https://ohr.edu/forms/start.php?progid=3", DERECH_SOURCE].forEach(function (s) { if (p.sources.indexOf(s) < 0) p.sources.push(s); });
   });
 
@@ -4613,6 +4742,90 @@
     highlights: ["New campus in central Jerusalem (2026)", "Six Gemara shiur levels", "Shabbatot in communities around Israel"],
     sources: ["https://www.orayta.org/contact-us.html", "https://www.instagram.com/p/DezFZcvO1UQ/"],
   });
+
+  // ---------- The two joint applications, read page by page (Nov 30, 2026) ----------
+  // These run after every reply above, so they apply to each school on the joint application.
+  const docs = function (list) { return list.map(function (d) { return { name: d[0], note: d[1], isPassport: !!d[2] }; }); };
+  const onSem = function (p) { return p.id !== "michlalah" && /Joint Sem/i.test(p.app.portal.label + " " + JSON.stringify(p.app.deadlines)); };
+  programs.filter(onSem).forEach(function (p) {
+    p.app = JSON.parse(JSON.stringify(p.app));
+    const a = p.app;
+    a.rolling = false;
+    a.deadlines = [{ label: "Joint Seminary Application", date: "2026-12-06", type: "regular", note: "Sunday, Dec 6, 2026. You can edit a submitted application until then, and the seminaries see the changes. Applying late: ask the seminary first; if it agrees, you can still apply through the site." }];
+    a.portal = { url: "https://www.applytosem.org/", label: "Joint Seminary Application (applytosem.org)", parts: [
+      "One application for 21 seminaries: apply to as many as you like, and add more later (each one sees your other schools)",
+      "Fill it in yourself, in your own name, after verifying a personal email (not a school one)",
+      "Personal info, picture, passport scan, birth certificate, family details, education, extracurriculars, references, family in Israel, essay, medical info, signatures",
+      "$10 site fee, then $125 to each seminary",
+      "Each seminary's own interview",
+      "Masa registration (masaisrael.org)",
+    ] };
+    a.essays = { verified: true, note: "Both are written inside the Joint Seminary Application. A resume is optional.", items: [
+      { prompt: "Personal statement: a short autobiographical sketch (your family, community, fun facts, anything not covered elsewhere).", limit: "Up to 250 words" },
+      { prompt: "Personal essay, in English or Hebrew, on one of: A crucial moment in your life: would you go back and change it? Why or why not, and how? · A time your religious identity was challenged: how did you respond, and would you respond the same way today? · A quotation that captures the \"essential you,\" and why. · The person or event that most influenced your Jewish development.", limit: "Choose one; no word limit listed" },
+    ] };
+    a.recs = { count: 2, from: "At least two referees (a third is optional). You give each one's name, position, phone, email and relationship, and the site emails them to write the letter online.", note: "You choose once, for every school, whether to waive your right to read the letters. You can add your guidance counselor's email so they hear when letters arrive." };
+    a.fees = Object.assign({}, a.fees, { application: "$125 per seminary, paid to each school, plus a one-time $10 site fee (non-refundable)", note: "The site fee doesn't take Amex or Diners. Disputing the charge cancels the application, and reopening it costs $50." });
+    a.documents = docs([
+      ["High school transcript (and college, if any)", "Your high school usually uploads it straight into the system. UK students: GCSE results or predicted A-levels."],
+      ["Medical form", "Download it from the site, have a doctor fill it in, then upload it. Some seminaries won't review an application without it."],
+      ["Medical questionnaire", "In the application: diet, allergies, chronic conditions, mental health history, medications and hospitalizations."],
+      ["Passport scan (the 2 main pages)", "Not needed for the first submission; enter N/A for the number until you have it. Masa: valid at least 6 months after entry and throughout your stay.", true],
+      ["Birth certificate", "Uploaded in the application. Also needed for the A/2 visa."],
+      ["Recent photo", "Uploaded in the application."],
+      ["Signatures from you and a parent or guardian", "In the application."],
+      ["Masa registration confirmation", "Needed to receive the Masa grant."],
+    ]);
+    if (p.sources.indexOf("https://www.applytosem.org/") < 0) p.sources.push("https://www.applytosem.org/");
+  });
+
+  // The Joint Yeshiva Application (yeshivaapplication.org): 24 men's yeshivot.
+  const JYA_FEE = { reishit: "$0", "torat-shraga": "$110", "yishrei-lev": "$125", orayta: "$150", "mevaseret-zion": "$175" };
+  const JYA_EXTRA = {
+    "eretz-hatzvi": ["Which colleges you're applying to."],
+    "har-etzion": ["Details of your past trips to Israel.", "Which colleges you're applying to."],
+    hakotel: ["What interests you about Hakotel? (required)", "Optional: alumni you know, friends you'd like to room with, and friends you'd like as a chavrusa."],
+    kby: ["Family members who attended KBY, and their years.", "Why KBY?", "The name of your 12th-grade Rebbe."],
+    ashreinu: ["One paragraph: why Ashreinu?", "Also required: other yeshivot you're applying to, colleges, plans for this summer and after Israel, medical or personal issues, any neurological or neurodevelopmental diagnosis or ASD, past Israel visits, whether you'll apply for financial aid, and how you heard about Ashreinu.", "Optional: your Jewish background (schools, camps, youth groups, trips), achievements, and interest in the Pre-Army Mechina Track."],
+  };
+  const onJya = function (p) { return p.id !== "derech-institute" && /Joint Yeshiva Application|yeshivaapplication\.org/i.test(p.app.portal.label + " " + p.app.portal.url); };
+  programs.filter(onJya).forEach(function (p) {
+    p.app = JSON.parse(JSON.stringify(p.app));
+    const a = p.app;
+    a.rolling = false;
+    a.deadlines = [{ label: "Joint Yeshiva Application", date: "2027-01-10", type: "regular", note: "The site's How To Use page says Sunday, Jan 10, 2027 at 23:59 Pacific (Jan 11, 9:59 Israel time); its school list shows Jan 15, 2027. Plan on Jan 10, and ask admin@yeshivaApplication.org which is right. After the deadline, you can still apply if the yeshiva agrees." }];
+    a.portal = { url: "https://www.yeshivaapplication.org/", label: "Joint Yeshiva Application (yeshivaapplication.org)", parts: [
+      "One application for 24 yeshivot: apply to as many as you like",
+      "Fill it in yourself, in your own name, after verifying a personal email (not a school one)",
+      "The main essay, uploaded in Document Uploads, plus any questions this yeshiva adds",
+      "At least 2 references, emailed by the system",
+      "Each yeshiva's own application fee (it won't review you until you pay)",
+      "Masa registration (masaisrael.org)",
+    ] };
+    a.essays = { verified: true, note: "The main essay is the same for every yeshiva on the joint application." + (JYA_EXTRA[p.id] ? " This yeshiva adds its own questions." : ""),
+      items: [{ prompt: "Why do you want to learn in Israel?", limit: "Uploaded as a document" }].concat((JYA_EXTRA[p.id] || []).map(function (q) { return { prompt: q, limit: "Yeshiva's own question" }; })) };
+    a.recs = { count: 2, from: "At least two references (up to four): you give each one's name, position, phone and email, and the system emails them.", note: "You get an email as each one arrives, and your main page shows the count. There's an optional field for an Israel guidance counselor." };
+    a.fees = Object.assign({}, a.fees, { application: (JYA_FEE[p.id] || "$100") + " (paid to the yeshiva" + (JYA_FEE[p.id] ? ")" : "; $100 at most yeshivot on the joint application)"), note: "By card or check; some yeshivot take only one. Payments can take a few days to show, especially near the deadline." + (p.id === "hakotel" ? " To pay by check, or as a UK student, email office@hakotel.org.il." : "") });
+    a.documents = docs([
+      ["High school transcript", "Your school usually uploads it through its own access; ask your guidance counselor."],
+      ["Medical form", "Download it from the site and have a doctor sign it. Due by the deadline."],
+      ["Passport scan", "You can submit without it and enter N/A for the number until you have one. Masa: valid at least 6 months after entry and throughout your stay.", true],
+      ["Birth certificate scan", "Uploaded in the application. Also needed for the A/2 visa."],
+      ["Passport or yearbook photo", "Uploaded in the application."],
+      ["Masa registration confirmation", "Needed to receive the Masa grant."],
+    ]);
+    if (p.id === "lev-hatorah") a.decision = Object.assign({}, a.decision, { note: "Lev HaTorah follows the MIPAC guidelines: once it accepts you, it holds your place until an agreed date in March (its page still shows a 2017 date, so ask)." });
+    if (p.sources.indexOf("https://www.yeshivaapplication.org/") < 0) p.sources.push("https://www.yeshivaapplication.org/");
+  });
+
+  // Israel XP at Bar-Ilan: its 2027-28 application form (read Nov 30, 2026).
+  (function (p) {
+    const a = p.app;
+    a.portal = { url: p.website, label: "Israel XP application (2027–28 school year form)", parts: ["Personal and family information (including passport number and Social Security number; enter 0 if you don't have them yet)", "Academic information: schools, GPA and SAT/ACT scores (0 if not taken yet)", "Two references", "Optional attachments (resume, test scores, anything helpful)", "$180 application fee (Visa or MasterCard)", "Masa registration (masaisrael.org)"] };
+    a.essays = { verified: true, items: [], note: "The form has no essay. It asks how you heard about Israel XP, what other gap year programs you're considering, and about NCSY and summer camp." };
+    a.recs = { count: 2, from: "At least one rabbi or youth advisor and one Israel advisor or teacher. You give their name and email.", note: "Israel XP contacts them for a short online survey, or they can send a letter instead." };
+    a.fees = Object.assign({}, a.fees, { application: "$180" });
+  })(programs.find(function (p) { return p.id === "bar-ilan-xp"; }));
 
   // Every program gets the standard documents list and the dual-citizen visa note.
   programs.forEach(function (p) {

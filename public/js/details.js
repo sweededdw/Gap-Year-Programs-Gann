@@ -402,10 +402,15 @@ window.GYF_DETAILS = {
       sources: ["https://www.worldbneiakiva.org/mta"],
     },
     "yachad-mechinot": {
-      week: "Discussion-based classes on Israeli society, Zionist history, Jewish studies and identity, plus volunteering in public schools and after-school programs, visits with the elderly and special projects. All in Hebrew, with Israeli peers.",
+      week: "It depends on the mechina you choose. Typically: discussion-based classes on Israeli society, Zionist history, Jewish studies and identity, plus volunteering in public schools and after-school programs, visits with the elderly and special projects. All in Hebrew, with Israeli peers.",
       housing: "You live with your mechina group, which governs itself through committees, a shared budget and planning its own trips and culture.",
       trips: "Seminars in different parts of Israel; some mechinot hike the Israel National Trail.",
-      sources: ["https://mechinot.org.il/en/yachad"],
+      // Schedules, tuition and the rest vary by mechina; Yachad's own pages compare them.
+      downloads: [
+        { label: "Compare Yachad mechinot", url: "https://mechinot.org.il/en/yachad/m", note: "schedule, tuition and details for each mechina, on mechinot.org.il" },
+        { label: "Intro video", url: "https://www.youtube.com/watch?v=9vZbUzYSrFg", note: "on YouTube" },
+      ],
+      sources: ["https://mechinot.org.il/en/yachad", "https://mechinot.org.il/en/yachad/m"],
     },
     "tzofim-sherut": {
       week: "Your service placement: community centers, a local Tzofim chapter, after-school programs, or schools as a social counselor or assistant teacher, alongside Israeli Tzofim alumni.",
@@ -513,6 +518,24 @@ window.GYF_DETAILS = {
     ],
     sources: ["https://aishgesherwomen.com/faq/", "https://aishgesherwomen.com/meet-your-faculty/"],
   };
+
+  // Housing from Israel Central Station (Nov 30, 2026), for programs whose pages had none.
+  [["havineini", "Dormitory with porches, a patio and a student kitchen."],
+   ["michlalah", "Air-conditioned, apartment-style dorms, 2–3 students per room, with a kitchen and shared eating area. An Eim Bayit and madrichot live on campus around the clock; the campus has a pool, basketball court, library and student lounge."],
+   ["midreshet-lev", "New apartment buildings in Neve Shamir (Ramat Beit Shemesh), with three home-cooked meals each school day. (Masa lists university dorms; ask which is current.)"],
+   ["ytva", "Yeshiva dormitories; dorm life is part of the program."]].forEach(function (x) {
+    P[x[0]] = P[x[0]] || {};
+    if (!P[x[0]].housing) P[x[0]].housing = x[1];
+  });
+
+  // Nachshon: its Yachad profile (Nov 30, 2026).
+  P.nachshon = Object.assign(P.nachshon || {}, {
+    week: "Alternating weeks. 'In' weeks on campus: lectures on education, philosophy, politics, economics, Bible and Israeli society, plus volunteering every week. 'Out' weeks: bus tours and hikes around Israel.",
+    staff: "Students run the year: they plan 'student weeks', invite the guest lecturers and each teach a class to the group. Committees run almost everything, and the group decides by democratic discussion.",
+    trips: "'Out' weeks of bus tours and hikes around Israel.",
+    sources: ["https://mechinot.org.il/en/yachad/m"],
+  });
+  P.nachshon.week = P.nachshon.week + " Volunteering includes tutoring Ethiopian and Bedouin youth, public advocacy with local officials, and visits to the elderly and to hospitals.";
 
   // Derech Institute: its published daily schedule and pages, plus a call with the program (Nov 2026).
   P["derech-institute"] = {

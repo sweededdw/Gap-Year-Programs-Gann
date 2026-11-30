@@ -45,7 +45,7 @@ window.GYF_TIME = {
   "ba-torani":    { rel: 30, acad: 0, intern: 0, vol: 3, other: 6, pub: [], note: "Most of the year at a partner yeshiva or midrasha, plus Bnei Akiva seminars and a kibbutz stint." },
   "ba-mta":       { rel: 30, acad: 0, intern: 0, vol: 4, other: 6, pub: [], note: "Intensive learning at partner institutions, plus seminars, Sar-El and summer volunteering." },
   mtva:           { rel: 25, acad: 0, intern: 4, vol: 6, other: 6, pub: [], note: "Beit midrash learning plus service learning, internships, kibbutz and Learn-and-Tour days." },
-  "yachad-mechinot": { rel: 2, acad: 10, intern: 0, vol: 10, other: 12, pub: [], note: "Discussion-based learning (in Hebrew), community volunteering, seminars and running the group." },
+  // (No "yachad-mechinot" entry: its schedule varies by mechina, so one chart would mislead.)
   "tzofim-sherut":   { rel: 0, acad: 0, intern: 0, vol: 30, other: 4, pub: [], note: "A full-time service placement in schools, community centers or a Tzofim chapter." },
   "garin-tzabar":    { rel: 0, acad: 10, intern: 0, vol: 0, other: 12, pub: [], note: "Hebrew study and aliyah/IDF preparation before enlisting." },
   "shnat-betar":     { rel: 2, acad: 12, intern: 0, vol: 6, other: 12, pub: [], note: "A four-month leadership course, then Marva, seminars and volunteering." },
