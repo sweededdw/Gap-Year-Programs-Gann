@@ -4590,7 +4590,7 @@
   ICS_FIX("shnat-netzer", "netzer-shnat", function (p) { p.costUSD = 21500; p.costText = "Full Shnat $21,500 · Half Shnat $17,500 · Short Program $5,500"; });
   ICS_FIX("shnat-betar", "shnat-betar", function (p) { p.costUSD = 16700; p.costText = "English track $16,700 (Jan–Aug 2027) · Amlat track $19,000 (Mar–Nov 2027), before Masa grants. Paid through your country's Shnat coordinator."; });
   ICS_FIX("hanoar-hatzioni", "hanoar-hatzioni-shnat-hachshara", function (p) { p.costText = "$18,200–$18,900 before Masa grants or scholarships (2027 sessions)"; });
-  ICS_FIX("habonim-workshop", "habonim-dror-workshop", function (p) { p.costUSD = 24750; p.costText = "$24,750 for Workshop 76 (2026–27); the Workshop 77 price (Sep 2027 – May 2028) isn't announced yet. Includes food and housing."; });
+  ICS_FIX("habonim-workshop", "habonim-dror-workshop", function (p) { p.costUSD = 24750; p.costText = "$24,750 for Workshop 76 (2026–27). The Workshop 77 price (Sep 2027 – May 2028) was due in fall 2026 but isn't posted yet. Includes food and housing; subsidies and scholarships are available."; });
   ICS_FIX("kol-ami", "kol-ami-kibbutz-bachan", function (p) {
     p.costUSD = 13000;
     p.costText = "$13,000 at the Bachan and Kiryat Yearim campuses, $15,000 at Kibbutz Amir (Kol Ami's prices, before Masa), including room, board, tuition and activities. Beit Rimon and Afikim fees aren't published.";
@@ -4641,6 +4641,15 @@
     ] };
   };
   ["galil-plus", "galil", "shvilim"].forEach(function (id) { REPLY(id, GALIL_ELYON_APP); });
+
+  // Habonim Dror Workshop: its Workshop page (read Nov 30, 2026).
+  REPLY("habonim-workshop", function (p) {
+    const a = p.app;
+    p.blurb = "A Labor Zionist youth movement year in three parts: Shorashim at Kibbutz Ein HaShofet in the north, Anafim living on your own in Tel Aviv while volunteering with Israeli youth, and Adama as camp counselors in South Africa followed by farm work on Kibbutz Ravid. Includes a week in Poland, a World Habonim Dror gathering and a conflict seminar week in Jerusalem. Many alumni go on to work at Habonim Dror's six North American camps.";
+    a.portal = { url: "https://form.jotform.com/262104123377146", label: "Workshop 77 application", parts: ["Online application (Jotform)", "Masa registration (masaisrael.org)"] };
+    a.aid = { program: ["Habonim Dror subsidies and scholarships (ask through hdnaisrael.org/contact)"], outside: a.aid.outside };
+    if (p.sources.indexOf("https://form.jotform.com/262104123377146") < 0) p.sources.push("https://form.jotform.com/262104123377146");
+  });
 
   // Aardvark (its Early Bird mailing, Nov 30, 2026): the 2027-28 Early Bird offer and the deposit terms.
   REPLY("aardvark", function (p) {

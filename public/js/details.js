@@ -163,10 +163,10 @@ window.GYF_DETAILS = {
       housing: "Shorashim: communal living on a northern kibbutz. Anafim: a group apartment in Tel Aviv chosen for safety and transport. Adama: Kibbutz Ravid for the farm-work portion.",
       meals: "Included. On kibbutz most meals are in the dining hall with members.",
       shabbat: "Friday and Saturday are Shabbat, a free weekend or a seminar.",
-      trips: "A week in Poland, a week-long Jerusalem conflict seminar, tours around Israel, and several weeks in Cape Town counseling at Habonim Dror South Africa's camp. Included except airfare.",
+      trips: "A week in Poland, a World Habonim Dror gathering, a week-long Jerusalem conflict seminar, tours around Israel, and several weeks in Cape Town counseling at Habonim Dror South Africa's camp. Included except airfare.",
       staff: "One to three madrichim working with Israeli coordinators and the Philadelphia office, 2–5 educators on site during Shorashim, regular visits during Anafim, and a 24-hour contact.",
-      included: "2027–28 tuition will be announced in fall 2026. It covers housing, meals, ground transport, local health insurance, the South Africa trip, Poland, Hebrew lessons and programming; airfare isn't included.",
-      internships: { offered: true, how: "Educational volunteering (messimot) rather than internships: in Anafim you learn the placements at the start and are paired with at least one other member, with weekly guidance.", hours: "Sunday, Tuesday and Wednesday in Anafim; daily farm work on Kibbutz Ravid.", sectors: ["Israeli youth", "Schools", "Youth clubs", "Habonim Dror South Africa camp", "Kibbutz Ravid farm work"] },
+      included: "2027–28 tuition was due in fall 2026 but isn't posted yet; subsidies and scholarships are available. It covers housing, meals, ground transport, local health insurance, the South Africa trip, Poland, Hebrew lessons and programming; airfare isn't included.",
+      internships: { offered: true, how: "Educational volunteering (messimot) rather than internships: in Anafim you learn the placements at the start and are paired with at least one other member, with weekly guidance.", hours: "Sunday, Tuesday and Wednesday in Anafim; daily farm work on Kibbutz Ravid.", sectors: ["Israeli youth", "Schools", "Youth clubs", "Habonim Dror South Africa camp", "Kibbutz Ravid farm work", "Work in Arab villages"] },
       tracks: [
         { name: "Shorashim (2.5 months)", desc: "Northern kibbutz: Hebrew, Jewish and Zionist history, Sipur Ami, volunteering and travel." },
         { name: "Anafim (3.5 months)", desc: "Live independently in Tel Aviv, volunteer with Israeli youth and train as leaders." },
