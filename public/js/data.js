@@ -4651,6 +4651,31 @@
     if (p.sources.indexOf("https://form.jotform.com/262104123377146") < 0) p.sources.push("https://form.jotform.com/262104123377146");
   });
 
+  // Habonim Dror Australia's Shnat page (read Nov 30, 2026).
+  REPLY("hdoz-shnat", function (p) {
+    p.blurb = "Habonim Dror Australia's Socialist-Zionist movement year, about 40 participants, training leaders for the movement. You live day to day in small groups (kvutzot) that set their own culture and norms, with leadership training at the Machon LeMadrichei Chul, kibbutz living, volunteering and immersion in Israeli society.";
+    p.length = "10 months (Jan 27 – Nov 26, 2027); one line on its page says 9, so confirm";
+    p.app.deadlines = p.app.deadlines.concat([{ label: "Shnat info seminar", date: "2027-01-11", type: "other", note: "Jan 11–15, 2027." }]);
+    p.app.portal.parts = ["Register through Masa and choose \"Shnat Hachshara – HDOZ/HDAO 2027\" from the list", "$50 Masa registration deposit (returned when you finish the program)"];
+  });
+  // Diaspora Yeshiva's gap year page, About, Contact and application form (read Nov 30, 2026).
+  REPLY("diaspora-yeshiva", function (p) {
+    const a = p.app;
+    p.name = "Diaspora Yeshiva Toras Yisrael (Yeshiva-B.A. Gap Year)";
+    p.base = "Mount Zion, just outside Zion Gate by the Old City, a few minutes' walk to the Kotel";
+    p.blurb = "Founded in 1965 by Rabbi Mordechai Goldstein and on Mount Zion since 1967, the first yeshiva for baalei teshuva. The gap year is for male high school graduates with no Torah background up to intermediate: 2–3 learning sessions a day fitted to you, one or two of them in-depth Talmud, and one period a day can go toward an accredited B.A., at your own pace, in a year or less. Language: English.";
+    p.credit = true;
+    p.costText = "Yeshiva: 5,600 NIS (about $1,800) a month, including learning, a shared room and three meals a day; subsidies if needed. The B.A. adds about $12,000.";
+    a.rolling = true;
+    a.portal = { url: p.website, label: "Diaspora Yeshiva application (its own; not the Joint Yeshiva Application)", parts: ["Online form: passport number, Jewish birth date, your Torah background, a rabbi reference, start date, who pays tuition, and whether you need an IDF exemption", "A meeting with a rabbi"] };
+    a.essays = { verified: true, items: [{ prompt: "Your Torah background.", limit: "1,000 characters max" }], note: "On the online form." };
+    a.recs = { count: 1, from: "A rabbi.", note: null };
+    a.interview = { required: true, format: "A meeting with a rabbi, after the online form.", note: null };
+    a.deadlines = [{ label: "Rolling admissions", date: null, type: "rolling", note: "No deadline is posted. The current start is fall 2026." }];
+    a.aid = { program: ["Yeshiva subsidies, if needed"], outside: a.aid.outside };
+    a.decision = Object.assign({}, a.decision, { note: "If you already know which college you'll attend, ask it about the B.A. before you enroll." });
+  });
+
   // Aardvark (its Early Bird mailing, Nov 30, 2026): the 2027-28 Early Bird offer and the deposit terms.
   REPLY("aardvark", function (p) {
     const a = p.app;

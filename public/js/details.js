@@ -528,6 +528,20 @@ window.GYF_DETAILS = {
     if (!P[x[0]].housing) P[x[0]].housing = x[1];
   });
 
+  // Diaspora Yeshiva: its gap year page (Nov 30, 2026).
+  P["diaspora-yeshiva"] = Object.assign(P["diaspora-yeshiva"] || {}, {
+    week: "2–3 learning sessions a day fitted to each student, one or two of them classic in-depth Talmud. One period a day can go to the B.A. Weekly classes at King David's Tomb, in the middle of the campus.",
+    meals: "Three meals a day, and three Shabbos meals every week at the yeshiva (or go out).",
+    trips: "Three trips a month around Israel, from Tzfat in the north to Eilat in the south. A sports pavilion overlooks the Temple Mount.",
+    tracks: [{ name: "Yeshiva-B.A.", desc: "An accredited B.A. from one of six partner universities, in a year or less. Majors: Jewish Studies, Business, Business Administration, Business Management, Marketing, Accounting, Computer Science, Data Science, Biotechnology, International Trade, Education, Criminal Justice, Cultural Studies, Human Development, Psychology, Liberal Arts and Liberal Studies. Alumni went on to grad school at NYU, Columbia, Georgetown, Penn, Emory, Toronto, Bar-Ilan and Baruch, among others." }],
+    sources: ["https://diasporayeshiva.com/"],
+  });
+  // Habonim Dror Australia's Shnat page (Nov 30, 2026).
+  P["hdoz-shnat"] = Object.assign(P["hdoz-shnat"] || {}, {
+    housing: "You live together in small groups (kvutzot), each setting its own culture and norms.",
+    sources: ["https://www.hdoz.com/shnat"],
+  });
+
   // Nachshon: its Yachad profile (Nov 30, 2026).
   P.nachshon = Object.assign(P.nachshon || {}, {
     week: "Alternating weeks. 'In' weeks on campus: lectures on education, philosophy, politics, economics, Bible and Israeli society, plus volunteering every week. 'Out' weeks: bus tours and hikes around Israel.",
