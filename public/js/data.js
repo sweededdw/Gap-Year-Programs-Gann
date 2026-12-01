@@ -1365,7 +1365,7 @@
       sources: ["https://www.israelcentralstation.com/program/aish-hatorah-gap-year"],
       _hl: ["Men's yeshiva · Jerusalem, Old City", "English-language Torah study", "$1,600 per month including room and board"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: Aimed at men 20+ (mostly 20-35). Flag if the quiz matches on age.
+    // AUDIT FLAG (2026-11-30), kept on the site with an 'Ages 20+' tag: Aimed at men 20+ (mostly 20-35). Flag if the quiz matches on age.
     {
       id: "shapells",
       name: "Shapell's / Yeshiva Darche Noam",
@@ -1626,7 +1626,7 @@
       sources: ["https://www.israelcentralstation.com/program/lev-aryeh"],
       _hl: ["Men's yeshiva · Jerusalem", "English"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: Its own site says it is 'not a gap-year program'; it requires an interview and farher and never mentions Masa.
+    // AUDIT FLAG (2026-11-30), hidden from the site (GYF_DATA.offSite): Its own site says it is 'not a gap-year program'; it requires an interview and farher and never mentions Masa.
     {
       id: "bircas-hatorah",
       name: "Yeshivat Bircas HaTorah",
@@ -1873,7 +1873,7 @@
       sources: ["https://www.israelcentralstation.com/program/mikdash-melech"],
       _hl: ["Men's yeshiva · 38 Ha'admor Milubavitch St…", "English"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: A program for young men with special needs. Make sure the quiz doesn't match typical applicants to it.
+    // AUDIT FLAG (2026-11-30), kept on the site: A program for young men with special needs. Make sure the quiz doesn't match typical applicants to it.
     {
       id: "darkaynu-men",
       name: "Yeshivat Darkaynu",
@@ -2212,7 +2212,7 @@
       sources: ["https://www.israelcentralstation.com/program/shaar-hachaim"],
       _hl: ["Men's yeshiva · Jerusalem", "English"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: Admissions take only applicants 20+ who finished 3rd-year beis medrash, so it likely isn't a gap-year program.
+    // AUDIT FLAG (2026-11-30), hidden from the site (GYF_DATA.offSite): Admissions take only applicants 20+ who finished 3rd-year beis medrash, so it likely isn't a gap-year program.
     {
       id: "chosein-yehoshua",
       name: "Yeshivas Chosein Yehoshua",
@@ -2777,7 +2777,7 @@
       sources: ["https://www.israelcentralstation.com/program/meorot-yerushalayim"],
       _hl: ["Women's seminary · Har Nof, Jerusalem…", "English", "Tuition not yet verified - check with the…"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: Official site dates from 2015, yeud.org.il doesn't respond, and it isn't on applytosem.org's current list. May no longer run.
+    // AUDIT FLAG (2026-11-30), hidden from the site (GYF_DATA.offSite): Official site dates from 2015, yeud.org.il doesn't respond, and it isn't on applytosem.org's current list. May no longer run.
     {
       id: "yeud",
       name: "Midreshet Yeud",
@@ -3020,7 +3020,7 @@
       sources: ["https://www.israelcentralstation.com/program/bnos-sarah"],
       _hl: ["Women's seminary · Jerusalem", "English-language Torah study", "$30,000 before Masa grants (2026-27 published…"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: A program for young women with special needs. Make sure the quiz doesn't match typical applicants to it.
+    // AUDIT FLAG (2026-11-30), kept on the site: A program for young women with special needs. Make sure the quiz doesn't match typical applicants to it.
     {
       id: "darkaynu-women",
       name: "Midreshet Darkaynu",
@@ -3095,7 +3095,7 @@
       sources: ["https://www.israelcentralstation.com/program/tlalim-israel-by-choice"],
       _hl: ["Gap year · Jerusalem for the first five months…", "English with Hebrew exposure", "Connect Israel Tel Aviv cohort: $7,900 for 5…"],
     },
-    // AUDIT FLAG (2026-11-30), for Adam to decide: kulanugapyear.com is down (403, 'domain temporarily unavailable'), so the website link is dead.
+    // AUDIT FLAG (2026-11-30), hidden from the site (GYF_DATA.offSite): kulanugapyear.com is down (403, 'domain temporarily unavailable'), so the website link is dead.
     {
       id: "kulanu",
       name: "Kulanu Gap Year",
@@ -5585,6 +5585,7 @@
   AUD("tiferet-center", [], function (p) { p.length = "September to June (the 2026-27 dates aren't posted)"; });
   AUD("zeev-hatorah", ["https://zeevhatorah.org/program"], function (p) { p.length = "5787: dorms open Aug 13, 2026; Winter Zman from Oct 12; Pesach break from Apr 5; Summer Zman May 9 – Jul 19, 2027. You can come for the Winter Zman (with Elul), the Summer Zman or both"; });
   AUD("heichal-yerushalayim", [], function (p) { p.audienceTag = "Sephardic"; });
+  AUD("shapells", [], function (p) { p.audienceTag = "Ages 20+"; p.audience = "For men 20 and up (most are 20–35), usually with a degree or some life experience." + (p.audience ? " " + p.audience : ""); });
 
   // ---- Directory-only facts (Yachad, Masa, Israel Next Year), now applied ----
   AUD("ein-hanetziv", ["https://israelnextyear.org/israel-programs/ein-hanatziv"], function (p, a) {
@@ -5675,7 +5676,9 @@
     programs: programs,
     // Kept in the data (and on the admin page) but not shown on the site, or to AI agents, for now.
     // Remove a type or an id to bring those programs back.
-    offSite: { types: ["mechina"], ids: ["kesher-gevuras-yitzchok"] },
+    // Hidden Nov 30, 2026 after the audit: Yeud (site from 2015, may no longer run), Kulanu (website down),
+    // Chosein Yehoshua (20+ only) and Bircas HaTorah (says it isn't a gap-year program).
+    offSite: { types: ["mechina"], ids: ["kesher-gevuras-yitzchok", "yeud", "kulanu", "chosein-yehoshua", "bircas-hatorah"] },
     labels: {
       // The matching categories: what 1 and 5 mean for each.
       categories: {
