@@ -66,9 +66,10 @@
   // idle "Offer to talk" (210px pill) -> loading (56px circle, spinner) -> success (check pops, 800ms)
   // -> saved "Offer sent" (210px pill, aria-disabled, clicks do nothing).
   // Assumptions:
-  // - Signed in: the offer carries the account's name and email (shown in a line under the button, since
-  //   there's no form any more). Guests (not signed in) type an email; the button stays disabled until it's
-  //   a valid address. Guests send no name.
+  // - Everyone types an email (signed in, it starts as the account's email and can be changed); the
+  //   button stays disabled until it's a valid address. Signed in, the account's name goes with it too.
+  // - A program page can show the button twice (the card above Student stories, and inside the section);
+  //   both are the same offer, so sending from one marks the other sent as well.
   // - "When you went" and the "students can see my email" tick box are gone with the old form, so the
   //   admin confirms those by email (Reply to) before adding anyone to the page.
   // - Colors are the fixed dark ones from the design, in every theme.
@@ -80,20 +81,20 @@
   // Bootstrap Icons "check-circle-fill" (MIT), the icon the original uses.
   const CHECK_FILL = '<svg class="ott-check" viewBox="0 0 16 16" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>';
   let ottN = 0;
+  const pending = {}; // "alumni:<id>" -> true while that offer is being sent
   function offerToTalkButton(o) {
-    const key = "alumni:" + o.id, me = ctx.me && ctx.me(), sent = !!sentFor[key], n = ++ottN;
+    const key = "alumni:" + o.id, me = ctx.me && ctx.me(), sent = !!sentFor[key], n = ++ottN, mail = me && EMAIL_RE.test(me.email || "") ? me.email : "";
     const btn = '<button type="button" class="ott-btn" data-ott="go" data-state="' + (sent ? "saved" : "idle") + '"' +
-      (sent ? ' aria-disabled="true"' : !me ? " disabled" : "") + ' aria-describedby="ott-err-' + n + '">' +
+      (sent ? ' aria-disabled="true"' : !mail ? " disabled" : "") + ' aria-describedby="ott-err-' + n + '">' +
       '<span class="ott-face ott-idle">Offer to talk</span>' +
       '<span class="ott-face ott-load" aria-hidden="true">' + SPIN + "</span>" +
       '<span class="ott-face ott-done" aria-hidden="true">' + CHECK_FILL + '<span class="ott-saved-text">Offer sent</span></span>' +
       '<span class="ott-sr">' + (sent ? "Offer sent" : "") + "</span></button>";
-    const email = me || sent ? "" :
-      '<label class="field ott-email"><span>Your email</span><input class="input" type="email" name="ott-email" maxlength="200" autocomplete="email" required placeholder="Where students can reach you"></label>' +
+    const email = sent ? "" :
+      '<label class="field ott-email"><span>Your email</span><input class="input" type="email" name="ott-email" maxlength="200" autocomplete="email" required placeholder="Where students can reach you" value="' + esc(mail) + '"></label>' +
       '<label class="hb-trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>';
     return '<div class="ott" data-ott-program="' + esc(o.program) + '" data-ott-id="' + esc(o.id) + '">' +
       '<div class="ott-row">' + email + btn + "</div>" +
-      (me && !sent ? '<p class="ott-who small muted">Sends your name and email (' + esc(me.email) + ") with it.</p>" : "") +
       '<p class="ott-status ott-sr" aria-live="polite">' + (sent ? "Offer sent" : "") + "</p>" +
       '<p class="ott-err small" id="ott-err-' + n + '" role="alert" hidden>Couldn’t send. Try again.</p></div>';
   }
@@ -113,9 +114,9 @@
   }
   async function offer(btn) {
     const box = btn.closest(".ott"), key = "alumni:" + box.dataset.ottId;
-    if (btn.dataset.state !== "idle" || btn.disabled) return; // working, or already sent
+    if (btn.dataset.state !== "idle" || btn.disabled || pending[key] || sentFor[key]) return; // working, or already sent
     const me = ctx.me && ctx.me(), input = box.querySelector('input[name="ott-email"]');
-    const email = me ? me.email : input ? input.value.trim() : "";
+    const email = input ? input.value.trim() : "";
     if (!EMAIL_RE.test(email)) { if (input) input.focus(); return; }
     const status = box.querySelector(".ott-status"), err = box.querySelector(".ott-err");
     const set = (st) => { btn.dataset.state = st; };
@@ -124,10 +125,12 @@
     btn.setAttribute("aria-busy", "true");
     status.textContent = "Sending";
     if (input) input.disabled = true;
+    pending[key] = true;
     try {
       const trap = box.querySelector('input[name="website"]');
       if (!(trap && trap.value)) await api.submitOffer({ program: box.dataset.ottProgram, id: box.dataset.ottId, email: email, name: me ? me.name || null : null }); // a bot: pretend
     } catch (e) {
+      pending[key] = false;
       set("idle");
       btn.removeAttribute("aria-busy");
       status.textContent = "";
@@ -135,6 +138,7 @@
       if (input) input.disabled = false;
       return;
     }
+    pending[key] = false;
     sentFor[key] = true;
     set("success");
     setTimeout(() => {
@@ -143,7 +147,11 @@
       btn.setAttribute("aria-disabled", "true");
       btn.querySelector(".ott-sr").textContent = "Offer sent";
       status.textContent = "Offer sent";
-      const who = box.querySelector(".ott-who"); if (who) who.hidden = true;
+      // The page's other copy of this button (card or Student stories) shows it's sent too.
+      document.querySelectorAll(".ott").forEach((x) => {
+        if (x === box || x.dataset.ottId !== box.dataset.ottId) return;
+        const t = document.createElement("div"); t.innerHTML = offerToTalkButton({ program: x.dataset.ottProgram, id: x.dataset.ottId }); x.replaceWith(t.firstChild);
+      });
     }, SUCCESS_MS);
   }
   // Guests: the button turns on once the email looks right; Enter in the field sends.

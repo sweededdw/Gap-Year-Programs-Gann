@@ -854,7 +854,7 @@
   }
 
   // ---------- "We want your help!" (help.js): ask for details a program or college is missing ----------
-  const HELP = window.GYF_HELP || { box: () => "", ask: () => "", alumni: () => "", wire: () => {} };
+  const HELP = window.GYF_HELP || { box: () => "", ask: () => "", alumni: () => "", offerToTalkButton: () => "", wire: () => {} };
   // What a program page shows as not published yet, in the words the page uses.
   function programMissing(p) {
     const a = p.app, out = [];
@@ -1293,7 +1293,10 @@
       '<h4 class="contacts-h">Talk to someone who went</h4>' +
       (ct.length ? '<div class="contacts">' + ct.map((c) => '<div class="contact"><div><strong>' + esc(c.name) + "</strong>" + (c.role ? '<div class="small muted">' + esc(c.role) + "</div>" : "") + (c.note ? '<p class="small">' + esc(c.note) + "</p>" : "") + "</div>" +
           (c.email ? '<a class="btn sm" href="mailto:' + esc(c.email) + '">' + I("mail") + " Email</a>" : "") + "</div>").join("") + "</div>"
-        : '<p class="small muted">No one has signed up to talk about ' + esc(p.name) + " yet.</p>"),
+        : "") +
+      // In place of the old "No one has signed up yet" line: the same Offer to talk button as the card above.
+      '<div class="ott-stories"><p class="small muted">Did you do ' + esc(p.name) + "? Offer to talk to students who are thinking about it. We check every offer before it goes on this page.</p>" +
+      HELP.offerToTalkButton({ program: p.name, id: p.id }) + "</div>",
       // Right above the section (always visible, not folded inside it): alumni offer to talk to students.
       // An admin checks each offer before the person is added under "Talk to someone who went".
       HELP.alumni({ id: p.id, name: p.name })]);

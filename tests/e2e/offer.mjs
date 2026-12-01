@@ -44,6 +44,10 @@ await ev(`(()=>{const i=document.querySelector('.ott input[name="ott-email"]'); 
 ok('… still off for "dana@"', await ev(`document.querySelector('.ott-btn').disabled`));
 await ev(`(()=>{const i=document.querySelector('.ott input[name="ott-email"]'); i.value=''; i.dispatchEvent(new Event('input',{bubbles:true})); return true})()`);
 await shotBox('offer-1-idle');
+ok('Student stories: the old "No one has signed up" line is replaced by the same Offer to talk button, with an email field', await ev(`(()=>{const s=document.querySelector('#sec-stories'); return !/No one has signed up/.test(s.textContent) && /Talk to someone who went/.test(s.textContent) && /Did you do Kivunim\?/.test(s.querySelector('.ott-stories').textContent) && !!s.querySelector('.ott-stories .ott-btn') && !!s.querySelector('.ott-stories input[name="ott-email"]')})()`));
+await ev(`(()=>{const d=document.querySelector('#sec-stories'); d.open=true; d.scrollIntoView({block:'start'}); return true})()`); await sleep(400);
+{ const r=await ev(`(()=>{const b=document.querySelector('#sec-stories').getBoundingClientRect(); return {x:b.left+scrollX-8,y:b.top+scrollY-8,width:b.width+16,height:b.height+16,scale:1}})()`); const s2=await cmd('Page.captureScreenshot',{format:'png',clip:r}); writeFileSync(`${SP}/offer-0-stories.png`,Buffer.from(s2.result.data,'base64')); }
+await ev(`document.querySelector('#sec-stories').open=false; window.scrollTo(0,0); true`); await sleep(200);
 
 // ---- Keyboard only: Tab to the field, type, Tab to the button, Enter
 await ev(`document.activeElement && document.activeElement.blur(); window.scrollTo(0,0); true`);
@@ -83,6 +87,7 @@ const r1 = await rows();
 ok('one offer reached the database: program Kivunim, the guest\'s email, no name', r1.length===1 && r1[0].about_type==='program' && r1[0].about_id==='kivunim' && r1[0].about_name==='Kivunim' && r1[0].contact==='dana@example.com' && /Offered to talk to students about Kivunim/.test(r1[0].message) && !/Name:/.test(r1[0].message));
 await key('Enter'); await key(' '); await ev(`document.querySelector('.ott-btn').click(); true`); await sleep(400);
 ok('clicking or pressing Enter/Space once sent does nothing (no undo, no second offer)', await st()==='saved' && (await rows()).length===1);
+ok('the copy inside Student stories shows it\'s sent too', await ev(`(()=>{const b=document.querySelector('#sec-stories .ott-btn'); return !!b && b.dataset.state==='saved' && b.getAttribute('aria-disabled')==='true'})()`));
 ok('a redraw keeps it sent', await (async()=>{ await ev(`location.hash='#/browse'; true`); await sleep(400); await ev(`location.hash='#/program/kivunim'; true`); await until(`!!document.querySelector('.ott-btn')`); return await st()==='saved' && !(await has('.ott input[name="ott-email"]')); })());
 
 // ---- Error path: submitOffer fails once -> back to idle with the inline error; the retry works
@@ -128,11 +133,13 @@ await ev(`document.getElementById('name').value='Dana Katz'; document.getElement
 await ev(`(()=>{const k=Object.keys(localStorage).find(k=>k.indexOf('gyf:v1')===0); return true})()`);
 await nav(P, '!!document.querySelector(".alumni-box .ott-btn")');
 await ev(`(()=>{const t=document.querySelector('[data-tour="end"]'); if(t) t.click(); return true})()`); await sleep(300);
-ok('signed in: no email field, the button is on, and it says what it sends', !(await has('.ott input[name="ott-email"]')) && !(await ev(`document.querySelector('.ott-btn').disabled`)) && /dana\.k@example\.com/.test(await txt('.ott-who')));
+ok('signed in: it still asks for an email, filled in with the account\'s, and the button is on', await ev(`document.querySelector('.ott input[name="ott-email"]').value`)==='dana.k@example.com' && !(await ev(`document.querySelector('.ott-btn').disabled`)));
 await shotBox('offer-8-signed-in');
-await ev(`document.querySelector('.ott-btn').click(); true`);
+await ev(`(()=>{const i=document.querySelector('.ott input[name="ott-email"]'); i.value='not-an-email'; i.dispatchEvent(new Event('input',{bubbles:true})); return true})()`);
+ok('… clearing it to a bad address turns the button off', await ev(`document.querySelector('.ott-btn').disabled`));
+await ev(`(()=>{const i=document.querySelector('.ott input[name="ott-email"]'); i.value='dana.alum@example.com'; i.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('.ott-btn').click(); return true})()`);
 await until(`document.querySelector('.ott-btn').dataset.state==='saved'`, 3000);
-const r2 = (await rows()).find(r=>r.contact==='dana.k@example.com') || {};
-ok('… sends the account name and email with the program', r2.about_id==='kivunim' && /Name: Dana Katz/.test(r2.message) && !!r2.user_id);
+const r2 = (await rows()).find(r=>r.contact==='dana.alum@example.com') || {};
+ok('… sends the email typed there, with the account name and the program', r2.about_id==='kivunim' && /Name: Dana Katz/.test(r2.message) && !!r2.user_id);
 ok('no JS errors', errs.length===0); if (errs.length) console.log(errs.slice(0,5));
 console.log(out.join('\n')); ws.close(); process.exit(0);
