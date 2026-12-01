@@ -538,6 +538,19 @@ window.GYF_DETAILS = {
   P.arevim.trips = P.arevim.trips + " The year ends with a diving course in Eilat.";
   P.arevim.week = P.arevim.week + " There's also a startup and entrepreneurship course.";
 
+  // Heichal Yerushalayim: its published daily schedule (sent Nov 30, 2026).
+  P["heichal-yerushalayim"] = Object.assign(P["heichal-yerushalayim"] || {}, {
+    day: "8:15–9:15 Shacharit · 9:15–9:45 Breakfast · 9:45–10:15 Mussar schmooze or Tefillah Explained · 10:15–12:45 First seder: Gemara · 1:00–3:30 Lunch break · 3:30–5:00 Second Gemara seder · 5:00–6:00 Halacha seder · 6:00–6:30 Mincha and Arvit · 6:30–8:45 Dinner break · 8:45–10:00 Night seder",
+    week: "Night seder changes by the day: Sunday chavrutot; Monday chavrutot or Mussar night; Tuesday chavrutot or a Parasha class; Wednesday an in-depth Parasha chabura (iyun parasha); Thursday chavrutot or a Hashkafa class.",
+    sources: ["https://heichalyerushalayim.com/"],
+  });
+  // Calendars and schedules on the programs' own sites.
+  P["migdal-hatorah"].downloads = (P["migdal-hatorah"].downloads || []).concat([{ label: "Yeshiva calendar", url: "https://www.migdalhatorah.org/calendar", note: "on the Migdal HaTorah site" }]);
+  P["moreshet-yerushalayim"] = Object.assign(P["moreshet-yerushalayim"] || {}, {
+    downloads: [{ label: "Weekly schedule", url: "https://www.moreshetyerushalayim.com/student-life#schedule", note: "on the Moreshet Yerushalayim site" }],
+    sources: ["https://www.moreshetyerushalayim.com/student-life"],
+  });
+
   // Diaspora Yeshiva: its gap year page (Nov 30, 2026).
   P["diaspora-yeshiva"] = Object.assign(P["diaspora-yeshiva"] || {}, {
     week: "2–3 learning sessions a day fitted to each student, one or two of them classic in-depth Talmud. One period a day can go to the B.A. Weekly classes at King David's Tomb, in the middle of the campus.",
@@ -575,4 +588,83 @@ window.GYF_DETAILS = {
   // The Opportunity Year (Torah Tech): 2027–28 breaks and tuition, per the program (Nov 29, 2026).
   P["torah-tech"].shabbat = P["torah-tech"].shabbat + " 2027–28 breaks: Sukkot Oct 12–22, 2027 and Pesach Mar 30 – Apr 20, 2028.";
   P["torah-tech"].included = "Meals, classes, trips, rent, internships and activities. Tuition isn't public: families email office@torahtech.co. Extra: round-trip airfare, a city bus pass ($25 a month), a phone ($25 a month), health insurance and spending money. Some courses are recommended for college credit by NCCRS (through the Theological Research Institute); ask the office for details.";
+  // Schedules and calendars (Nov 30, 2026): files the programs publish, saved under programs/<id>/, and
+  // links to the schedule or calendar page on each program's own site. They show in "From the program".
+  [
+    ["midreshet-ora", "Weekly schedule 2026-27 (PDF)", "programs/midreshet-ora/weekly-schedule-2026-27.pdf"],
+    ["midreshet-ora", "Daily schedule", "https://www.midreshetora.com/dailyschedule"],
+    ["havineini", "Application form, 2025-26 (PDF)", "programs/havineini/application-2025-26.pdf", "last year's form; ask for the 2027-28 one"],
+    ["netiv-aryeh", "Academic calendar 2025-26 (PDF)", "programs/netiv-aryeh/calendar-2025-26.pdf", "last year's; the 2026-27 calendar isn't posted"],
+    ["toras-chaim", "Daily schedule (PDF)", "programs/toras-chaim/daily-schedule.pdf", "dated 2018"],
+    ["kby", "Academic calendar 2026-27 (PDF)", "programs/kby/calendar-2026-27.pdf", "tentative"],
+    ["moriah", "Calendar 2026-27 (PDF)", "programs/moriah/calendar-2026-27.pdf", "subject to change"],
+    ["moriah", "Fall 5787 weekly schedule (PDF)", "https://www.midreshetmoriah.org/Uploads/files/Fall%205787%20Schedule%20(full).pdf"],
+    ["rakia", "Weekly schedule (PDF, Hebrew)", "programs/rakia/weekly-schedule.pdf"],
+    ["eretz-hatzvi", "Weekly schedule", "https://eretzhatzvi.org/weekly-schedule/"],
+    ["lindenbaum", "Course schedule", "https://www.midreshet-lindenbaum.org.il/course-schedule/"],
+    ["zeev-hatorah", "Daily and yearly schedule", "https://zeevhatorah.org/program"],
+    ["har-etzion", "Overseas program and schedule", "https://www.haretzion.org/prospective-students/overseas-program"],
+    ["eshel", "Weekly schedule", "https://sephardicseminary.org/programs/schedule/"],
+    ["eshel", "Academic calendar", "https://sephardicseminary.org/programs/calendar/"],
+    ["midreshet-amit", "Daily schedule and calendar", "https://www.midreshetamit.org/learning"],
+    ["meorot", "Weekly schedule", "https://gomeorot.com/the-meorot-experience/"],
+    ["machon-meir", "Weekly schedule", "https://machonmeir.net/weekly-schedule/"],
+    ["lev-hatorah", "Weekly schedule and calendar", "https://levhatorah.org/student-life/"],
+    ["heichal-yerushalayim", "Daily schedule", "https://heichalyerushalayim.com/schedule"],
+    ["mitzpe-yericho", "Daily schedule", "https://ymy.org.il/life-in-yeshiva/schedule/"],
+    ["ytva", "Weekly schedule 5787 (PDF)", "https://ytvaisrael.org/files/ytva-5787-schedule.pdf"],
+    ["ytva", "Calendar", "https://ytvaisrael.org/calendar/"],
+    ["mtva", "Weekly schedule 5787 (PDF)", "https://mtvaisrael.org/files/mtva-5787-schedule.pdf"],
+    ["mtva", "Academic calendar 5787 (PDF)", "https://mtvaisrael.org/files/mtva-5787-academic-calendar.pdf"],
+    ["midreshet-lev", "Weekly schedule 5787 (PDF)", "https://midreshetlev.org/wp-content/uploads/2026/10/Midreshet-Lev-Weekly-Schedule-5787.pdf"],
+    ["midreshet-lev", "Annual calendar 5787 (PDF)", "https://midreshetlev.org/wp-content/uploads/2026/09/5787-Annual-Calendar-1.pdf"],
+    ["tiferet-center", "Weekly schedule (PDF)", "https://www.tiferetcenter.com/wp-content/uploads/2026/10/5786weekly.pdf"],
+    ["tehillah", "Weekly schedule 2026-27 (PDF)", "https://midreshettehillah.com/wp-content/uploads/2026/11/Tehillah-Track-26-27-3.pdf"],
+    ["tehillah", "Calendar 2026-27 (PDF)", "https://midreshettehillah.com/wp-content/uploads/2026/07/Midreshet-Tehillah-2026-2027.pdf"],
+    ["torat-chessed", "Daily schedule (PDF)", "http://toratchessed.com/wp-content/uploads/2024/11/MTC-Daily-Schedule-Fall-2024.pdf", "fall 2024"],
+    ["maayanot", "Schedule", "https://maayanotsem.com/schedule"],
+    ["mmy", "A typical day", "https://mevaseret.org/typical-day/"],
+    ["mmy", "Calendar 2026-27 (PDF)", "https://mevaseret.org/wp-content/uploads/2026/08/calendars.pdf"],
+    ["ein-hanetziv", "Sample daily schedule (PDF)", "https://www.midrasha.co.il/wp-content/uploads/2025/11/en.pdf", "the Israeli program's first-year timetable"],
+    ["harova", "Timetable", "https://en.harova.org/timetable/"],
+    ["harova", "Academic calendar", "https://en.harova.org/academic-calendar/"],
+    ["shaalvim-women", "Daily schedule and calendar", "https://shaalvimforwomen.org/talmidot/#schedule"],
+    ["shapells", "Student life and schedule", "https://www.shapells.org/student-life"],
+    ["ashreinu", "Daily schedule", "https://ashreinu.org.il/daily-schedule/"],
+    ["mercaz-hatorah", "Daily schedule (in the FAQ)", "https://mercazhatorah.org/faqs/"],
+    ["toras-simcha", "Daily schedule", "https://torassimcha.org/talmid-experience/"],
+    ["reishit", "Weekly schedule", "https://www.reishit.org/#schedule"],
+    ["shaalvim", "Daily schedule and calendar", "https://yeshivatshaalvim.org/talmidim/"],
+    ["torat-shraga", "Daily schedule", "https://toratshraga.com/schedule/"],
+    ["yishrei-lev", "Yearly calendar", "https://yishrei.org/yearly-calendar/"],
+    ["mevaseret-zion", "Build your day", "https://www.ysmz.org/build-your-day"],
+    ["hakotel", "Daily schedule", "https://hakotel.org.il/english/student-life/daily-schedule/"],
+    ["ohr-david", "Daily schedule", "https://www.ohrdavid.org/schedule/"],
+    ["lev-aharon", "Daily schedule", "https://levaharon.com/schedule"],
+    ["lev-aharon", "Calendar 2026-27", "https://levaharon.com/admitted-students"],
+    ["midrash-shmuel", "Daily schedule", "https://www.midrashshmuel.org/schedule/"],
+    ["ohr-yerushalayim", "Daily schedule", "https://www.ohryerushalayim.com/copy-of-atmosphere"],
+    ["tiferet-tj", "Daily schedule", "https://www.yeshivatiferet.com/daily-schedule.html"],
+    ["machon-alte", "Sample schedule (PDF)", "https://machonalte.com/wp-content/uploads/2025/11/A4-2.pdf"],
+    ["ruach-hanegev", "Daily schedule", "https://www.ruachhanegev.org/weekly-schedule"],
+    ["telem-jaffa", "Daily schedule (Hebrew)", "https://www.hamechina.org.il/life.html"],
+    ["matisyahu", "Daily schedule and calendar (in the FAQ)", "https://fischersyeshiva.com/faq"],
+    ["torah-tech", "Class schedule", "https://torahtech.co/#classschedule"],
+    ["drisha", "Daily schedule (on the program page)", "https://yeshivat.drisha.org/en/programs/overseas/"],
+    ["migdal-oz", "Weekly schedule", "https://skamigdaloz.org/en/weekly-schedule/"],
+    ["bais-yisrael", "Daily schedule (in the FAQ)", "https://yeshivasbaisyisroel.org/frequently-asked-questions/"],
+    ["darkaynu-women", "Daily schedule", "https://darkaynu.org.il/midreshet-darkaynu/daily-schedule/"],
+    ["darkaynu-men", "Daily schedule", "https://darkaynu.org.il/yeshivat-darkaynu/daily-schedule/"],
+    ["nativ", "Program page with weekly schedule", "https://aardvarkisrael.com/nativ/"],
+  ].forEach(function (x) {
+    const d = (P[x[0]] = P[x[0]] || {});
+    const local = !/^https?:/.test(x[2]);
+    let host = "";
+    if (!local) { const m = /^https?:\/\/(?:www\.)?([^/]+)/.exec(x[2]); host = m ? m[1] : ""; }
+    const note = [x[3], local ? null : "on " + host].filter(Boolean).join(", ");
+    d.downloads = (d.downloads || []).filter(function (y) { return y.url !== x[2]; }).concat([{ label: x[1], url: x[2], note: note || null }]);
+  });
+  // Orayta's Shana Aleph schedule (2025-26, sent as an image).
+  P.orayta = P.orayta || {};
+  P.orayta.day = "7:40 Shacharit · 8:45 Amud Yomi · 9:15–12:10 Morning seder and Gemara shiur · 12:00 Rambam, Mussar or Nach groups · 1:00 Mincha · 1:15–3:20 Lunch and afternoon break · 3:30–4:15 Sicha, Halacha, Tefillah or Mussar · 4:20–5:05 Gemara, Halacha or Chumash · 5:25–6:25 Jewish thought, Tefillah or Machshava · 6:30–7:40 Dinner · 8:00–8:45 Bekiut night seder · 10:00 Chaburot (Tue and Wed) and the Rosh Yeshiva's parsha shiur (Thu)";
 })(window.GYF_DETAILS.programs);

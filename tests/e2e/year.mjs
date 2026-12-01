@@ -52,8 +52,8 @@ await ev(`GYF_STORIES.aardvark={testimonials:[{quote:"Best year of my life.",nam
 await ev('location.hash="#/program/aardvark"; true'); await sleep(400);
 ok('testimonials + contact render from stories.js', /Best year of my life/.test(await txt('#sec-stories')) && !!(await ev('!!document.querySelector("#sec-stories a[href=\\"mailto:test@example.com\\"]")')));
 // program with no details: only stories
-await go('#/program/har-etzion');
-ok('no Daily life when nothing is published (Har Etzion), stories still there', !(await ev('!!document.getElementById("sec-life")')) && !!(await ev('!!document.getElementById("sec-stories")')));
+await go('#/program/lev-aryeh');
+ok('no Daily life when nothing is published (Lev Aryeh), stories still there', !(await ev('!!document.getElementById("sec-life")')) && !!(await ev('!!document.getElementById("sec-stories")')));
 // yeshiva daily schedule
 await go('#/program/ytva');
 ok('YTVA schedule: one row per time, times in bold column', await ev('document.querySelectorAll("#sec-life .sched li").length')===8 && await ev('document.querySelector("#sec-life .sched .t").textContent')==='5:45');
