@@ -48,7 +48,8 @@ ok('admin: "Edit site data" appears in the account menu', !(await ev(`document.g
 await nav(B+'/#/admin');
 ok('admin: editor loads on demand', await ev(`!!window.GYF_ADMIN && !!document.querySelector('.admin-list')`));
 // Every program, including the ones off the site for now (mechinot), so their data can still be edited
-ok('admin: lists every program, mechinot included', (await ev(`document.querySelectorAll('.admin-list li').length`)) === builtinCount + 24 && /Kol Ami Mechina/.test(await ev(`document.querySelector('.admin-list').textContent`)));
+// (+25: the 24 mechinot and one program taken off the site, all still editable here)
+ok('admin: lists every program, mechinot included', (await ev(`document.querySelectorAll('.admin-list li').length`)) === builtinCount + 25 && /Kol Ami Mechina/.test(await ev(`document.querySelector('.admin-list').textContent`)));
 await shot('admin-list');
 await ev(`(()=>{const s=document.querySelector('[data-adm-input="search"]'); s.focus(); s.value='aard'; s.dispatchEvent(new Event('input',{bubbles:true})); return true})()`); await sleep(200);
 ok('admin: search filters and keeps focus', (await ev(`[...document.querySelectorAll('.admin-list li')].every(li=>/aard/i.test(li.textContent)) && document.querySelectorAll('.admin-list li').length>0 && document.querySelectorAll('.admin-list li').length<5`)) && await ev(`document.activeElement.dataset.admInput==='search'`));

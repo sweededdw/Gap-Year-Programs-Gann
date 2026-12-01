@@ -55,7 +55,9 @@
   // Kinds of program kept in the data (and on the admin page) but not shown on the site for now.
   // Remove a type from this list to bring those programs back.
   const OFF_SITE_TYPES = ["mechina"];
-  const offSite = (p) => OFF_SITE_TYPES.indexOf(p.type) >= 0;
+  // Single programs taken off the site (kept in the data). Remove an id to bring it back.
+  const OFF_SITE_IDS = ["kesher-gevuras-yitzchok"];
+  const offSite = (p) => OFF_SITE_TYPES.indexOf(p.type) >= 0 || OFF_SITE_IDS.indexOf(p.id) >= 0;
   for (let i = D.programs.length - 1; i >= 0; i--) if (offSite(D.programs[i])) { delete byId[D.programs[i].id]; D.programs.splice(i, 1); }
 
   // What a valid program looks like is learned from the built-in data: every field all built-in
@@ -104,7 +106,7 @@
     const src = edit ? edit.data : BUILTIN.programs[id];
     const i = D.programs.findIndex((x) => x.id === id);
     delete byId[id]; delete RAW_DETAILS[id]; delete RAW_TIME[id];
-    if (!src || src.hidden || offSite(src)) { if (i >= 0) D.programs.splice(i, 1); return; }
+    if (!src || src.hidden || offSite(Object.assign({ id: id }, src))) { if (i >= 0) D.programs.splice(i, 1); return; }
     const p = clone(src);
     const details = p.details, time = p.time;
     delete p.details; delete p.time; delete p.hidden;
