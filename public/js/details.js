@@ -1000,4 +1000,7 @@ window.GYF_DETAILS = {
       else if (!d[k] || (Array.isArray(d[k]) && !d[k].length)) d[k] = f[k];
     });
   });
+  // Machon Meir English Department: its Fall 5787 weekly schedule (sent Dec 1, 2026), replacing Spring 5785.
+  P["machon-meir"].day = "7:15 Shacharit · 8:00 Breakfast · 9:00–10:45 Fundamentals of Judaism, Basic Texts of Judaism or Beginners Gemara · 11:05–12:15 Parshat Hashavua (Thursday: Chasidut), morning seder in the Beit Midrash or Advanced Gemara · 12:25–1:10 Relationships (Sun), Israel's Redemption (Mon), Jewish Philosophy (Tue), the Rosh HaYeshivah's sicha (Wed), Faith of Israel in the Parshah (Thu) · 1:13 Mincha · 1:35 Lunch · 2:00–3:00 Break or Writings of Rav Kook (Monday: the Kuzari) · 3:00–4:15 Ulpan, or Kuzari and Halacha (Thursday: Tanach) · 4:30–5:30 Ulpan or chaburot · 5:30–6:30 Ulpan (until 6:00), self-study and chavruta · 7:30 Maariv · 7:50 Dinner · 8:30–10:00 Evening class: Tanach (Sun), Kuzari (Mon and Wed), Chasidut (Tue)";
+  P["machon-meir"].week = P["machon-meir"].week + " On Wednesdays at 6:30, a talk on Gedolei Yisrael and major issues.";
 })(window.GYF_DETAILS.programs);

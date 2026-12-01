@@ -5671,6 +5671,15 @@
   });
   AUD("ohrsom", [], function (p) { p.length = "8–10 months, August to May; exact dates come with each intake (Masa also lists an April–December 2027 session)"; });
 
+  // Machon Meir English Department (email, Dec 1, 2026): price, rolling admissions and scholarships.
+  AUD("machon-meir", ["Machon Meir English Department (email, Dec 1, 2026)"], function (p, a) {
+    p.costText = "$850 a month, including full room and board (per Machon Meir, Dec 2026). Its website lists $500 without the dorm. Masa grants and Machon Meir's own scholarships for those in need.";
+    p.length = "Open all year: you can start any time (a semester or a full year)";
+    a.rolling = true;
+    a.deadlines = [dl("Rolling admissions", null, "rolling", "Registration is open all year.")];
+    a.aid = { program: ["Machon Meir's own scholarships, for those in need"], outside: [MASA_GRANT, FEDERATION] };
+  });
+
   // Every program gets the standard documents list and the dual-citizen visa note.
   programs.forEach(function (p) {
     p.app.documents = p.app.documents || DOCS_STANDARD.map(function (d) { return Object.assign({}, d); });
