@@ -52,8 +52,13 @@ await ev(`GYF_STORIES.aardvark={testimonials:[{quote:"Best year of my life.",nam
 await ev('location.hash="#/program/aardvark"; true'); await sleep(400);
 ok('testimonials + contact render from stories.js', /Best year of my life/.test(await txt('#sec-stories')) && !!(await ev('!!document.querySelector("#sec-stories a[href=\\"mailto:test@example.com\\"]")')));
 // program with no details: only stories
-await go('#/program/lev-aryeh');
-ok('no Daily life when nothing is published (Lev Aryeh), stories still there', !(await ev('!!document.getElementById("sec-life")')) && !!(await ev('!!document.getElementById("sec-stories")')));
+await go('#/program/ohr-avraham');
+ok('no Daily life when nothing is published (Ohr Avraham), stories still there', !(await ev('!!document.getElementById("sec-life")')) && !!(await ev('!!document.getElementById("sec-stories")')));
+// the program's office email shows in the Application section when its site lists one
+await go('#/program/kby');
+ok('contact email: a mailto link for the program office (KBY)', await ev('!!document.querySelector(\'.app-contact a[href="mailto:il@kby.org.il"]\')') && !(await ev('(()=>{location.hash="#/program/ohr-avraham"; return false})()')));
+await sleep(300);
+ok('no contact line when none is listed (Ohr Avraham)', !(await ev('!!document.querySelector(".app-contact")')));
 // yeshiva daily schedule
 await go('#/program/ytva');
 ok('YTVA schedule: one row per time, times in bold column', await ev('document.querySelectorAll("#sec-life .sched li").length')===8 && await ev('document.querySelector("#sec-life .sched .t").textContent')==='5:45');

@@ -1308,6 +1308,8 @@
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">' +
       (portalUrl ? '<a class="btn primary" href="' + esc(portalUrl) + '" target="_blank" rel="noopener">Open ' + esc(a.portal.label) + " ↗</a>" : '<span class="muted">Portal link not published.</span>') +
       "</div>" +
+      // The program's office or admissions email, when its own site lists one.
+      (p.contact ? '<p class="small muted app-contact" style="margin:-4px 0 14px">Questions for the program: <a href="mailto:' + esc(p.contact) + '">' + esc(p.contact) + "</a></p>" : "") +
       (!a.portal.url ? '<label class="field" style="margin-bottom:14px">Your portal link<input class="input" type="url" placeholder="https://…" value="' + esc(s.portalUrl || "") + '"' + bindAttr(["portalUrl"]) + "></label>" : "") +
       '<div class="rows">' +
       allParts(p).map((n, i) => {
