@@ -528,6 +528,16 @@ window.GYF_DETAILS = {
     if (!P[x[0]].housing) P[x[0]].housing = x[1];
   });
 
+  // Hashomer Hatzair Shnat: how the Australian branch lays out the year (Nov 30, 2026).
+  P["hashomer-shnat"] = Object.assign(P["hashomer-shnat"] || {}, {
+    week: "As the Australian branch describes it: opening seminars; about 4 months at the Machon, a training institute for youth leaders from abroad shared with other Zionist youth movements; a trip to Poland; commune life with your group, volunteering in underprivileged communities; and 3 months on Kibbutz Gan Shmuel, with classes and kibbutz work several times a week.",
+    housing: "You live together as a collective group, the Shnat Kvutza, on kibbutz and in an urban commune.",
+    sources: ["https://campshomria.com/"],
+  });
+  // Arevim extras from Hanoar Hatzioni's programs page (Nov 30, 2026).
+  P.arevim.trips = P.arevim.trips + " The year ends with a diving course in Eilat.";
+  P.arevim.week = P.arevim.week + " There's also a startup and entrepreneurship course.";
+
   // Diaspora Yeshiva: its gap year page (Nov 30, 2026).
   P["diaspora-yeshiva"] = Object.assign(P["diaspora-yeshiva"] || {}, {
     week: "2–3 learning sessions a day fitted to each student, one or two of them classic in-depth Talmud. One period a day can go to the B.A. Weekly classes at King David's Tomb, in the middle of the campus.",

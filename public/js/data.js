@@ -4676,6 +4676,19 @@
     a.decision = Object.assign({}, a.decision, { note: "If you already know which college you'll attend, ask it about the B.A. before you enroll." });
   });
 
+  // Hashomer Hatzair's Shnat, pieced together from the movement's sites (HH Olami, Camp Shomria, Masa, the
+  // Australian branch), Nov 30, 2026. No official cost or dates.
+  REPLY("hashomer-shnat", function (p) {
+    p.length = "8–10 months (confirm dates with the program)";
+    p.blurb = "Hashomer Hatzair's movement year for its alumni after high school. It aims to let you choose, consciously, whether and how to continue in the movement, and to prepare you to lead your chapter back home. You live in a collective group (the Shnat Kvutza) with peer support and guides, studying critical thinking, Israel, politics, Judaism, group functioning and self-care, plus Hebrew, volunteering, and kibbutz and urban commune life. The movement is secular and humanistic, built on Zionism, socialism and Judaism.";
+    ["https://campshomria.com/", "https://hashomerhatzair.org/"].forEach(function (u) { if (p.sources.indexOf(u) < 0) p.sources.push(u); });
+  });
+  // Hanoar Hatzioni's long-term programs page (read Nov 30, 2026).
+  REPLY("hanoar-hatzioni", function (p) {
+    p.length = "11 months";
+    p.blurb = "Hanoar Hatzioni's 11-month leadership training year, only for members of the youth movement, who are picked by their local branches.";
+  });
+
   // Aardvark (its Early Bird mailing, Nov 30, 2026): the 2027-28 Early Bird offer and the deposit terms.
   REPLY("aardvark", function (p) {
     const a = p.app;
