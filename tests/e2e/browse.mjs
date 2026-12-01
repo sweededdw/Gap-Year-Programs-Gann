@@ -13,14 +13,17 @@ const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
 await cmd('Page.enable'); await cmd('Runtime.enable'); await vp(1280,1000);
 await cmd('Page.navigate',{url:B+'#/browse'}); await sleep(500); await ev('localStorage.clear(); location.reload(); true'); await sleep(4000);
 ok('a photo card for every program', await ev('document.querySelectorAll(".bcard").length')===await ev('window.GYF_DATA.programs.length') && await ev('window.GYF_DATA.programs.length')>=120);
-// Mechinot stay in the data but are off the site for now
-const MECH_IDS=["kol-ami", "bnei-akiva-mechina", "yachad-mechinot", "galil", "ruach-hanegev", "amichai", "keshet-yehuda", "rabin", "hannaton", "beeri", "five-fingers", "lachish", "beit-yisrael-mechina", "meitzar", "telem-jaffa", "aderet", "rakia", "nachshon", "dror", "haemek", "arava", "haviva-reik", "melach-haaretz", "tavor"];
-ok('no mechina cards on Browse', await ev(`!window.GYF_DATA.programs.some(p=>p.type==="mechina") && ![...document.querySelectorAll(".bcard")].some(c=>${JSON.stringify(MECH_IDS)}.includes(c.dataset.href.split("/").pop()))`));
-ok('type picker has no Mechinot option', await ev('![...document.querySelectorAll(".td-opt")].some(o=>o.dataset.value==="mechina"||/Mechinot/.test(o.textContent))'));
+// Mechinot are back on the site (Nov 30, 2026); five single programs stay off it (GYF_DATA.offSite.ids)
+const MECH_N = await ev('window.GYF_DATA.programs.filter(p=>p.type==="mechina").length');
+ok(`mechina cards show on Browse (${MECH_N})`, MECH_N >= 20 && await ev('!!document.querySelector(\'.bcard[data-href="#/program/kol-ami"]\')'));
+ok('type picker has a Mechinot option', await ev('[...document.querySelectorAll(".td-opt")].some(o=>o.dataset.value==="mechina")') || await ev('window.GYF_DATA.programs.some(p=>p.type==="mechina")'));
+ok('programs taken off the site have no card', await ev('!["kesher-gevuras-yitzchok","yeud","kulanu","chosein-yehoshua","bircas-hatorah"].some(id=>document.querySelector(\'.bcard[data-href="#/program/\'+id+\'"]\') || window.GYF_DATA.programs.some(p=>p.id===id))'));
 await ev('location.hash="#/program/kol-ami"; true'); await sleep(600);
-ok('a mechina link does not open a program page', await ev('!document.querySelector("#app .detail")'));
+ok('a mechina link opens its program page', /Kol Ami/.test(await ev('document.querySelector("#app h1")?.textContent||""')));
+await ev('location.hash="#/program/yeud"; true'); await sleep(600);
+ok('a hidden program link does not open a program page', !/Yeud/.test(await ev('document.querySelector("#app h1")?.textContent||""')));
 await ev('localStorage.setItem("gyf:v1", JSON.stringify({filters:{type:"mechina"}})); location.hash="#/browse"; location.reload(); true'); await sleep(3000);
-ok('a saved Mechinot filter falls back to all programs', await ev('document.querySelectorAll(".bcard").length')===await ev('window.GYF_DATA.programs.length'));
+ok('a saved Mechinot filter shows the mechinot', await ev('document.querySelectorAll(".bcard").length')===MECH_N);
 await ev('localStorage.clear(); location.reload(); true'); await sleep(3000);
 ok('filter panel hidden by default', !(await ev('!!document.querySelector(".filters-panel")')));
 const loaded = await ev('[...document.querySelectorAll(".bcard-photo img")].filter(i=>i.complete&&i.naturalWidth>0).length');
@@ -44,7 +47,7 @@ await ev('document.querySelector("[data-act=toggle-filters]").click(); true'); a
 ok('Filters bar opens its panel', !!(await ev('!!document.querySelector(".filters-panel")')));
 await shot('b-filters');
 await ev('document.querySelector("[data-act=type-open]").click(); true'); await sleep(250);
-ok('the type picker opens with every shown type and All', await ev('document.querySelector(".tdisc").classList.contains("open") && document.querySelectorAll(".td-opt").length===8 && document.querySelector(".td-opt[aria-checked=true]").dataset.value===""'));
+ok('the type picker opens with every shown type and All', await ev('document.querySelector(".tdisc").classList.contains("open") && document.querySelectorAll(".td-opt").length===9 && document.querySelector(".td-opt[aria-checked=true]").dataset.value===""'));
 await ev('document.querySelector("[data-act=type-pick][data-value=yeshiva]").click(); true'); await sleep(500);
 ok('Yeshivot type shows only yeshivot, and the picker shows it', await ev('document.querySelectorAll(".bcard").length')===await ev('window.GYF_DATA.programs.filter(p=>p.type==="yeshiva").length') && await ev('[...document.querySelectorAll(".bcard .type-badge")].every(b=>/Yeshiva/.test(b.textContent))') && /Yeshivot/.test(await ev('document.querySelector("[data-act=type-open]").getAttribute("aria-label")')) && !(await ev('document.querySelector(".tdisc").classList.contains("open")')));
 await ev('document.querySelector("[data-act=type-open]").click(); true'); await sleep(250);

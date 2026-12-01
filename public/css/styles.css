@@ -272,7 +272,7 @@ input, select, textarea { max-width: 100%; min-width: 0; box-sizing: border-box;
 .badge.verified { background: var(--ok-soft); color: var(--ok); }
 .badge.partial { background: var(--warn-soft); color: var(--warn); }
 .badge.missing { background: var(--surface-2); color: var(--muted); }
-.badge.neutral { background: var(--accent-soft); color: var(--accent); }
+.badge.neutral, .badge.none { background: var(--accent-soft); color: var(--accent); }
 .sec .note { color: var(--muted); font-size: 13.5px; margin-top: 8px; }
 .sec + .sec { margin-top: 0; }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }

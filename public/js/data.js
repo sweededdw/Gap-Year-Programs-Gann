@@ -4529,7 +4529,8 @@
       "Rank the mechinot that you applied to",
       "Masa registration (masaisrael.org), once accepted",
     ] };
-    a.essays = { verified: true, items: [], note: "The Yachad form has no essays. Each mechina usually sends its own personal questionnaire, and the questions differ." };
+    // (label: the badge on the Essays section, in place of "No essay")
+    a.essays = { verified: true, items: [], label: "Questionnaire (varies)", note: "The Yachad form has no essays. Each mechina usually sends its own personal questionnaire, and the questions differ." };
     a.interview = { required: true, format: "Most mechinot hold two interviews on Zoom; the format can vary.", note: null };
     a.fees = Object.assign({}, a.fees, { application: "None listed", note: "Tuition only; each mechina sets its own." });
     a.aid = { program: ["Yachad itself offers no loans or credit"], outside: [MASA_GRANT, FEDERATION] };
@@ -4705,6 +4706,8 @@
     ];
     a.portal = Object.assign({}, a.portal, { url: "https://aardvarkisrael.com/applynow/", label: "Aardvark application (2027–28)", parts: ["Basic information and your track first (the other forms can wait)", "Track & add-on selection", "$5,000 deposit (refundable until June 1, 2027)", "Masa registration (masaisrael.org)"] });
     a.fees = Object.assign({}, a.fees, { deposit: "$5,000 (every student pays it), 100% refundable until June 1, 2027" });
+    // Per Adam (Nov 30, 2026): Aardvark's application has no essay.
+    a.essays = { verified: true, items: [], note: "Aardvark's application has no essay." };
     ["https://aardvarkisrael.com/applynow/", "Aardvark Israel (Early Bird offer, Nov 30, 2026)"].forEach(function (s) { if (p.sources.indexOf(s) < 0) p.sources.push(s); });
   });
 
@@ -5625,13 +5628,17 @@
     AUD(id, urls, function (p, a) {
       a.portal.parts = [a.portal.parts[0]].concat(steps).concat(["Rank the mechinot that accepted you (Yachad)", "Masa registration (masaisrael.org), once accepted"]);
       a.interview = { required: true, format: interview, note: null };
-      if (essayNote) a.essays = { verified: true, items: [], note: essayNote };
+      if (essayNote) a.essays = { verified: true, items: [], label: "Questionnaire", note: essayNote };
     });
   };
   ownProcess("lachish", ["https://mlachish.org/"], ["A personal questionnaire by email", "A five-day selection game with an AI bot on WhatsApp", "An open day at a branch (the FAQ describes a two-day stay)", "One personal interview", "A decision: accepted, waitlisted or not. You can ask for two preferred branches", "A registration fee once accepted; the signed agreement and payment forms are due by the end of April"], "One personal interview, after the open day.", "A personal questionnaire; no essays.");
   ownProcess("meitzar", ["https://meitzar.org.il/mechina/"], ["A questionnaire and a position paper", "One recommendation", "A Shabbat or open day at the mechina", "One personal interview", "A registration fee after placement (amount not stated)"], "One personal interview, plus a Shabbat or open-day visit.", "A questionnaire and a position paper.");
-  AUD("meitzar", [], function (p, a) { a.recs = { count: 1, from: "One recommendation.", note: null }; });
+  AUD("meitzar", [], function (p, a) {
+    a.recs = { count: 1, from: "One recommendation.", note: null };
+    a.essays = { verified: true, items: [{ prompt: "A position paper, with the mechina's questionnaire.", limit: "Sent by the mechina" }], note: "Meitzar sends a questionnaire and asks for a position paper." };
+  });
   ownProcess("rakia", ["https://rakia.org.il/en/registration/"], ["An online questionnaire, with a personal video", "Group interviews on Zoom (group exercises)", "A personal Zoom interview with Air Force pilots from the association and the staff"], "Group interviews on Zoom, then a personal Zoom interview with Air Force pilots and staff.", "A personal questionnaire and a personal video.");
+  AUD("rakia", [], function (p, a) { a.essays.label = "Questionnaire and video"; });
   ownProcess("nachshon", ["https://m-nachshon.org/en/recruitment/"], ["Nachshon calls within three weeks, then sends a personal questionnaire", "An intro session on Zoom", "A candidates' day at the mechina (a full day, Thursday–Friday, or a Shabbat) with a tour and a personal interview", "A decision by email within three weeks"], "In person, during the candidates' day.", "A personal questionnaire; no essays.");
   ownProcess("melach-haaretz", [], ["An open day at the mechina (strongly recommended)", "A personal interview"], "A personal interview, after an open day at the mechina.", null);
   ownProcess("tavor", ["https://www.tavor.org.il/faq"], ["Tavor's own process is written for Israelis: a getting-to-know questionnaire, a group screening day and a two-day screening conference with an interview"], "At the two-day screening conference (Tavor's process for Israelis); ask how it works from abroad.", null);
@@ -5678,7 +5685,8 @@
     // Remove a type or an id to bring those programs back.
     // Hidden Nov 30, 2026 after the audit: Yeud (site from 2015, may no longer run), Kulanu (website down),
     // Chosein Yehoshua (20+ only) and Bircas HaTorah (says it isn't a gap-year program).
-    offSite: { types: ["mechina"], ids: ["kesher-gevuras-yitzchok", "yeud", "kulanu", "chosein-yehoshua", "bircas-hatorah"] },
+    // (Mechinot were off the site until Nov 30, 2026; put "mechina" back in types to hide them again.)
+    offSite: { types: [], ids: ["kesher-gevuras-yitzchok", "yeud", "kulanu", "chosein-yehoshua", "bircas-hatorah"] },
     labels: {
       // The matching categories: what 1 and 5 mean for each.
       categories: {

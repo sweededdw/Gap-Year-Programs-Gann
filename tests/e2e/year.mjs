@@ -56,9 +56,16 @@ await go('#/program/ohr-avraham');
 ok('no Daily life when nothing is published (Ohr Avraham), stories still there', !(await ev('!!document.getElementById("sec-life")')) && !!(await ev('!!document.getElementById("sec-stories")')));
 // the program's office email shows in the Application section when its site lists one
 await go('#/program/kby');
+// Application sections only carry a badge when something is missing
+ok('badges: no "Published" or standard badges, only what is missing', await ev('!document.querySelector("#app .badge.verified, #app .badge.neutral")') && await ev('[...document.querySelectorAll("#app .badge")].every(b=>/^(Not published|Partly published|No .+)$/.test(b.textContent))'));
 ok('contact email: a mailto link for the program office (KBY)', await ev('!!document.querySelector(\'.app-contact a[href="mailto:il@kby.org.il"]\')') && !(await ev('(()=>{location.hash="#/program/ohr-avraham"; return false})()')));
 await sleep(300);
 ok('no contact line when none is listed (Ohr Avraham)', !(await ev('!!document.querySelector(".app-contact")')));
+// what a program has confirmed it doesn't ask for
+await go('#/program/aardvark');
+ok('a program with no essay says "No essay"', await ev('[...document.querySelectorAll("#app .badge.none")].some(b=>b.textContent==="No essay")'));
+await go('#/program/derech-institute');
+ok('a free application says "No application fee" (Derech)', await ev('[...document.querySelectorAll("#app .badge.none")].some(b=>b.textContent==="No application fee")'));
 // yeshiva daily schedule
 await go('#/program/ytva');
 ok('YTVA schedule: one row per time, times in bold column', await ev('document.querySelectorAll("#sec-life .sched li").length')===8 && await ev('document.querySelector("#sec-life .sched .t").textContent')==='5:45');

@@ -64,9 +64,9 @@ await shot('m-step2'); await vp(390,900); await sleep(200); await shot('m-step2-
 await click('[data-act=quiz-finish]'); await sleep(400);
 ok('finish -> Top 3 page', await ev('location.hash')==='#/results' && await ev('document.querySelectorAll(".topcard").length')===3);
 const tops = await ev('[...document.querySelectorAll(".topcard h2 a")].map(a=>a.getAttribute("href").split("/").pop())');
-// (Mechinot, the live-with-Israelis programs in this budget, are off the site for now.)
+// Mechinot (the live-with-Israelis programs in this budget) are on the site, so one should make the top 3.
 const topPeers = await ev(`${JSON.stringify(tops)}.map(id=>GYF_DATA.programs.find(p=>p.id===id).profile.peers.v)`);
-ok(`budget removed Hevruta ($39k); the most Israeli contact ranks first (${tops.map((t,i)=>t+":"+topPeers[i]).join(', ')})`, !tops.includes('hevruta') && topPeers[0]===Math.max(...topPeers));
+ok(`budget removed Hevruta ($39k); a live-with-Israelis program (peer mix 5) makes the top 3 (${tops.map((t,i)=>t+":"+topPeers[i]).join(', ')})`, !tops.includes('hevruta') && topPeers.includes(5));
 ok('each top card says why ("Matched on …")', await ev('[...document.querySelectorAll(".topcard .why")].every(e=>/Matched on|partial/.test(e.textContent))'));
 ok('the breakdown scores peer mix', await ev('[...document.querySelectorAll(".topcard details.more")].every(d=>/peer mix/i.test(d.textContent))'));
 ok('breakdown collapsed by default', await ev('[...document.querySelectorAll(".topcard details.more")].every(d=>!d.open)'));

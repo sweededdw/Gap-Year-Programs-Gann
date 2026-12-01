@@ -13,7 +13,7 @@ The site itself is a JavaScript app, so its pages are empty without a browser. U
 ## Field notes
 
 - `costUSD` is a number in US dollars when one is known, otherwise null. `costText` says what the price covers, for which year, and whether it is before Masa grants. Some prices are in shekels (₪) or pounds (£).
-- `type`: gap (gap year program), yeshiva, seminary, movement (youth movement year), service, university, aliyah.
+- `type`: gap (gap year program), mechina (Israeli pre-army academy), yeshiva, seminary, movement (youth movement year), service, university, aliyah.
 - `orientation`: the Jewish community (for example pluralistic, mo-coed for Modern Orthodox co-ed, orthodox, secular). `labels` in the feed gives the readable name for every code.
 - Dates are ISO (YYYY-MM-DD). A deadline with `date: null` has no posted date; read its `note`.
 - `page` links to the program's page on the site, for a person to open.

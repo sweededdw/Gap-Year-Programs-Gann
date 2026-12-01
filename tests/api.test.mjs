@@ -293,7 +293,8 @@ test("programs: a summary of every program on the site, readable from anywhere",
 });
 test("programs: programs kept off the site stay out", async () => {
   const r = await get({ full: "1" });
-  assert.ok(!r.json.programs.some((p) => p.type === "mechina" || p.id === "kesher-gevuras-yitzchok"));
+  assert.ok(!r.json.programs.some((p) => ["kesher-gevuras-yitzchok", "yeud", "kulanu", "chosein-yehoshua", "bircas-hatorah"].indexOf(p.id) >= 0));
+  assert.ok(r.json.programs.some((p) => p.type === "mechina")); // mechinot are back on the site
   assert.ok(r.json.programs.every((p) => p.profile === undefined && p._hl === undefined));
 });
 test("programs: one program in full, with its application and daily life", async () => {

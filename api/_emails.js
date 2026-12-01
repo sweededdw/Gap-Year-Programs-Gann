@@ -17,9 +17,12 @@ function builtinPrograms() {
   if (!file) throw new Error("public/js/data.js not found");
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox, { timeout: 2000 });
-  return (sandbox.window.GYF_DATA && sandbox.window.GYF_DATA.programs) || [];
+  const D = sandbox.window.GYF_DATA || {};
+  if (D.offSite) OFF_SITE = { types: D.offSite.types || [], ids: D.offSite.ids || [] };
+  return D.programs || [];
 }
-const OFF_SITE_TYPES = ["mechina"];
+// Programs kept in the data but off the site (GYF_DATA.offSite in data.js, the same list the site uses).
+let OFF_SITE = { types: [], ids: [] };
 // Admin edits (programs table) replace the built-in entry with the same id; data.hidden takes it off the site.
 function mergePrograms(builtin, edits) {
   const byId = {};
@@ -29,8 +32,7 @@ function mergePrograms(builtin, edits) {
     if (row.data.hidden) delete byId[row.id];
     else if (row.data.app && Array.isArray(row.data.app.deadlines)) byId[row.id] = Object.assign({}, row.data, { id: row.id });
   });
-  // Program types kept in the data but off the site for now (same list as OFF_SITE_TYPES in app.js).
-  Object.keys(byId).forEach((id) => { if (OFF_SITE_TYPES.indexOf(byId[id].type) >= 0) delete byId[id]; });
+  Object.keys(byId).forEach((id) => { if (OFF_SITE.types.indexOf(byId[id].type) >= 0 || OFF_SITE.ids.indexOf(id) >= 0) delete byId[id]; });
   return byId;
 }
 

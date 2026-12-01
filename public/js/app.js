@@ -883,8 +883,12 @@
     ["deferral", "College deferral"], ["decision", "Decision"],
   ];
 
+  // A section header only carries a badge for what isn't there: "Not published" or "Partly published" when
+  // we don't know, and "No essay", "No interview" and so on (kind "none") when the program has confirmed
+  // it doesn't ask for one. Sections the program does publish show no badge.
   function badge(kind, text) {
-    const t = text || { verified: "Published", partial: "Partly published", missing: "Not published", neutral: "Standard" }[kind];
+    if (kind !== "missing" && kind !== "partial" && kind !== "none") return "";
+    const t = text || { partial: "Partly published", missing: "Not published" }[kind];
     return '<span class="badge ' + kind + '">' + esc(t) + "</span>";
   }
   // Program page sections open and close like drawers. Which ones are open is remembered per program while
@@ -1300,7 +1304,8 @@
             (d.note ? '<div class="sub">' + esc(d.note) + "</div>" : "") + "</div>" + (d.date ? countdown(d.date) : "") + "</div>"
           ).join("") + "</div>"
         : unknown("No deadlines published yet. Check the program site, and treat it as rolling until you hear otherwise."));
-    const dlBadge = a.deadlines.some((d) => d.date) || a.rolling ? badge("verified") : a.deadlines.length ? badge("partial") : badge("missing");
+    const dlBadge = a.deadlines.some((d) => d.date) ? badge("verified") : a.rolling ? badge("none", "No fixed deadline") : a.deadlines.length ? badge("partial") : badge("missing");
+    const noAppFee = /^(free|\$0)\b|^none\.?$/i.test(a.fees.application || "");
 
     // ---- 2. Portal
     const portalUrl = a.portal.url || s.portalUrl;
@@ -1446,11 +1451,11 @@
     const sections = [
       [dlBadge, dlBody],
       [a.portal.url ? badge("verified") : badge("missing"), portalBody],
-      [a.essays.verified ? badge("verified", "Verbatim") : badge("missing"), essaysBody],
-      [iv.required != null ? badge("verified") : badge("missing"), interviewBody],
-      [rc.count != null ? badge("verified") : badge("missing"), recsBody],
+      [a.essays.verified ? (a.essays.items.length ? badge("verified", "Verbatim") : badge("none", a.essays.label || "No essay")) : badge("missing"), essaysBody],
+      [iv.required === false ? badge("none", "No interview") : iv.required != null ? badge("verified") : badge("missing"), interviewBody],
+      [rc.count === 0 ? badge("none", "No recommendations") : rc.count != null ? badge("verified") : badge("missing"), recsBody],
       [badge("neutral", "Standard checklist"), docsBody],
-      [fe.application && fe.deposit ? badge("verified") : fe.application || fe.deposit ? badge("partial") : badge("missing"), feesBody],
+      [noAppFee ? badge("none", "No application fee") : fe.application && fe.deposit ? badge("verified") : fe.application || fe.deposit ? badge("partial") : badge("missing"), feesBody],
       [a.aid.program.length ? badge("verified") : badge("partial"), aidBody],
       [badge("neutral", "Masa A/2"), visaBody],
       [badge("neutral", "Your colleges"), defBody],
