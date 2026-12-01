@@ -538,6 +538,19 @@ window.GYF_DETAILS = {
   P.arevim.trips = P.arevim.trips + " The year ends with a diving course in Eilat.";
   P.arevim.week = P.arevim.week + " There's also a startup and entrepreneurship course.";
 
+  // Heichal Yerushalayim: its published daily schedule (sent Nov 30, 2026).
+  P["heichal-yerushalayim"] = Object.assign(P["heichal-yerushalayim"] || {}, {
+    day: "8:15–9:15 Shacharit · 9:15–9:45 Breakfast · 9:45–10:15 Mussar schmooze or Tefillah Explained · 10:15–12:45 First seder: Gemara · 1:00–3:30 Lunch break · 3:30–5:00 Second Gemara seder · 5:00–6:00 Halacha seder · 6:00–6:30 Mincha and Arvit · 6:30–8:45 Dinner break · 8:45–10:00 Night seder",
+    week: "Night seder changes by the day: Sunday chavrutot; Monday chavrutot or Mussar night; Tuesday chavrutot or a Parasha class; Wednesday an in-depth Parasha chabura (iyun parasha); Thursday chavrutot or a Hashkafa class.",
+    sources: ["https://heichalyerushalayim.com/"],
+  });
+  // Calendars and schedules on the programs' own sites.
+  P["migdal-hatorah"].downloads = (P["migdal-hatorah"].downloads || []).concat([{ label: "Yeshiva calendar", url: "https://www.migdalhatorah.org/calendar", note: "on the Migdal HaTorah site" }]);
+  P["moreshet-yerushalayim"] = Object.assign(P["moreshet-yerushalayim"] || {}, {
+    downloads: [{ label: "Weekly schedule", url: "https://www.moreshetyerushalayim.com/student-life#schedule", note: "on the Moreshet Yerushalayim site" }],
+    sources: ["https://www.moreshetyerushalayim.com/student-life"],
+  });
+
   // Diaspora Yeshiva: its gap year page (Nov 30, 2026).
   P["diaspora-yeshiva"] = Object.assign(P["diaspora-yeshiva"] || {}, {
     week: "2–3 learning sessions a day fitted to each student, one or two of them classic in-depth Talmud. One period a day can go to the B.A. Weekly classes at King David's Tomb, in the middle of the campus.",
