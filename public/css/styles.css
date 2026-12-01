@@ -2384,6 +2384,19 @@ body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bot
 .hb-item { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; }
 .hb-item input { accent-color: var(--accent); width: 16px; height: 16px; }
 .hb-form .input { background: var(--surface); }
+.alumni-box { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.alumni-box .al-open { margin-top: 12px; }
+.al-form { display: grid; gap: 12px; margin-top: 14px; }
+.al-form[hidden] { display: none; }
+.al-form .input { background: var(--surface); }
+.al-note { margin: 0; }
+.al-note.bad { color: var(--bad); }
+.al-done { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 600; color: var(--ok); }
+.al-done .ic { font-size: 18px; }
+.al-row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .al-row { grid-template-columns: 1fr; } }
+.al-ok { align-items: flex-start; }
+.al-ok input { margin-top: 2px; }
 .hb-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .hb-note { margin: 0; }
 .hb-note.bad { color: var(--bad); }

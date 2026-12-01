@@ -845,7 +845,7 @@
   }
 
   // ---------- "We want your help!" (help.js): ask for details a program or college is missing ----------
-  const HELP = window.GYF_HELP || { box: () => "", ask: () => "", wire: () => {} };
+  const HELP = window.GYF_HELP || { box: () => "", ask: () => "", alumni: () => "", wire: () => {} };
   // What a program page shows as not published yet, in the words the page uses.
   function programMissing(p) {
     const a = p.app, out = [];
@@ -1284,7 +1284,9 @@
       '<h4 class="contacts-h">Talk to someone who went</h4>' +
       (ct.length ? '<div class="contacts">' + ct.map((c) => '<div class="contact"><div><strong>' + esc(c.name) + "</strong>" + (c.role ? '<div class="small muted">' + esc(c.role) + "</div>" : "") + (c.note ? '<p class="small">' + esc(c.note) + "</p>" : "") + "</div>" +
           (c.email ? '<a class="btn sm" href="mailto:' + esc(c.email) + '">' + I("mail") + " Email</a>" : "") + "</div>").join("") + "</div>"
-        : '<div class="placeholder">' + I("users") + '<div><strong>Alumni contacts coming soon</strong></div></div>')]);
+        : '<p class="small muted">No one has signed up to talk about ' + esc(p.name) + " yet.</p>") +
+      // Alumni offer to talk to students; an admin checks each offer before it shows above.
+      HELP.alumni({ id: p.id, name: p.name })]);
     return out;
   }
 

@@ -103,20 +103,23 @@
   // "We want your help!" messages: kind 'info' (after migration 0010), or, sent before it ran, a plain
   // suggestion that starts "Information for …".
   const isInfo = (r) => r.kind === "info" || /^Information for /.test(r.message || "");
+  const isAlumni = (r) => r.kind === "alumni" || /^Alumni contact for /.test(r.message || "");
   const when = (r) => C.esc(new Date(r.created_at).toLocaleString());
   const replyTo = (r) => (r.contact ? ' · Reply to <a href="mailto:' + C.esc(r.contact) + '">' + C.esc(r.contact) + "</a>" : "");
   const delBtn = (r) => '<button class="btn sm" type="button" data-adm="idea-del" data-id="' + C.esc(r.id) + '">Delete</button>';
   function commentsView() {
     if (ideas == null) return '<p class="muted">Loading…</p>';
     if (ideas.error) return '<div class="callout warn">Couldn\'t load comments. If you haven\'t yet, run <code>supabase/migrations/0007_suggestions.sql</code> (and <code>0010_info_help.sql</code>) in the Supabase SQL editor.</div>';
-    const info = ideas.rows.filter(isInfo), rest = ideas.rows.filter((r) => !isInfo(r));
+    const info = ideas.rows.filter(isInfo), alum = ideas.rows.filter(isAlumni), rest = ideas.rows.filter((r) => !isInfo(r) && !isAlumni(r));
     const subLink = (k, label, n) => '<a href="#/admin/comments/' + k + '"' + (commentsSub === k ? ' class="on" aria-current="page"' : "") + ">" + label + ' <span class="sub-count">' + n + "</span></a>";
-    return '<nav class="subtabs" aria-label="Comments">' + subLink("information", "Information", info.length) + subLink("suggestions", "Suggestions", rest.length) + "</nav>" +
+    return '<nav class="subtabs" aria-label="Comments">' + subLink("information", "Information", info.length) + subLink("alumni", "Alumni", alum.length) + subLink("suggestions", "Suggestions", rest.length) + "</nav>" +
       '<div class="adm-comments-bar"><p class="muted">' + (commentsSub === "information"
         ? "Missing details that people sent from program pages and colleges (“We want your help!”), newest first. Check them before adding them to the site."
+        : commentsSub === "alumni"
+        ? "People who did a program and offered to talk to students (Student stories › “Did you do …?”), newest first. Check each one, then add them to the program in stories.js."
         : "What people sent from Home › Contact, newest first.") + "</p>" +
       '<button class="btn sm" type="button" data-adm="ideas-reload">Refresh</button></div>' +
-      (commentsSub === "information" ? infoList(info) : ideaList(rest));
+      (commentsSub === "information" ? infoList(info) : commentsSub === "alumni" ? alumniList(alum) : ideaList(rest));
   }
   function infoList(rows) {
     if (!rows.length) return '<p class="muted" style="margin-top:12px">No information sent yet.</p>';
@@ -130,6 +133,17 @@
         '<p class="admin-idea">' + C.esc(r.message || "") + "</p>" +
         '<p class="adm-info-acts">' + (page && /^#\//.test(page) ? '<a class="btn sm" href="' + C.esc(page) + '">See the page</a>' : "") +
         (t && r.about_id ? '<a class="btn sm" href="' + hashFor(t, r.about_id) + '">Edit ' + (t === "colleges" ? "this college" : "this program") + "</a>" : "") + delBtn(r) + "</p></li>";
+    }).join("") + "</ul>";
+  }
+  function alumniList(rows) {
+    if (!rows.length) return '<p class="muted" style="margin-top:12px">No alumni offers yet.</p>';
+    return '<ul class="admin-errs admin-info">' + rows.map((r) => {
+      const name = r.about_name || (/^Alumni contact for (.+)/.exec(r.message || "") || [])[1] || "";
+      const page = r.page ? r.page.replace(/^\/(?=#)/, "") : "";
+      const msg = (r.message || "").replace(/^Alumni contact for .+\n\n/, "");
+      return '<li><div class="small muted"><span class="tag">Alumni</span> ' + (name ? "<strong>" + C.esc(name) + "</strong> · " : "") + when(r) + replyTo(r) + "</div>" +
+        '<p class="admin-idea">' + C.esc(msg) + "</p>" +
+        '<p class="adm-info-acts">' + (page && /^#\//.test(page) ? '<a class="btn sm" href="' + C.esc(page) + '">See the page</a>' : "") + delBtn(r) + "</p></li>";
     }).join("") + "</ul>";
   }
   function ideaList(rows) {
@@ -148,7 +162,7 @@
     // Comments has two lists; the old #/admin/suggestions link opens its Suggestions list.
     if (parts[0] === "suggestions") parts.splice(0, 1, "comments", "suggestions");
     tab = ["programs", "colleges", "errors", "comments"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
-    if (tab === "comments") { commentsSub = parts[1] === "suggestions" ? "suggestions" : "information"; parts.length = 1; }
+    if (tab === "comments") { commentsSub = parts[1] === "suggestions" || parts[1] === "alumni" ? parts[1] : "information"; parts.length = 1; }
     openId = parts[1] ? decodeURIComponent(parts.slice(1).join("/")) : null;
     const key = tab + ":" + openId;
     if (openId && draftFor !== key) {
