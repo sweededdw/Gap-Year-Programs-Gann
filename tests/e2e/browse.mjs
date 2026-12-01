@@ -25,7 +25,7 @@ await ev('localStorage.clear(); location.reload(); true'); await sleep(3000);
 ok('filter panel hidden by default', !(await ev('!!document.querySelector(".filters-panel")')));
 const loaded = await ev('[...document.querySelectorAll(".bcard-photo img")].filter(i=>i.complete&&i.naturalWidth>0).length');
 const withPhoto = await ev('document.querySelectorAll(".bcard-photo.has-photo, .bcard-photo.has-logo").length');
-ok(`logos and photos load (${loaded} loaded, ${withPhoto} shown; broken ones fall back to illustration)`, withPhoto >= 100 && loaded >= 20);
+ok(`logos and photos load (${loaded} loaded, ${withPhoto} shown; broken ones fall back to illustration)`, withPhoto >= 95 && loaded >= 20); // 97 of the programs on the site have a photo (four were hidden Nov 30, 2026)
 ok('a program with both a logo and a photo shows its logo', await ev('!!document.querySelector(\'.bcard[data-href="#/program/year-course"] .bcard-photo.has-logo\') && !document.querySelector(\'.bcard[data-href="#/program/year-course"] .has-photo\') && !!GYF_DATA.programs.find(p=>p.id==="year-course").sitePhoto'));
 ok('white logos sit on the dark panel', await ev('(()=>{const b=document.querySelector(\'.bcard[data-href="#/program/shapells"] .bcard-photo.has-logo\'); return !!b && getComputedStyle(b).backgroundColor===getComputedStyle(document.documentElement).getPropertyValue("--logo-panel-dark").trim().replace(/^#(..)(..)(..)$/,(m,r,g,b)=>"rgb("+[r,g,b].map(h=>parseInt(h,16)).join(", ")+")")})()'));
 ok('every card has a website link + details link', await ev('[...document.querySelectorAll(".bcard")].every(c=>c.querySelector("a[target=_blank]") && c.querySelector("a[href^=\\"#/program/\\"]"))'));
