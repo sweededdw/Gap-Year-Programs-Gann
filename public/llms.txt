@@ -1,0 +1,25 @@
+# My Israel Gap Year
+
+> A free guide that compares Israel gap year programs for Jewish students finishing high school: yeshivot, seminaries, youth movement years, volunteer and internship programs, and university programs. Each listing covers cost, dates, location, community and religious level, daily life, and how to apply (deadlines, essays, interviews, references, fees), researched from each program's own site and replies from the programs. Facts were last checked on 2026-11-30 for the 2027–28 year. Always confirm details with the program before applying.
+
+The site itself is a JavaScript app, so its pages are empty without a browser. Use the JSON feed below instead.
+
+## Program data (JSON, public, read-only)
+
+- [All programs, summary](https://www.myisraelgapyear.com/api/programs): id, name, type, community, gender, location, length, tuition, next deadline, apply link and a short description for every program on the site.
+- [One program, in full](https://www.myisraelgapyear.com/api/programs?id=year-course): replace `year-course` with any id from the list. Includes the whole application (deadlines, essay prompts, interview, references, fees, documents, financial aid), daily life (typical week and day, housing, meals, Shabbat, trips, staff), hours per week by activity, and the sources each fact came from.
+- [All programs, in full](https://www.myisraelgapyear.com/api/programs?full=1): everything at once (large, about 650 KB).
+
+## Field notes
+
+- `costUSD` is a number in US dollars when one is known, otherwise null. `costText` says what the price covers, for which year, and whether it is before Masa grants. Some prices are in shekels (₪) or pounds (£).
+- `type`: gap (gap year program), yeshiva, seminary, movement (youth movement year), service, university, aliyah.
+- `orientation`: the Jewish community (for example pluralistic, mo-coed for Modern Orthodox co-ed, orthodox, secular). `labels` in the feed gives the readable name for every code.
+- Dates are ISO (YYYY-MM-DD). A deadline with `date: null` has no posted date; read its `note`.
+- `page` links to the program's page on the site, for a person to open.
+
+## Pages for people
+
+- [Home](https://www.myisraelgapyear.com/)
+- [Browse all programs](https://www.myisraelgapyear.com/#/browse)
+- [Privacy](https://www.myisraelgapyear.com/privacy)

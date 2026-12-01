@@ -7,7 +7,8 @@
     { "path": "/api/cron/emails", "schedule": "0 13 * * *" }
   ],
   "functions": {
-    "api/cron/emails.js": { "includeFiles": "public/js/data.js", "maxDuration": 60 }
+    "api/cron/emails.js": { "includeFiles": "public/js/data.js", "maxDuration": 60 },
+    "api/programs.js": { "includeFiles": "public/js/{data,details,time}.js" }
   },
   "redirects": [
     { "source": "/map", "destination": "/", "permanent": false }

@@ -4922,6 +4922,9 @@
     asOf: "2026-11-30", // fact check of every program shown on the site (Firecrawl, 2026-11-30)
     cycle: "2027–28",
     programs: programs,
+    // Kept in the data (and on the admin page) but not shown on the site, or to AI agents, for now.
+    // Remove a type or an id to bring those programs back.
+    offSite: { types: ["mechina"], ids: ["kesher-gevuras-yitzchok"] },
     labels: {
       // The matching categories: what 1 and 5 mean for each.
       categories: {

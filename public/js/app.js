@@ -52,11 +52,10 @@
   (RAW_COLLEGES.notFound || []).forEach((n) => { const c = typeof n === "string" ? { name: n } : n; BUILTIN.colleges[c.name] = { kind: "not_found", data: clone(c) }; });
   const EDITS = { programs: {}, colleges: {} }; // id -> { data, verified_at, updated_at } from the database
 
-  // Kinds of program kept in the data (and on the admin page) but not shown on the site for now.
-  // Remove a type from this list to bring those programs back.
-  const OFF_SITE_TYPES = ["mechina"];
-  // Single programs taken off the site (kept in the data). Remove an id to bring it back.
-  const OFF_SITE_IDS = ["kesher-gevuras-yitzchok"];
+  // Programs kept in the data (and on the admin page) but not shown on the site: the lists live in
+  // data.js (GYF_DATA.offSite) so the AI-agent feed (api/programs.js) hides the same ones.
+  const OFF_SITE_TYPES = (D.offSite && D.offSite.types) || [];
+  const OFF_SITE_IDS = (D.offSite && D.offSite.ids) || [];
   const offSite = (p) => OFF_SITE_TYPES.indexOf(p.type) >= 0 || OFF_SITE_IDS.indexOf(p.id) >= 0;
   for (let i = D.programs.length - 1; i >= 0; i--) if (offSite(D.programs[i])) { delete byId[D.programs[i].id]; D.programs.splice(i, 1); }
 

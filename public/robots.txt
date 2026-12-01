@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# AI agents: the program data is at /api/programs (JSON); see /llms.txt.

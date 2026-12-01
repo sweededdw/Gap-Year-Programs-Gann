@@ -274,3 +274,36 @@ test("config + cron: the Resend key works under any letter case (Resend_API_Key)
   const r = await call2(cron, { headers: { authorization: "Bearer cs" } });
   assert.equal(r.status, 200); assert.ok(!r.json.skipped && sent.length >= 1);
 });
+
+// ---------- /api/programs: the program data for AI agents ----------
+const programs = require("../api/programs.js");
+async function get(query) {
+  const res = { statusCode: 200, headers: {}, body: "", setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b || ""; } };
+  await programs({ method: "GET", query }, res);
+  return { status: res.statusCode, headers: res.headers, json: JSON.parse(res.body) };
+}
+test("programs: a summary of every program on the site, readable from anywhere", async () => {
+  const r = await get({});
+  assert.equal(r.status, 200);
+  assert.equal(r.headers["access-control-allow-origin"], "*");
+  assert.ok(r.json.count > 100 && r.json.programs.length === r.json.count);
+  const yc = r.json.programs.find((p) => p.id === "year-course");
+  assert.ok(yc.name && yc.page.endsWith("#/program/year-course") && yc.details.endsWith("?id=year-course"));
+  assert.equal(yc.app, undefined); // summary only
+});
+test("programs: programs kept off the site stay out", async () => {
+  const r = await get({ full: "1" });
+  assert.ok(!r.json.programs.some((p) => p.type === "mechina" || p.id === "kesher-gevuras-yitzchok"));
+  assert.ok(r.json.programs.every((p) => p.profile === undefined && p._hl === undefined));
+});
+test("programs: one program in full, with its application and daily life", async () => {
+  const r = await get({ id: "arevim" });
+  assert.equal(r.status, 200);
+  assert.ok(r.json.program.app.portal && r.json.program.details && r.json.program.details.housing);
+  assert.equal((await get({ id: "no-such-program" })).status, 404);
+});
+test("programs: read-only", async () => {
+  const res = { statusCode: 200, setHeader() {}, end() {} };
+  await programs({ method: "POST", query: {} }, res);
+  assert.equal(res.statusCode, 405);
+});
