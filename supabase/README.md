@@ -18,6 +18,10 @@ replacing old rules with the same ones; choose **Run this query**.
 | `migrations/0006_camp_groups.sql` | "Camp" as a type of student-created group | Run after 0005 |
 | `migrations/0007_suggestions.sql` | Contact-page suggestions (admins read them) | Run after 0006 |
 | `migrations/0008_emails.sql` | Deadline-email switch per student, and a log so no email is sent twice | Run after 0007 |
+| `migrations/0009_photos.sql` | Profile and group photos, with admin review | Run after 0008 |
+| `migrations/0010_info_help.sql` | “We want your help!” information for programs and colleges | Run after 0009 |
+| `migrations/0011_alumni.sql` | Alumni offers to talk to students (admin page › Comments › Alumni) | Run after 0010 |
+| `migrations/0012_site_settings.sql` | The quiz layout admins publish from the admin page › Quiz (anyone can read it, only admins change it, with history) | Run after 0011 |
 
 New database changes always go in a new numbered file (`0003_...sql`), never by editing an old one, so every
 copy of the database (production, a staging copy, a fresh project) can be brought to the same state.

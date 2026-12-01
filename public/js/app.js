@@ -139,10 +139,14 @@
     if (table === "programs") applyProgram(id, row); else applyCollege(id, row);
   }
   async function loadEdits() {
-    const [pr, co] = await Promise.all([
+    const [pr, co, qz] = await Promise.all([
       sb.from("programs").select("id, data, verified_at, updated_at"),
       sb.from("colleges").select("id, kind, data, verified_at, updated_at"),
+      sb.from("site_settings").select("id, data, updated_at").eq("id", "quiz"),
     ]);
+    // The quiz layout admins published (0012_site_settings.sql); until then, or if it's missing, the default.
+    const qrow = !qz.error && qz.data && qz.data[0];
+    if (qrow && qrow.data) setPublishedLayout(qrow.data, qrow.updated_at);
     // Tables missing (migration 0002 not run yet) or unreachable: keep the built-in data.
     (pr.error ? [] : pr.data || []).forEach((r) => {
       const bad = programProblems(r.data, r.id).length && !(r.data && r.data.hidden); // hidden drafts may be unfinished
@@ -329,6 +333,7 @@
     banner("Your saved data was deleted.");
   }
   function save() {
+    savePreview(); // a quiz preview's answers live in this tab only
     saveLocal(); // always keep a local copy as a safety net
     if (sb && COMM && !demo) COMM.syncSaved(); // the shared list follows the saved list (if the student shares it)
     if (sb && remoteOk) {
@@ -1284,8 +1289,9 @@
       '<h4 class="contacts-h">Talk to someone who went</h4>' +
       (ct.length ? '<div class="contacts">' + ct.map((c) => '<div class="contact"><div><strong>' + esc(c.name) + "</strong>" + (c.role ? '<div class="small muted">' + esc(c.role) + "</div>" : "") + (c.note ? '<p class="small">' + esc(c.note) + "</p>" : "") + "</div>" +
           (c.email ? '<a class="btn sm" href="mailto:' + esc(c.email) + '">' + I("mail") + " Email</a>" : "") + "</div>").join("") + "</div>"
-        : '<p class="small muted">No one has signed up to talk about ' + esc(p.name) + " yet.</p>") +
-      // Alumni offer to talk to students; an admin checks each offer before it shows above.
+        : '<p class="small muted">No one has signed up to talk about ' + esc(p.name) + " yet.</p>"),
+      // Right above the section (always visible, not folded inside it): alumni offer to talk to students.
+      // An admin checks each offer before the person is added under "Talk to someone who went".
       HELP.alumni({ id: p.id, name: p.name })]);
     return out;
   }
@@ -1514,7 +1520,7 @@
       '<div class="fact"><div class="k">Tuition</div><div class="v">' + esc(p.costText) + '</div></div><div class="fact"><div class="k">Focus</div><div class="v">' + esc(p.focus.map((f) => L.focus[f]).join(", ")) + "</div></div>" +
       '<div class="fact"><div class="k">College credit</div><div class="v">' + (p.credit === true ? "Yes" : p.credit === false ? "No" : "Not researched") + '</div></div><div class="fact"><div class="k">Israeli peers</div><div class="v">' + esc(L.israeliPeers[p.israeliPeers]) + "</div></div>" +
       '<div class="fact"><div class="k">Website</div><div class="v"><a href="' + esc(p.website) + '" target="_blank" rel="noopener">' + esc(p.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")) + " ↗</a></div></div></div>" + fieldsBox(p) + ratingsBox(p)) +
-      (yearOnly.length ? '<h2 class="group-h" id="grp-year">The year</h2>' + yearOnly.map((x) => infoSection(x[0], x[1], x[2])).join("") : "") +
+      (yearOnly.length ? '<h2 class="group-h" id="grp-year">The year</h2>' + yearOnly.map((x) => (x[3] || "") + infoSection(x[0], x[1], x[2])).join("") : "") +
       (costSec ? '<h2 class="group-h" id="grp-cost">Cost</h2>' + infoSection(costSec[0], costSec[1], costSec[2]) : "") +
       '<h2 class="group-h" id="grp-app">Application</h2>' +
       sections.map((x, i) => section(i, SECTIONS[i][0], SECTIONS[i][1], x[0], x[1] + (ASK_FOR[SECTIONS[i][0]] && missing.indexOf(ASK_FOR[SECTIONS[i][0]]) >= 0 ? '<p class="hb-ask-row">' + HELP.ask(ASK_FOR[SECTIONS[i][0]]) + "</p>" : ""))).join("") +
@@ -1898,8 +1904,8 @@
   // Screen 1: dealbreakers. Anything left blank doesn't filter.
   const CITY_PICKS = ["jerusalem", "tel-aviv", "central", "beit-shemesh", "gush-etzion", "north", "kibbutz", "abroad"];
   const DEAL = {
-    orientation: { q: "Which communities do you feel comfortable with?", multi: true,
-      options: [["pluralistic", "", "Pluralistic"], ["conservative", "", "Conservative"], ["reform", "", "Reform"], ["mo-coed", "", "Modern Orthodox"], ["orthodox", "", "Yeshiva / seminary"], ["secular", "", "Secular"]] },
+    orientation: { q: "Which communities do you feel comfortable with?", sub: "You don’t need to belong to one. Pick any that sound comfortable, or Open to all.", multi: true, anyLabel: "Open to all",
+      options: [["pluralistic", "", "Pluralistic"], ["conservative", "", "Conservative"], ["reform", "", "Reform"], ["mo-coed", "", "Modern Orthodox"], ["orthodox", "", "Orthodox"], ["secular", "", "Not religious"]] },
     gender: { q: "Setting", sub: "Pick as many as you like.", multi: true, options: [["coed", "", "Co-ed"], ["men", "", "Men's"], ["women", "", "Women's"]] },
     hebrew: { q: "Your Hebrew right now", multi: false, anyLabel: "Skip",
       levels: true, options: [["none", "", "None yet"], ["basic", "", "Basics"], ["conversational", "", "Conversational"], ["fluent", "", "Fluent"]] },
@@ -1908,7 +1914,85 @@
   // Mechinot (pre-army academies) are a different kind of year, so they only show up when the student says yes.
   const MECH_Q = { q: "Open to a mechina?", sub: "A pre-army leadership academy: you live and learn with Israelis, mostly in Hebrew. They only show up in your matches if you pick Yes.",
     multi: false, noAny: true, options: [["yes", "", "Yes"], ["no", "", "No"]] };
-  const TOTAL_STEPS = 2;
+
+  // ---------- Quiz layout ----------
+  // Every question the quiz can ask, by id. A layout says which screen each one is on, in what order, which
+  // ones are folded into an "Optional" box, and which aren't asked. Admins rearrange it by dragging on the
+  // admin page (Quiz tab, quizdesign.js); the published layout is the site_settings row 'quiz' (0012).
+  // kind: interest | practical | community | cost | type (a kind of program), used by the designer's checks.
+  const QUESTIONS = {
+    orientation: { kind: "community", q: DEAL.orientation.q, sub: DEAL.orientation.sub, fold: "your community" },
+    budget: { kind: "cost", q: "What can you spend on tuition?", sub: "Many programs offer scholarships, and Masa grants can lower the cost. Leave it at No limit to see everything.", fold: "a budget" },
+    gender: { kind: "practical", q: DEAL.gender.q, sub: DEAL.gender.sub, fold: "a setting" },
+    hebrew: { kind: "practical", q: DEAL.hebrew.q, fold: "your Hebrew" },
+    must: { kind: "practical", q: DEAL.must.q, fold: "must-haves" },
+    mechina: { kind: "type", q: MECH_Q.q, sub: MECH_Q.sub, fold: "a mechina" },
+    field: { kind: "interest", q: "Fields you’re curious about (up to 3)", fold: "a field" },
+    city: { kind: "practical", q: "Where", fold: "a city" },
+  };
+  PREF_ROWS.forEach((r) => { QUESTIONS["pref:" + r[0]] = { kind: "interest", pref: r[0], q: CATS[r[0]].label, ends: [r[1], r[2]] }; });
+  const isPrefQ = (id) => id.indexOf("pref:") === 0;
+  const PREFS_ALL = PREF_ROWS.map((r) => "pref:" + r[0]);
+  const QUIZ_INTRO = { title: "Find your year in Israel", text: "You don’t need to belong to a particular Jewish community—or know which kind of program you want—to start exploring." };
+  const step = (title, ids, fold) => ({ title: title, items: ids.map((id) => ({ id: id, fold: false })).concat((fold || []).map((id) => ({ id: id, fold: true }))) });
+  // Ready-made layouts the designer offers as starting points. The first is the site's default.
+  const QUIZ_PRESETS = [
+    { id: "wide", name: "Wide open", about: "Interests first; community and cost come last, with a welcome for students who aren’t part of a community.",
+      layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL.concat(["field"])), step("A few practical things", ["hebrew", "gender", "mechina"], ["city", "must"]), step("Community and cost", ["orientation", "budget"])], off: [] } },
+    { id: "quick", name: "Two screens", about: "Interests on one screen, everything practical on the next, budget at the very end.",
+      layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL.concat(["field"])), step("A few practical things", ["hebrew", "gender", "orientation", "mechina", "budget"], ["city", "must"])], off: [] } },
+    { id: "one", name: "One at a time", about: "A screen per question, like a conversation. Longer, but each screen is simple.",
+      layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL), step("Anything you want to dig into?", ["field"]), step("Your Hebrew", ["hebrew"]), step("Setting", ["gender"]), step("Where in Israel?", ["city"]), step("A year with Israelis?", ["mechina"]), step("Must-haves", ["must"]), step("Community", ["orientation"]), step("Cost", ["budget"])], off: [] } },
+    { id: "interests", name: "Interests only", about: "No community or budget questions at all: students narrow those down later on Browse.",
+      layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL.concat(["field"])), step("A few practical things", ["hebrew", "mechina"], ["city", "gender"])], off: ["orientation", "budget", "must"] } },
+    { id: "classic", name: "Basics first", about: "The quiz as it was: dealbreakers like community and budget up front, then what matters.",
+      layout: { intro: { title: QUIZ_INTRO.title, text: "" }, steps: [step("The basics", ["orientation", "budget", "gender", "hebrew", "must"]), step("What matters to you?", PREFS_ALL.concat(["mechina"]), ["field", "city"])], off: [] } },
+  ];
+  // Clean up a layout from the database or the designer: unknown or repeated questions are dropped, empty
+  // screens removed, and any question added to the site after the layout was saved goes on the last screen.
+  function sanitizeLayout(L0) {
+    const L = L0 && typeof L0 === "object" ? L0 : {};
+    const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+    const seen = {};
+    const take = (id) => typeof id === "string" && QUESTIONS[id] && !seen[id] && (seen[id] = true);
+    const steps = (Array.isArray(L.steps) ? L.steps : []).slice(0, 20).map((s) => ({
+      title: str(s && s.title, 90),
+      items: (s && Array.isArray(s.items) ? s.items : []).map((it) => (typeof it === "string" ? { id: it } : it || {}))
+        .filter((it) => take(it.id)).map((it) => ({ id: it.id, fold: !!it.fold && !isPrefQ(it.id) })),
+    })).filter((s) => s.items.length);
+    if (!steps.length) return sanitizeLayout(QUIZ_PRESETS[0].layout);
+    const off = (Array.isArray(L.off) ? L.off : []).filter(take);
+    Object.keys(QUESTIONS).forEach((id) => { if (!seen[id]) steps[steps.length - 1].items.push({ id: id, fold: false }); });
+    const text = {};
+    Object.keys(L.text && typeof L.text === "object" ? L.text : {}).forEach((id) => {
+      if (!QUESTIONS[id]) return;
+      const t = { q: str(L.text[id].q, 200), sub: str(L.text[id].sub, 400) };
+      if (t.q || t.sub) text[id] = t;
+    });
+    const intro = L.intro && typeof L.intro === "object" ? L.intro : QUIZ_INTRO;
+    return { intro: { title: str(intro.title, 120) || QUIZ_INTRO.title, text: str(intro.text, 600) }, steps: steps, off: off, text: text };
+  }
+  let publishedLayout = null, publishedAt = null; // the site_settings row, once loaded
+  function setPublishedLayout(data, at) { publishedLayout = data; publishedAt = at || null; layoutCache = null; }
+  // An admin previewing a draft from the designer: that layout and a throwaway set of answers, kept for
+  // this browser tab only, so their own quiz answers are left alone.
+  const PREVIEW_KEY = "gyf:quiz-preview";
+  let preview = null;
+  try { preview = JSON.parse(sessionStorage.getItem(PREVIEW_KEY) || "null"); } catch (e) { preview = null; }
+  if (preview) preview.layout = sanitizeLayout(preview.layout);
+  const savePreview = () => { try { if (preview) sessionStorage.setItem(PREVIEW_KEY, JSON.stringify(preview)); else sessionStorage.removeItem(PREVIEW_KEY); } catch (e) { /* ignore */ } };
+  let layoutCache = null;
+  function quizLayout() {
+    if (preview) return preview.layout;
+    return layoutCache || (layoutCache = sanitizeLayout(publishedLayout || QUIZ_PRESETS[0].layout));
+  }
+  const qSteps = () => quizLayout().steps;
+  // A question's wording: the layout's own text (set in the designer) over the built-in text.
+  function qText(id) {
+    const t = quizLayout().text[id] || {}, b = QUESTIONS[id];
+    return { q: t.q || b.q, sub: t.sub != null && t.sub !== "" ? t.sub : b.sub || "" };
+  }
+  const asked = (id) => quizLayout().off.indexOf(id) < 0;
   // Hebrew level → the program Hebrew rating (1–5) that suits it. Programs far above your level score lower;
   // English-friendly programs cost a fluent speaker a little. A beginner skips programs taught fully in Hebrew (rating 5).
   const HEB_TARGET = { none: 2, basic: 3, conversational: 4, fluent: 5 };
@@ -1916,8 +2000,12 @@
   function hebrewFit(level, r) { const t = HEB_TARGET[level]; return r > t ? Math.max(0, 1 - (r - t) / 3) : 1 - (t - r) / 6; }
 
   function quiz() {
-    let q = state.quiz;
-    if (!q || q.v !== 3) q = state.quiz = { v: 3, step: 0, done: false, answers: {} }; // older quiz format: start fresh
+    let q = preview ? preview.quiz : state.quiz;
+    if (!q || q.v !== 3) { // older quiz format: start fresh
+      q = { v: 3, step: 0, done: false, answers: {} };
+      if (preview) preview.quiz = q; else state.quiz = q;
+    }
+    if (q.step > qSteps().length) q.step = qSteps().length; // the layout lost a screen since
     const a = q.answers;
     a.deal = a.deal || {};
     if (a.deal.budget) { // older answers used budget chips
@@ -1942,8 +2030,12 @@
   }
 
   function matches(answers) {
-    const a = answers || quiz().answers;
-    const d = a.deal || {}, prefs = a.prefs || {};
+    const a0 = answers || quiz().answers;
+    // Answers to questions the quiz no longer asks (an admin took them out) don't count.
+    const a = Object.assign({}, a0, { deal: {}, prefs: {}, field: asked("field") ? a0.field || [] : [], city: asked("city") ? a0.city || [] : [] });
+    Object.keys(a0.deal || {}).forEach((k) => { if (asked(k === "max" ? "budget" : k)) a.deal[k] = a0.deal[k]; });
+    Object.keys(a0.prefs || {}).forEach((k) => { if (asked("pref:" + k)) a.prefs[k] = a0.prefs[k]; });
+    const d = a.deal, prefs = a.prefs;
     const out = [];
     D.programs.forEach((p) => {
       // --- dealbreakers ---
@@ -2016,10 +2108,10 @@
     for (let i = 1; i <= of; i++) b += '<rect x="' + (i - 1) * 5 + '" y="' + (12 - i * 3) + '" width="3" height="' + i * 3 + '" rx="1"' + (i <= n ? "" : ' class="off"') + "/>";
     return '<svg class="lvl" viewBox="0 0 ' + (of * 5 - 2) + ' 12" width="' + (of * 5 - 2) + '" height="12" aria-hidden="true">' + b + "</svg>";
   }
-  function prefRow(row, i) {
-    const k = row[0], c = CATS[k];
+  function prefRow(row, i, rows) {
+    const k = row[0], c = { label: qText("pref:" + k).q };
     const pref = quiz().answers.prefs[k] || {};
-    return '<div class="prow' + (pref.want || pref.dc ? " active" : "") + '" data-k="' + k + '" role="group" aria-label="' + esc(c.label) + ", " + (i + 1) + " of " + PREF_ROWS.length + '">' +
+    return '<div class="prow' + (pref.want || pref.dc ? " active" : "") + '" data-k="' + k + '" role="group" aria-label="' + esc(c.label) + ", " + (i + 1) + " of " + rows.length + '">' +
       '<div class="prow-top"><span class="prow-label">' + esc(c.label) + "</span>" +
       '<button class="popt dc' + (!pref.want && pref.dc ? " on" : "") + '" aria-pressed="' + (!pref.want && !!pref.dc) + '" data-act="pref-pick" data-key="' + k + '" data-value="0">Don\'t care</button></div>' +
       '<div class="pnums" role="group" aria-label="' + esc(c.label) + ': 1 = ' + esc(row[1]) + ", 5 = " + esc(row[2]) + '">' +
@@ -2029,17 +2121,17 @@
       }).join("") +
       '</div><div class="prow-ends"><span class="pend">' + esc(row[1]) + '</span><span class="pend">' + esc(row[2]) + "</span></div></div>";
   }
-  function prefScroller() {
+  function prefScroller(rows) {
     const prefs = quiz().answers.prefs;
-    const done = PREF_ROWS.filter((r) => prefs[r[0]] && (prefs[r[0]].want || prefs[r[0]].dc)).length;
+    const done = rows.filter((r) => prefs[r[0]] && (prefs[r[0]].want || prefs[r[0]].dc)).length;
     return '<div class="pcar-wrap">' +
-      '<div class="pcar-head"><span class="pcar-count"><strong>' + done + "</strong> of " + PREF_ROWS.length + " answered</span>" +
+      '<div class="pcar-head"><span class="pcar-count"><strong>' + done + "</strong> of " + rows.length + " answered</span>" +
       '<span class="pcar-nav"><button class="pcar-btn" type="button" data-act="pcar" data-dir="-1" aria-label="Previous">' + I("chevL") + '</button>' +
       '<button class="pcar-btn" type="button" data-act="pcar" data-dir="1" aria-label="Next">' + I("chevR") + "</button></span></div>" +
-      '<div class="prows pcar">' + PREF_ROWS.map(prefRow).join("") + "</div>" +
-      '<div class="pcar-pips">' + PREF_ROWS.map((r, i) => {
+      '<div class="prows pcar">' + rows.map((r, i) => prefRow(r, i, rows)).join("") + "</div>" +
+      '<div class="pcar-pips">' + rows.map((r, i) => {
         const p = prefs[r[0]] || {};
-        return '<button type="button" class="pip' + (p.want || p.dc ? " done" : "") + '" data-act="pcar-go" data-i="' + i + '" aria-label="' + esc(CATS[r[0]].label) + '"></button>';
+        return '<button type="button" class="pip' + (p.want || p.dc ? " done" : "") + '" data-act="pcar-go" data-i="' + i + '" aria-label="' + esc(qText("pref:" + r[0]).q) + '"></button>';
       }).join("") + "</div></div>";
   }
   // Tuition budget as a ruler: one tick per $1,000; the range input sits on top, so dragging, arrow keys
@@ -2054,54 +2146,74 @@
       '<div class="bs-ends small muted" aria-hidden="true"><span>$10k</span><span>$20k</span><span>$30k</span><span>No limit</span></div></div>';
   }
 
+  // One question of the layout, as HTML.
+  function quizQuestion(id) {
+    const a = quiz().answers, t = qText(id);
+    if (id === "budget") return '<div class="qgroup' + (a.deal.max ? " answered" : "") + '" data-q="budget"><h3>' + esc(t.q) + "</h3>" + (t.sub ? '<p class="small muted">' + esc(t.sub) + "</p>" : "") + budgetRuler(a.deal.max) + "</div>";
+    if (id === "mechina") return choiceGroup("mechina", Object.assign({}, MECH_Q, t), a.mechina, "mech-pick");
+    if (id === "field") return choiceGroup("field", { q: t.q, sub: t.sub, anyLabel: "Don't care", options: Object.keys(L.field).map((k) => [k, L.field[k][0], L.field[k][1]]) }, a.field, "field-pick");
+    if (id === "city") return choiceGroup("city", { q: t.q, sub: t.sub, anyLabel: "Don't care", options: CITY_PICKS.map((k) => [k, "", L.city[k]]) }, a.city, "city-pick");
+    return choiceGroup(id, Object.assign({}, DEAL[id], t), a.deal[id] || [], "deal-pick");
+  }
+  function qAnswered(id) {
+    const a = quiz().answers;
+    if (isPrefQ(id)) { const p = a.prefs[QUESTIONS[id].pref]; return !!(p && (p.want || p.dc)); }
+    if (id === "budget") return !!a.deal.max;
+    if (id === "mechina") return !!a.mechina.length;
+    if (id === "field" || id === "city") return !!(a[id].length || a.any[id]);
+    return !!((a.deal[id] || []).length || a.any[id]);
+  }
+  // The intro's headline, with "Israel" in the logo's blue.
+  const introTitle = (t) => esc(t).replace(/Israel(?![\s\S]*Israel)/, '<span class="il">Israel</span>');
   function renderQuiz() {
     const q = quiz();
-    const a = q.answers;
+    const steps = qSteps(), total = steps.length, lay = quizLayout();
+    const previewBar = preview ? '<div class="callout quiz-preview-bar"><span>Previewing your draft quiz. Students still see the published one.</span>' +
+      '<span><a class="btn sm" href="#/admin/quiz">Back to the designer</a> <button class="btn sm" data-act="quiz-preview-end">End preview</button></span></div>' : "";
     if (q.step === 0) {
       $app.innerHTML =
-        '<section class="quiz quiz-intro">' +
-        '<h1>Find your year in <span class="il">Israel</span></h1>' +
+        '<section class="quiz quiz-intro">' + previewBar +
+        "<h1>" + introTitle(lay.intro.title) + "</h1>" +
+        (lay.intro.text ? '<p class="quiz-welcome">' + esc(lay.intro.text) + "</p>" : "") +
         '<button class="btn primary big" data-act="quiz-next">Start the quiz</button>' +
         '<p class="small muted">or <a href="#/browse">browse all ' + D.programs.length + " programs</a>" +
         (q.done ? ' · <a href="#/results">back to my top 3</a>' : "") + "</p></section>";
       return;
     }
     const count = matches().length;
-    const last = q.step === TOTAL_STEPS;
-    let body;
-    if (q.step === 1) {
-      body = "<h1>The basics</h1>" +
-        Object.keys(DEAL).map((k) => choiceGroup(k, DEAL[k], a.deal[k] || [], "deal-pick") +
-          (k === "orientation" ? '<div class="qgroup' + (a.deal.max ? " answered" : "") + '"><h3>Tuition budget</h3>' + budgetRuler(a.deal.max) +
-            '</div>' : "")).join("");
-    } else {
-      body = "<h1>What matters to you?</h1>" +
-        prefScroller() +
-        choiceGroup("mechina", MECH_Q, a.mechina, "mech-pick") +
-        '<details class="extras"' + (a.field.length || a.city.length ? " open" : "") + "><summary>Optional: a field or city you have in mind</summary>" +
-        choiceGroup("field", { q: "Field (up to 3)", anyLabel: "Don't care", options: Object.keys(L.field).map((k) => [k, L.field[k][0], L.field[k][1]]) }, a.field, "field-pick") +
-        choiceGroup("city", { q: "Where", anyLabel: "Don't care", options: CITY_PICKS.map((k) => [k, "", L.city[k]]) }, a.city, "city-pick") +
-        "</details>";
-    }
+    const last = q.step === total;
+    const st = steps[q.step - 1];
+    // The "What matters" rows on a screen are one swipeable set, placed where the first of them is.
+    const prefRows = st.items.filter((it) => isPrefQ(it.id)).map((it) => PREF_ROWS.find((r) => r[0] === QUESTIONS[it.id].pref));
+    let prefsShown = false;
+    const main = st.items.filter((it) => !it.fold || isPrefQ(it.id)), folded = st.items.filter((it) => it.fold && !isPrefQ(it.id));
+    const body = "<h1>" + esc(st.title || "A few questions") + "</h1>" +
+      main.map((it) => {
+        if (!isPrefQ(it.id)) return quizQuestion(it.id);
+        if (prefsShown) return "";
+        prefsShown = true;
+        return prefScroller(prefRows);
+      }).join("") +
+      (folded.length ? '<details class="extras"' + (folded.some((it) => qAnswered(it.id) && !quiz().answers.any[it.id]) ? " open" : "") + "><summary>Optional: " +
+        esc(listOr(folded.map((it) => QUESTIONS[it.id].fold))) + " you have in mind</summary>" + folded.map((it) => quizQuestion(it.id)).join("") + "</details>" : "");
     // How much of this screen is answered: drives the line along the top of the floating bar.
-    const groups = q.step === 1 ? Object.keys(DEAL).length + 1 : PREF_ROWS.length + 1;
-    const answered = q.step === 1
-      ? Object.keys(DEAL).filter((k) => (a.deal[k] || []).length || a.any[k]).length + (a.deal.max ? 1 : 0)
-      : PREF_ROWS.filter((r) => a.prefs[r[0]] && (a.prefs[r[0]].want || a.prefs[r[0]].dc)).length + (a.mechina.length ? 1 : 0);
-    const STEP_NAMES = ["The basics", "What matters"];
+    const groups = Math.max(1, main.length);
+    const answered = main.filter((it) => qAnswered(it.id)).length;
     $app.innerHTML =
-      '<section class="quiz">' +
+      '<section class="quiz">' + previewBar +
       '<div class="quiz-top"><button class="btn ghost sm" data-act="quiz-back">' + I("chevL") + " Back</button>" +
-      '<div class="quiz-dots qsteps" role="img" aria-label="Step ' + q.step + " of " + TOTAL_STEPS + ": " + STEP_NAMES[q.step - 1] + '">' +
-      Array.from({ length: TOTAL_STEPS }, (_, i) => '<span class="' + (i < q.step - 1 ? "done" : i === q.step - 1 ? "now" : "") + '"><i class="qs-bar"><i class="qs-fill" style="--f:' + (i < q.step - 1 ? 1 : i === q.step - 1 ? Math.max(0.06, answered / groups).toFixed(3) : 0) + '"></i></i><em>' + STEP_NAMES[i] + "</em></span>").join("") +
+      '<div class="quiz-dots qsteps' + (total > 4 ? " many" : "") + '" role="img" aria-label="Step ' + q.step + " of " + total + ": " + esc(st.title) + '">' +
+      steps.map((x, i) => '<span class="' + (i < q.step - 1 ? "done" : i === q.step - 1 ? "now" : "") + '"><i class="qs-bar"><i class="qs-fill" style="--f:' + (i < q.step - 1 ? 1 : i === q.step - 1 ? Math.max(0.06, answered / groups).toFixed(3) : 0) + '"></i></i><em>' + esc(x.title) + "</em></span>").join("") +
       '</div><span class="route-end" title="Your top 3" aria-hidden="true">' + I("flag") + "</span></div>" +
       body +
-      '<div class="quiz-foot" style="--f:' + (answered / groups).toFixed(3) + '"><span class="live-count"><strong>' + count + "</strong> program" + (count === 1 ? "" : "s") + " fit your basics</span>" +
+      '<div class="quiz-foot" style="--f:' + (answered / groups).toFixed(3) + '"><span class="live-count">' + liveCount(count) + "</span>" +
       '<button class="btn primary qnext" data-act="' + (last ? "quiz-finish" : "quiz-next") + '"' + (last && !count ? " disabled" : "") + ">" +
       (last ? I("flag") + " See my top 3" : "Next") + "</button></div>" +
-      (count === 0 ? '<div class="callout warn" style="margin-top:14px">No programs fit all of these. Try adding a community or raising the budget.</div>' : "") +
+      (count === 0 ? '<div class="callout warn" style="margin-top:14px">No programs fit all of these. Try fewer picks' + (asked("budget") ? " or a higher budget" : "") + ".</div>" : "") +
       "</section>";
   }
+  const liveCount = (n) => "<strong>" + n + "</strong> program" + (n === 1 ? "" : "s") + " fit so far";
+  const listOr = (arr) => (arr.length <= 1 ? arr.join("") : arr.slice(0, -1).join(", ") + " or " + arr[arr.length - 1]);
 
   // ---------- Results: top 3 with breakdown ----------
   function breakdownRows(m) {
@@ -2421,7 +2533,8 @@
     }
     else if (act === "city-pick") { const i = a.city.indexOf(v); if (i >= 0) a.city.splice(i, 1); else a.city.push(v); }
     else if (act === "field-pick") { const i = a.field.indexOf(v); if (i >= 0) a.field.splice(i, 1); else { if (a.field.length >= 3) a.field.shift(); a.field.push(v); } }
-    else if (act === "quiz-next") { q.step = Math.min(TOTAL_STEPS, q.step + 1); save(); render(); window.scrollTo(0, 0); return; }
+    else if (act === "quiz-next") { q.step = Math.min(qSteps().length, q.step + 1); save(); render(); window.scrollTo(0, 0); return; }
+    else if (act === "quiz-preview-end") { preview = null; savePreview(); location.hash = "#/admin/quiz"; return; }
     else if (act === "quiz-back") { q.step = Math.max(0, q.step - 1); save(); render(); window.scrollTo(0, 0); return; }
     else if (act === "quiz-finish") {
       q.done = true; q.step = 0;
@@ -2492,6 +2605,7 @@
     if (act === "swipe-info") { const c = $app.querySelector(".scard.top"); if (c) location.hash = "#/program/" + c.dataset.id; return; }
     if (act === "swipe-reset") { state.passed = {}; state.swipeRound = 0; save(); return render(); }
     if (act === "swipe-more") { state.swipeRound = 0; save(); render(); window.scrollTo(0, 0); return; }
+    if (act === "restart" && preview) { preview.quiz = { v: 3, step: 1, done: false, answers: {} }; savePreview(); if (location.hash === "#/start") render(); else location.hash = "#/start"; return; }
     if (act === "restart") {
       const before = JSON.stringify({ quiz: state.quiz, passed: state.passed, swipeHistory: state.swipeHistory, swipeRound: state.swipeRound });
       state.quiz = { v: 3, step: 1, done: false, answers: {} };
@@ -2665,7 +2779,7 @@
         quiz().answers.deal.max = v;
         save();
         const n = matches().length, lc = $app.querySelector(".live-count");
-        if (lc) lc.innerHTML = "<strong>" + n + "</strong> program" + (n === 1 ? "" : "s") + " fit your basics";
+        if (lc) lc.innerHTML = liveCount(n);
       }
     } else if (el.dataset.act === "college-search") {
       state.collegeQuery = el.value;
@@ -2759,6 +2873,19 @@
   const adminCtx = () => ({
     sb, $app, esc, I, fmtDate, D, byId, userId, BUILTIN, EDITS, COLLEGES: RAW_COLLEGES, DETAILS: RAW_DETAILS, TIME: RAW_TIME,
     programProblems, collegeProblems, setEdit, clone, banner,
+    // The quiz designer (quizdesign.js): what the quiz can ask, the layouts, and preview/publish hooks.
+    QUIZ: {
+      questions: () => Object.keys(QUESTIONS).map((id) => Object.assign({ id: id }, QUESTIONS[id], { options: id === "budget" ? null : isPrefQ(id) ? null : id === "field" ? Object.keys(L.field).map((k) => L.field[k][1]) : id === "city" ? CITY_PICKS.map((k) => L.city[k]) : (id === "mechina" ? MECH_Q : DEAL[id]).options.map((o) => o[2]) })),
+      presets: () => QUIZ_PRESETS.map((p) => ({ id: p.id, name: p.name, about: p.about, layout: sanitizeLayout(p.layout) })),
+      sanitize: sanitizeLayout,
+      published: () => (publishedLayout ? sanitizeLayout(publishedLayout) : null),
+      publishedAt: () => publishedAt,
+      live: () => sanitizeLayout(publishedLayout || QUIZ_PRESETS[0].layout),
+      setPublished: setPublishedLayout,
+      count: () => D.programs.length,
+      mechinot: () => D.programs.filter((p) => p.type === "mechina").length,
+      preview: (layout) => { preview = { layout: sanitizeLayout(layout), quiz: { v: 3, step: 0, done: false, answers: {} } }; savePreview(); location.hash = "#/start"; },
+    },
   });
 
   // ---------- Community (community.js) ----------

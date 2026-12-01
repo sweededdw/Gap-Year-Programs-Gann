@@ -64,7 +64,7 @@ await shot('help-college');
 
 // ---- Student stories: alumni offer to talk to students
 await nav(B+'/#/program/'+pid, '!!document.querySelector(".alumni-box")');
-ok('Student stories asks "Did you do …?"', await ev(`!!document.querySelector('#sec-stories .alumni-box')`) && /^Did you do /.test(await txt('.alumni-box h3')));
+ok('"Did you do …?" sits right above Student stories, outside it', await ev(`(()=>{const b=document.querySelector('.alumni-box'); return !!b && b.nextElementSibling===document.querySelector('#sec-stories') && !b.closest('details')})()`) && /^Did you do /.test(await txt('.alumni-box h3')));
 await ev(`(()=>{const d=document.querySelector('.alumni-box').closest('details'); if (d) d.open=true; return true})()`); await sleep(500);
 await ev(`document.querySelector('.alumni-box [data-al=open]').click(); true`); await sleep(300);
 ok('the alumni form opens on your name', await ev(`!document.querySelector('.alumni-box .al-form').hidden && document.activeElement && document.activeElement.name==='name'`));

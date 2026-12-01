@@ -220,7 +220,7 @@ window.supabase = { createClient: function () {
   };
 
   // Every other table: programs, colleges (admin-only writes, history on change), content_history, client_errors, suggestions.
-  const CONTENT = { programs: 1, colleges: 1 };
+  const CONTENT = { programs: 1, colleges: 1, site_settings: 1 };
   const table = (name) => {
     const q = { op: 'select', filters: [], payload: null, order: null, limit: null };
     const run = async () => {
@@ -264,6 +264,12 @@ window.supabase = { createClient: function () {
         if (q.order) out.sort((a, b) => (a[q.order[0]] < b[q.order[0]] ? -1 : a[q.order[0]] > b[q.order[0]] ? 1 : 0) * (q.order[1] ? 1 : -1));
         if (q.limit != null) out = out.slice(0, q.limit);
         return { data: out, error: null };
+      }
+      if (q.op === 'upsert') { // site_settings (0012): insert, or replace the row with the same id
+        const old = all.find((r) => r.id === q.payload.id);
+        if (old) { history(old); Object.assign(old, q.payload, { updated_at: stamp(), updated_by: uidNow() }); W(key, all); return { data: [old], error: null }; }
+        const row = Object.assign({}, q.payload, { updated_at: stamp(), updated_by: uidNow() });
+        all.push(row); W(key, all); return { data: [row], error: null };
       }
       if (q.op === 'insert') {
         if (name === 'client_errors') {

@@ -48,7 +48,7 @@
         '<div class="hb-actions"><button type="button" class="btn ghost sm" data-help="cancel">Cancel</button><button type="submit" class="btn primary sm">Send</button></div></form>';
     return '<section class="help-box' + (o.compact ? " compact" : "") + '" data-help-type="' + esc(o.type) + '" data-help-id="' + esc(o.id) + '" data-help-name="' + esc(o.name) + '">' + head + list + body + "</section>";
   }
-  // "Did you do this program?": in Student stories, alumni offer to talk to students. o: { id, name }.
+  // "Did you do this program?": right above Student stories, alumni offer to talk to students. o: { id, name }.
   // It goes to the suggestions table as kind 'alumni' (0011_alumni.sql); an admin checks it before anyone
   // is added to the page.
   function alumni(o) {
@@ -67,7 +67,7 @@
         '<label class="hb-trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>' +
         '<p class="al-note small" role="status" hidden></p>' +
         '<div class="hb-actions"><button type="button" class="btn ghost sm" data-al="cancel">Cancel</button><button type="submit" class="btn primary sm">Send</button></div></form>';
-    return '<section class="alumni-box" data-al-id="' + esc(o.id) + '" data-al-name="' + esc(o.name) + '">' + head + body + "</section>";
+    return '<section class="alumni-box" id="alumni-ask" data-al-id="' + esc(o.id) + '" data-al-name="' + esc(o.name) + '">' + head + body + "</section>";
   }
   function alOpen(boxEl, on) {
     const f = boxEl.querySelector(".al-form"), b = boxEl.querySelector(".al-open");

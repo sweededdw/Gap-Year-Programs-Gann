@@ -23,6 +23,13 @@ Questions to keep in mind while building the finder (saved 2026-11-25). The "Sit
 - **What internships are available, especially finance and business?** Still open.
   - *Site now:* The "Internships & tracks" sections list sectors where programs publish them. Torah Tech lists finance; Aardvark lists startups and marketing; TAU has entrepreneurship workshops; Year Course lists entrepreneurship.
 
+- **What does each program's application ask for?** Partly answered. Derech Institute (call, Nov 2026) is the model for what to ask every program:
+  - Essay questions. These often can't be seen without starting the application.
+  - Interview: whether there is one, and the format (in person or Zoom).
+  - Recommendations: written letters, or a reference the program calls.
+  - A daily schedule, as a handout-style breakdown of a typical day. Aardvark and a few others already publish one.
+  - *Site now:* Derech's program page has all four, plus its interview dates (late January to early February) and its free application on its own site. Derech may join the joint yeshiva application this year; update the page if it does.
+
 ## 3. How students decide
 - Where do they find programs now, and when do they decide?
 - Which filters matter most: cost, religious level, academics vs. internships, location, social scene?
@@ -31,6 +38,12 @@ Questions to keep in mind while building the finder (saved 2026-11-25). The "Sit
 ## 4. Data sourcing
 - **How do you collect and update program info?** Answered for now: rep calls and emails, plus Jina Reader or Crawl4AI for scraping.
 - **How often does it need updating?** Tuition, deadlines and tracks change every year.
+- **How to approach yeshivot and seminaries** (advice from Derech, Nov 2026):
+  - Many are skeptical of an online presence and rely on word of mouth.
+  - Their websites often change with new leadership, so the information is frequently out of date. Ask the program directly before trusting its site.
+  - Present the site clearly, in bullet points, and be direct about which students it serves.
+  - The pitch: the site is open to every student, including unaffiliated ones, not only Orthodox students. It starts with Gann Academy's ~100 seniors and reaches out through other schools (Ramaz, Heschel and others) and NCSY chapters. Soft launch this year, refinement next year.
+- **Recruiting areas** (from Derech): most of its students come from Chicago, LA and New Jersey/Brooklyn. Boston isn't tapped yet.
 
 ## 5. Your edge
 - **Why would a student use this finder over Masa's program search?** Answer this one well and the rest follows.

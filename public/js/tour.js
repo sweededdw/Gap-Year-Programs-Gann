@@ -15,7 +15,7 @@ window.GYF_TOUR = function (ctx) {
     return [
       { key: "quiz", label: "Quiz", steps: [done
         ? { hash: "#/start", view: "quiz", title: "The quiz", text: "You’ve taken the quiz already. Retake it any time from Discover." }
-        : { hash: "#/start", view: "quiz", quiz: true, title: "Start with the quiz", text: "Two short screens, and we’ll rank every program by how well it fits you. The tour carries on when you finish." }] },
+        : { hash: "#/start", view: "quiz", quiz: true, title: "Start with the quiz", text: "A few short screens, and we’ll rank every program by how well it fits you. The tour carries on when you finish." }] },
       { key: "swipe", label: "Swipe", steps: [ctx.swipeRoundDone && ctx.swipeRoundDone()
         // After the first 6 swipes the tour moves on (the page still offers the next 6 for later).
         ? { hash: "#/swipe", view: "swipe", target: [".swipe-done"], title: "That’s your top 6", text: "Nice. Your saved programs are under Saved, and you can keep swiping any time from Discover. Next stop: Home." }

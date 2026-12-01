@@ -161,7 +161,8 @@
     const parts = (sub || "").split("/");
     // Comments has two lists; the old #/admin/suggestions link opens its Suggestions list.
     if (parts[0] === "suggestions") parts.splice(0, 1, "comments", "suggestions");
-    tab = ["programs", "colleges", "errors", "comments"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
+    tab = ["programs", "colleges", "quiz", "errors", "comments"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
+    if (tab === "quiz") parts.length = 1;
     if (tab === "comments") { commentsSub = parts[1] === "suggestions" || parts[1] === "alumni" ? parts[1] : "information"; parts.length = 1; }
     openId = parts[1] ? decodeURIComponent(parts.slice(1).join("/")) : null;
     const key = tab + ":" + openId;
@@ -188,9 +189,23 @@
       '<div class="admin-head"><div><h1>Edit site data</h1>' +
       '<p class="muted">Changes go live for every student as soon as you save. Each save keeps the previous version under History, so nothing is lost.</p></div>' +
       '<button class="btn" type="button" data-adm="export">Download all data</button></div>' +
-      '<nav class="tabs" aria-label="Admin sections">' + tabLink("programs", "Programs (" + counts.programs + ")") + tabLink("colleges", "Colleges (" + counts.colleges + ")") + tabLink("errors", "Errors") + tabLink("comments", "Comments") + "</nav>" +
-      (tab === "errors" ? errorsView() : tab === "comments" ? commentsView() : openId ? editorView() : listView()) +
+      '<nav class="tabs" aria-label="Admin sections">' + tabLink("programs", "Programs (" + counts.programs + ")") + tabLink("colleges", "Colleges (" + counts.colleges + ")") + tabLink("quiz", "Quiz") + tabLink("errors", "Errors") + tabLink("comments", "Comments") + "</nav>" +
+      (tab === "quiz" ? '<div id="qd-root"><p class="muted">Loading the quiz designer…</p></div>' : tab === "errors" ? errorsView() : tab === "comments" ? commentsView() : openId ? editorView() : listView()) +
       "</div>";
+    if (tab === "quiz") mountQuiz();
+  }
+  // The quiz designer lives in its own file, loaded the first time the Quiz tab opens.
+  let quizScript = null;
+  function mountQuiz() {
+    const go = () => { const el = document.getElementById("qd-root"); if (el && tab === "quiz") window.GYF_QUIZDESIGN.mount(C, el); };
+    if (window.GYF_QUIZDESIGN) return go();
+    if (!quizScript) {
+      quizScript = document.createElement("script");
+      quizScript.src = "/js/quizdesign.js";
+      quizScript.addEventListener("error", () => { quizScript = null; const el = document.getElementById("qd-root"); if (el) el.innerHTML = '<p class="callout bad">Couldn\'t load the quiz designer. Refresh to try again.</p>'; });
+      document.body.appendChild(quizScript);
+    }
+    quizScript.addEventListener("load", go);
   }
 
   function listView() {

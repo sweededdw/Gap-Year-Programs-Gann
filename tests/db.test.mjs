@@ -287,3 +287,25 @@ ok("unknown group type refused", !!(await as("f", `insert into student_groups (n
   await db.exec(`delete from auth.users where id = '${Q}'`);
   ok("deleting an account deletes its photo rows", (await db.query(`select count(*)::int n from photos where owner = '${Q}'`)).rows[0].n === 0);
 }
+
+// ---- 0012 site settings: the quiz layout. Everyone reads it; only admins change it; changes keep history.
+{
+  let r = await as("anon", "select id from site_settings");
+  ok("anon can read site settings (guests take the quiz)", !r.error && r.rows.length === 0);
+  r = await as("student", `insert into site_settings (id, data) values ('quiz', '{"steps":[]}') returning id`);
+  ok("student can't publish a quiz layout", !!r.error);
+  r = await as("anon", `insert into site_settings (id, data) values ('quiz', '{"steps":[]}') returning id`);
+  ok("anon can't publish a quiz layout", !!r.error);
+  r = await as("admin", `insert into site_settings (id, data) values ('quiz', '{"v":1}') on conflict (id) do update set data = excluded.data returning updated_by`);
+  ok("admin can publish (upsert); updated_by stamped", !r.error && r.rows[0].updated_by === "00000000-0000-0000-0000-00000000000a");
+  r = await as("admin", `insert into site_settings (id, data) values ('quiz', '{"v":2}') on conflict (id) do update set data = excluded.data returning id`);
+  ok("admin can publish again", !r.error);
+  r = await as("student", "select data from site_settings where id = 'quiz'");
+  ok("students read the latest layout", r.rows && r.rows[0].data.v === 2);
+  r = await as("student", `update site_settings set data = '{"v":9}' where id = 'quiz' returning id`);
+  ok("student update changes nothing", !r.error ? r.rows.length === 0 : true);
+  r = await as("admin", "select data from content_history where table_name = 'site_settings' and item_id = 'quiz' order by id");
+  ok("the earlier layout is kept in history", r.rows && r.rows.length === 1 && r.rows[0].data.v === 1);
+  r = await as("admin", `insert into site_settings (id, data) values ('big', jsonb_build_object('x', repeat('a', 60000))) returning id`);
+  ok("oversized settings are refused", /site_settings_data_size/.test(r.error || ""));
+}

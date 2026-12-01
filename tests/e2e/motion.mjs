@@ -65,9 +65,9 @@ await ev(`location.hash="#/program/aardvark"; true`); await sleep(600);
 const rt = await ev(`(()=>{const a=[...document.querySelectorAll(".toc.route a.rt")]; return {n:a.length, endFlag:!!(a[a.length-1]&&a[a.length-1].classList.contains("rt-end")&&a[a.length-1].querySelector("svg")), src:(document.querySelector(".src-line")||{}).textContent||"", srcTarget:!!document.getElementById("sources")}})()`);
 ok('checklist is a route of 11 stops ending in a flag '+JSON.stringify(rt), rt.n===11 && rt.endFlag);
 ok('header says where the facts come from', /Facts from \d+ sources?, checked /.test(rt.src) && rt.srcTarget);
-await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,step:1,done:false,answers:{}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/start"; location.reload(); return true})()`); await sleep(1300);
+await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,step:3,done:false,answers:{}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/start"; location.reload(); return true})()`); await sleep(1300);
 ok('quiz asks which communities you feel comfortable with', await ev(`[...document.querySelectorAll("#app h3")].some(h=>h.textContent.trim()==="Which communities do you feel comfortable with?")`));
-ok('quiz steps run to a finish flag', await ev(`document.querySelectorAll(".quiz-dots span").length===2 && !!document.querySelector(".quiz-top .route-end svg")`));
+ok('quiz steps run to a finish flag', await ev(`document.querySelectorAll(".quiz-dots span").length===3 && !!document.querySelector(".quiz-top .route-end svg")`));
 const cr = await ev(`(()=>{document.documentElement.setAttribute("data-theme","daylight"); const cs=getComputedStyle(document.documentElement); const L=h=>{h=h.trim(); const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)); return .2126*c[0]+.7152*c[1]+.0722*c[2]}; const R=(a,b)=>{const x=L(cs.getPropertyValue(a)),y=L(cs.getPropertyValue(b)); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}; const r={accent:R("--accent","--accent-soft"), ok:R("--ok","--ok-soft")}; document.documentElement.setAttribute("data-theme","sunset"); return r})()`);
 ok('Daylight accent and ok text reach 4.5:1 on their soft backgrounds '+JSON.stringify(cr), cr.accent>=4.5 && cr.ok>=4.5);
 await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,step:0,done:true,answers:{}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/browse"; location.reload(); return true})()`); await sleep(1300);
@@ -97,7 +97,9 @@ await ev(`location.hash="#/start"; true`); await sleep(500);
 ok('quiz headline is plain text, shown at once', await ev(`(()=>{const h=document.querySelector(".quiz-intro h1"); return h.textContent==="Find your year in Israel" && [...h.children].every(c=>c.className==="il") && getComputedStyle(h).textWrap.indexOf("balance")===0})()`));
 ok('Start button says what it does, with no arrow', await ev(`document.querySelector(".quiz-intro [data-act=quiz-next]").textContent`)==='Start the quiz');
 await ev(`document.querySelector(".quiz-intro [data-act=quiz-next]").click(); true`); await sleep(400);
-ok('quiz text uses curly quotes and apostrophes', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /you\u2019re|you\u2019d|Women\u2019s/.test(t) && /Women\u2019s/.test(t) && !/["']/.test(t)})()`));
+ok('quiz text uses curly quotes and apostrophes', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /you\u2019re/.test(t) && /Don\u2019t care/.test(t) && !/["']/.test(t)})()`));
+await ev(`document.querySelector("[data-act=quiz-next]").click(); true`); await sleep(400); // screen 2 has Setting
+ok('… on the next screen too', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /Women\u2019s/.test(t) && !/["']/.test(t)})()`));
 await ev(`location.hash="#/results"; true`); await sleep(600);
 ok('results page has no notation legend', await ev(`!/In a breakdown/.test(document.querySelector("#app").textContent)`));
 ok('no forward arrows on the results buttons', await ev(`[...document.querySelectorAll(".results .btn")].every(b=>!/\u2192/.test(b.textContent))`));
@@ -126,18 +128,21 @@ ok('Saved tab opens the saved list, and Discover stays lit up top '+JSON.stringi
 await ev(`location.hash="#/browse"; true`); await sleep(500);
 
 // Quiz pickers: segmented single choices, check chips, the budget ruler, the card scroller, the floating bar.
-await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,step:1,done:false,answers:{deal:{},prefs:{},field:[],city:[]}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/start"; location.reload(); return true})()`); await sleep(1300);
-ok('Hebrew is a segmented control; Setting and communities are check chips', await ev(`!!document.querySelector('.qchips [data-key=gender] .qc-check') && !!document.querySelector('.qseg [data-key=hebrew]') && document.querySelectorAll('.qchips [data-key=orientation] .qc-check').length===7`));
+await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,step:2,done:false,answers:{deal:{},prefs:{},field:[],city:[]}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/start"; location.reload(); return true})()`); await sleep(1300);
+ok('Hebrew is a segmented control; Setting is check chips', await ev(`!!document.querySelector('.qchips [data-key=gender] .qc-check') && !!document.querySelector('.qseg [data-key=hebrew]')`));
 await ev(`document.querySelector('[data-act=deal-pick][data-key=hebrew][data-value=basic]').click(); true`); await sleep(300);
 await ev(`document.querySelector('[data-act=deal-pick][data-key=hebrew][data-value=fluent]').click(); true`); await sleep(400);
 const sp = await ev(`(()=>{const s=document.querySelector('.qseg [data-key=hebrew]').closest('.qseg'), p=s.querySelector('.seg-pill'), o=s.querySelector('.qchip.on'); const a=p.getBoundingClientRect(), b=o.getBoundingClientRect(); return {val:o.dataset.value, d:Math.round(Math.abs(a.left-b.left)+Math.abs(a.width-b.width))}})()`);
 ok('the segment highlight slides to the new pick '+JSON.stringify(sp), sp.val==='fluent' && sp.d<=1);
+await ev(`document.querySelector('[data-act=quiz-next]').click(); true`); await sleep(600); // screen 3: community and cost
+ok('communities are check chips', await ev(`document.querySelectorAll('.qchips [data-key=orientation] .qc-check').length===7`));
 await ev(`document.querySelector('[data-act=deal-pick][data-key=orientation][data-value=reform]').click(); true`); await sleep(60);
 ok('a picked chip shows its check', await ev(`(()=>{const c=document.querySelector('.qchip.on[data-value=reform]'); return !!c && c.classList.contains('just-on') && getComputedStyle(c.querySelector('.qc-check')).width!=='0px'})()`));
 await ev(`(()=>{const r=document.querySelector("[data-act=budget-range]"); r.value=25000; r.dispatchEvent(new Event("input",{bubbles:true})); return true})()`); await sleep(150);
 ok('the budget ruler follows the slider', await ev(`Math.abs(+getComputedStyle(document.querySelector('.ruler-track')).getPropertyValue('--p') - 0.5) < 0.001 && /\\$25,000/.test(document.querySelector('.bs-val').textContent)`));
 ok('the floating bar shows progress for this screen', await ev(`+getComputedStyle(document.querySelector('.quiz-foot')).getPropertyValue('--f') > 0 && getComputedStyle(document.querySelector('.quiz-foot')).position==='sticky'`));
-await ev(`document.querySelector('[data-act=quiz-next]').click(); true`); await sleep(600);
+await ev(`document.querySelector('[data-act=quiz-back]').click(); true`); await sleep(300);
+await ev(`document.querySelector('[data-act=quiz-back]').click(); true`); await sleep(600); // "What matters" is screen 1
 ok('What matters is a scroller of 7 cards with dots', await ev(`document.querySelectorAll('.pcar .prow').length===7 && document.querySelectorAll('.pcar-pips .pip').length===7 && getComputedStyle(document.querySelector('.pcar')).overflowX==='auto'`));
 await ev(`document.querySelector('[data-act=pref-pick][data-key=academics][data-value="3"]').click(); true`); await sleep(60);
 ok('the meter fills up to the pick', await ev(`document.querySelectorAll('.pnum.lit[data-key=academics]').length===3 && document.querySelectorAll('.pnum.fill-in[data-key=academics]').length===3`));

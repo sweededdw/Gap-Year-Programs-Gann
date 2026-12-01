@@ -50,7 +50,7 @@ await nav(B+'/#/browse'); await sleep(200);
 ok('leaving the quiz: only "Back to the quiz", still no skip', /Back to the quiz/.test(await txt('.tour-actions')) && !(await has('.tour [data-tour="skip"]')));
 await act('back-to',900);
 ok('… which goes back to it', (await hash())==='#/start');
-await click('[data-act="quiz-next"]'); await click('[data-act="quiz-next"]');
+await ev(`(async()=>{ for (let i=0;i<12 && !document.querySelector('[data-act="quiz-finish"]');i++){ document.querySelector('[data-act="quiz-next"]').click(); await new Promise(r=>setTimeout(r,300)); } return true })()`); // through every screen of the quiz
 await click('[data-act="quiz-finish"]',1200);
 ok('finishing the quiz goes to the swipe deck, outlined', (await hash())==='#/swipe' && /^2 of 6 · Swipe/.test(await where()) && await ringOn());
 ok('the outline covers the card and the save / pass buttons', await ev(`(() => { const r=document.querySelector('.tour-ring.on').getBoundingClientRect(), b=document.querySelector('.swipe-actions').getBoundingClientRect(); return r.bottom >= b.bottom && r.top <= document.querySelector('.swipe-stage').getBoundingClientRect().top; })()`));
@@ -123,7 +123,8 @@ await nav('about:blank'); await nav(B+'/'); await sleep(900);
 ok('new account: the tour opens on the quiz', (await hash())==='#/start' && /^1 of 6 · Quiz/.test(await where()));
 ok('… and it is saved in the account copy', await ev(`(() => { const r = JSON.parse(localStorage.getItem('mock:rows')||'{}')['uid-n']; return !!(r && r.state && r.state.tour && r.state.tour.i === 0); })()`));
 ok('new account: no way to skip the quiz', !(await has('.tour [data-tour="skip"]')));
-await click('[data-act="quiz-next"]'); await click('[data-act="quiz-next"]'); await click('[data-act="quiz-finish"]',1200);
+await ev(`(async()=>{ for (let i=0;i<12 && !document.querySelector('[data-act="quiz-finish"]');i++){ document.querySelector('[data-act="quiz-next"]').click(); await new Promise(r=>setTimeout(r,300)); } return true })()`); // through every screen of the quiz
+await click('[data-act="quiz-finish"]',1200);
 ok('… finishing it goes on to the swipe deck', (await hash())==='#/swipe' && /Swipe/.test(await where()));
 await act('next',1000); await act('next',1300);
 ok('signed in: the youth group step says to scroll down, with nothing highlighted', (await hash())==='#/community' && /Scroll down to Youth movements/.test(await txt('.tour-text')) && !(await ringOn()) && await has('.comm-kind + .org-grid'));
