@@ -29,7 +29,7 @@ await click('.qchip.any[data-key=gender]');
 ok('Hebrew level is asked on step 1 (4 levels + Skip)', await ev('document.querySelectorAll("[data-act=deal-pick][data-key=hebrew]").length')===5 && /Hebrew right now/.test(await ev('document.body.textContent')));
 const c0 = await count();
 await click('[data-act=deal-pick][data-key=hebrew][data-value=none]');
-const n5 = await ev('GYF_DATA.programs.filter(p=>p.profile.hebrew&&p.profile.hebrew.v>=5).length');
+const n5 = await ev('GYF_DATA.programs.filter(p=>p.type!=="mechina"&&p.profile.hebrew&&p.profile.hebrew.v>=5).length');
 ok(`no Hebrew drops the fully-Hebrew programs (${n5})`, n5>=1 && await count()===c0-n5);
 await click('[data-act=deal-pick][data-key=hebrew][data-value=basic]');
 ok('switching to Basics brings it back (single choice)', await count()===c0 && await ev('document.querySelectorAll("[data-key=hebrew].on").length')===1);
@@ -40,7 +40,8 @@ const slide=async v=>{ await ev(`(()=>{const r=document.querySelector("[data-act
 ok('budget is a slider that starts at "No limit"', await ev('document.querySelector("[data-act=budget-range]").type')==='range' && /No limit/.test(await ev('document.querySelector(".budget-slider .bs-val").textContent')) && await ev('document.querySelectorAll("[data-key=budget]").length')===0);
 await slide(35000);
 const c2 = await count();
-ok(`basics knock programs out (${c0} -> ${c1} -> ${c2})`, c0===await ev('window.GYF_DATA.programs.length') && c1<c0 && c2<c1 && c2>0);
+// Mechinot only join once you say yes on step 2, so the starting count is every other program.
+ok(`basics knock programs out (${c0} -> ${c1} -> ${c2})`, c0===await ev('GYF_DATA.programs.filter(p=>p.type!=="mechina").length') && c1<c0 && c2<c1 && c2>0);
 ok('slider label + live count update while dragging', /Up to \$35,000/.test(await ev('document.querySelector(".budget-slider .bs-val").textContent')));
 await slide(40000);
 ok('sliding to the end = No limit (count back)', await count()===c1 && /No limit/.test(await ev('document.querySelector(".budget-slider .bs-val").textContent')));
@@ -60,6 +61,17 @@ ok('"Don\'t care" clears a picked row', await ev('document.querySelector(".popt.
 ok('saved as an explicit choice', await ev('JSON.parse(localStorage.getItem("gyf:v1")).quiz.answers.prefs.social.dc')===true);
 await ev('document.querySelector("details.extras").open = true; true');
 await click('[data-act=field-pick][data-value=social]');
+// Mechina question: sits between the carousel and the optional field/city box; mechinot stay out unless you pick Yes.
+ok('mechina question sits after the carousel, before field/city', await ev('(()=>{const g=document.querySelector("[data-act=mech-pick]").closest(".qgroup"), car=document.querySelector(".pcar"), ex=document.querySelector("details.extras"); return !!(car.compareDocumentPosition(g)&4) && !!(g.compareDocumentPosition(ex)&4)})()'));
+ok('mechina question is just Yes / No (no "Any")', await ev('[...document.querySelectorAll("[data-act=mech-pick]")].map(b=>b.dataset.value).join()')==='yes,no');
+const mech = () => ev('(()=>{const n=+document.querySelector(".live-count strong").textContent; return n})()');
+const cNo0 = await mech();
+await click('[data-act=mech-pick][data-value=no]');
+const cNo = await mech();
+await click('[data-act=mech-pick][data-value=yes]');
+const cYes = await mech();
+ok(`mechinot hidden until Yes (${cNo0} = ${cNo} < ${cYes})`, cNo0===cNo && cYes>cNo);
+ok('mechina answer saved', await ev('JSON.parse(localStorage.getItem("gyf:v1")).quiz.answers.mechina[0]')==='yes');
 await shot('m-step2'); await vp(390,900); await sleep(200); await shot('m-step2-mobile'); await vp(1280,1400);
 await click('[data-act=quiz-finish]'); await sleep(400);
 ok('finish -> Top 3 page', await ev('location.hash')==='#/results' && await ev('document.querySelectorAll(".topcard").length')===3);
@@ -102,10 +114,10 @@ await ev('localStorage.clear(); localStorage.setItem("gyf:v1", JSON.stringify({q
 const cAll = await count();
 ok('every place the programs use can be picked (8)', await ev('document.querySelectorAll("[data-act=city-pick]:not(.any)").length')===8);
 await click('[data-act=city-pick][data-value=tel-aviv]');
-const nTA = await ev('GYF_DATA.programs.filter(p=>(p.cities||[]).includes("tel-aviv")).length');
+const nTA = await ev('GYF_DATA.programs.filter(p=>p.type!=="mechina"&&(p.cities||[]).includes("tel-aviv")).length');
 ok(`picking Tel Aviv leaves only its ${nTA} programs (was ${cAll})`, nTA>0 && nTA<cAll && await count()===nTA);
 await click('[data-act=city-pick][data-value=north]');
-const nTN = await ev('GYF_DATA.programs.filter(p=>(p.cities||[]).some(c=>c==="tel-aviv"||c==="north")).length');
+const nTN = await ev('GYF_DATA.programs.filter(p=>p.type!=="mechina"&&(p.cities||[]).some(c=>c==="tel-aviv"||c==="north")).length');
 ok(`two places keep programs in either (${nTN})`, await count()===nTN);
 await click('.qchip.any[data-key=city]');
 ok('"Don\'t care" brings every program back', await count()===cAll);

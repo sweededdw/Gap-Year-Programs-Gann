@@ -1905,6 +1905,9 @@
       levels: true, options: [["none", "", "None yet"], ["basic", "", "Basics"], ["conversational", "", "Conversational"], ["fluent", "", "Fluent"]] },
     must: { q: "Must-haves", multi: true, options: [["semester", "", "Semester option"], ["credit", "", "College credit"]] },
   };
+  // Mechinot (pre-army academies) are a different kind of year, so they only show up when the student says yes.
+  const MECH_Q = { q: "Open to a mechina?", sub: "A pre-army leadership academy: you live and learn with Israelis, mostly in Hebrew. They only show up in your matches if you pick Yes.",
+    multi: false, noAny: true, options: [["yes", "", "Yes"], ["no", "", "No"]] };
   const TOTAL_STEPS = 2;
   // Hebrew level → the program Hebrew rating (1–5) that suits it. Programs far above your level score lower;
   // English-friendly programs cost a fluent speaker a little. A beginner skips programs taught fully in Hebrew (rating 5).
@@ -1924,6 +1927,7 @@
     a.prefs = a.prefs || {};
     a.field = a.field || [];
     a.city = a.city || [];
+    a.mechina = a.mechina || [];
     a.any = a.any || {}; // groups where the student explicitly chose "Any" / "Don't care" / "Skip"
     return q;
   }
@@ -1945,6 +1949,7 @@
       // --- dealbreakers ---
       if (d.orientation && d.orientation.length && d.orientation.indexOf(p.orientation) < 0) return;
       if (d.gender && d.gender.length && d.gender.indexOf(p.gender) < 0) return;
+      if (p.type === "mechina" && !(a.mechina && a.mechina[0] === "yes")) return; // mechinot only when asked for
       if (d.max && p.costUSD != null && p.costUSD > d.max) return;
       if (d.must && d.must.indexOf("semester") >= 0 && !p.semesterOption) return;
       if (d.must && d.must.indexOf("credit") >= 0 && p.credit !== true) return;
@@ -2003,7 +2008,7 @@
       '" data-act="' + act + '" data-key="' + key + '" data-value="' + value + '">' + (seg ? "" : check) + (extra || "") + "<span>" + esc(label) + "</span></button>";
     return '<div class="qgroup' + (picked.length || anyOn ? " answered" : "") + '"><h3>' + esc(def.q) + "</h3>" + (def.sub ? '<p class="small muted">' + esc(def.sub) + "</p>" : "") +
       '<div class="' + (seg ? "qseg" : "qchips") + '" role="group" aria-label="' + esc(def.q) + '">' +
-      chip("__any", def.anyLabel || "Any", anyOn) +
+      (def.noAny ? "" : chip("__any", def.anyLabel || "Any", anyOn)) +
       def.options.map((o, i) => chip(o[0], o[2], picked.indexOf(o[0]) >= 0, def.levels ? levelBars(i + 1, def.options.length) : "")).join("") + "</div></div>";
   }
   function levelBars(n, of) {
@@ -2072,16 +2077,17 @@
     } else {
       body = "<h1>What matters to you?</h1>" +
         prefScroller() +
+        choiceGroup("mechina", MECH_Q, a.mechina, "mech-pick") +
         '<details class="extras"' + (a.field.length || a.city.length ? " open" : "") + "><summary>Optional: a field or city you have in mind</summary>" +
         choiceGroup("field", { q: "Field (up to 3)", anyLabel: "Don't care", options: Object.keys(L.field).map((k) => [k, L.field[k][0], L.field[k][1]]) }, a.field, "field-pick") +
         choiceGroup("city", { q: "Where", anyLabel: "Don't care", options: CITY_PICKS.map((k) => [k, "", L.city[k]]) }, a.city, "city-pick") +
         "</details>";
     }
     // How much of this screen is answered: drives the line along the top of the floating bar.
-    const groups = q.step === 1 ? Object.keys(DEAL).length + 1 : PREF_ROWS.length;
+    const groups = q.step === 1 ? Object.keys(DEAL).length + 1 : PREF_ROWS.length + 1;
     const answered = q.step === 1
       ? Object.keys(DEAL).filter((k) => (a.deal[k] || []).length || a.any[k]).length + (a.deal.max ? 1 : 0)
-      : PREF_ROWS.filter((r) => a.prefs[r[0]] && (a.prefs[r[0]].want || a.prefs[r[0]].dc)).length;
+      : PREF_ROWS.filter((r) => a.prefs[r[0]] && (a.prefs[r[0]].want || a.prefs[r[0]].dc)).length + (a.mechina.length ? 1 : 0);
     const STEP_NAMES = ["The basics", "What matters"];
     $app.innerHTML =
       '<section class="quiz">' +
@@ -2407,6 +2413,8 @@
       if (def.multi) { if (i >= 0) arr.splice(i, 1); else arr.push(v); }
       else arr = i >= 0 ? [] : [v];
       a.deal[k] = arr;
+    } else if (act === "mech-pick") {
+      a.mechina = a.mechina[0] === v ? [] : [v];
     } else if (act === "pref-pick") {
       const cur = a.prefs[k] && a.prefs[k].want;
       a.prefs[k] = !+v ? { want: 0, weight: 0, dc: true } : cur === +v ? { want: 0, weight: 0 } : { want: +v, weight: 2 };
@@ -2467,7 +2475,7 @@
     const s = current.id ? ps(current.id) : null;
     e.preventDefault();
     e.stopPropagation();
-    if (/^(quiz-|deal-pick|pref-pick|city-pick|field-pick)/.test(act)) return quizAct(act, el);
+    if (/^(quiz-|deal-pick|mech-pick|pref-pick|city-pick|field-pick)/.test(act)) return quizAct(act, el);
     if (act.indexOf("comm-") === 0) return COMM.click(act, el);
     if (act === "share") return shareLink(el);
     if (act === "pcar" || act === "pcar-go") {
