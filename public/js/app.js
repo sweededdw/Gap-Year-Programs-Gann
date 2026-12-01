@@ -107,6 +107,9 @@
     delete byId[id]; delete RAW_DETAILS[id]; delete RAW_TIME[id];
     if (!src || src.hidden || offSite(Object.assign({ id: id }, src))) { if (i >= 0) D.programs.splice(i, 1); return; }
     const p = clone(src);
+    // An edit saved before a rating existed (e.g. Jewish learning, Dec 2026) takes that rating from the built-in copy.
+    const bp = edit && BUILTIN.programs[id] && BUILTIN.programs[id].profile;
+    if (bp && p.profile) Object.keys(bp).forEach((k) => { if (!(k in p.profile)) p.profile[k] = clone(bp[k]); });
     const details = p.details, time = p.time;
     delete p.details; delete p.time; delete p.hidden;
     if (i >= 0) D.programs[i] = p;
@@ -554,7 +557,8 @@
   const FILTER_GROUPS = [
     { key: "orientation", title: "Jewish community", options: L.orientation, match: (p, v) => p.orientation === v },
     { key: "focus", title: "Focus", options: L.focus, match: (p, v) => p.focus.indexOf(v) >= 0 },
-    { key: "field", title: "Field", options: Object.keys(L.field).reduce((o, k) => ((o[k] = L.field[k][1]), o), {}), match: (p, v) => !!p.fields[v] },
+    // Adventure is rated, not a listed field: programs rated 4–5 count (interestFit, in the quiz section).
+    { key: "field", title: "What you can do", options: Object.keys(L.field).reduce((o, k) => ((o[k] = L.field[k][1]), o), { adventure: "Hiking & adventure" }), match: (p, v) => (v === "adventure" ? interestFit(p, v) === 1 : !!p.fields[v]) },
     { key: "city", title: "Where", options: L.city, match: (p, v) => p.cities.indexOf(v) >= 0 },
     { key: "israeliPeers", title: "Israeli peers", options: L.israeliPeers, match: (p, v) => p.israeliPeers === v },
     { key: "gender", title: "Setting", options: L.gender, match: (p, v) => p.gender === v },
@@ -690,7 +694,7 @@
     if (gbp) return "£" + String(Math.round(+gbp[1].replace(/,/g, "") / 100) / 10).replace(/\.0$/, "") + "k";
     return "Price TBD";
   }
-  // "How it rates": each of the 12 ratings is a knob on a line between its two plain-words ends (1 to 5).
+  // "How it rates": each of the 13 ratings is a knob on a line between its two plain-words ends (1 to 5).
   // Rows the student asked about in the quiz get a dash at their pick and turn green when the program is
   // close (within 1) or red when it's far. A dashed knob is our estimate.
   function ratingsBox(p) {
@@ -725,7 +729,7 @@
     const keys = Object.keys(p.fields || {});
     if (!keys.length) return "";
     const picked = (quiz().answers.field || []);
-    return '<div class="fields-box"><h3>Fields you can explore</h3><ul>' +
+    return '<div class="fields-box"><h3>What you can do here</h3><ul>' +
       keys.map((k) => '<li class="' + (picked.indexOf(k) >= 0 ? "match" : "") + '"><div><strong>' + esc(L.field[k][1]) + "</strong>" +
         (picked.indexOf(k) >= 0 ? ' <span class="chip ok">✓ your pick</span>' : "") + '<div class="small muted">' + esc(p.fields[k]) + "</div></div></li>").join("") +
       "</ul></div>";
@@ -1234,7 +1238,7 @@
       '<div class="kf-grid">' +
       '<div class="kf-left"><p class="kf-blurb">' + esc(p.blurb) + "</p>" +
       (p.highlights && p.highlights.length ? '<ul class="kf-points">' + p.highlights.map((h) => "<li>" + esc(h) + "</li>").join("") + "</ul>" : "") +
-      (fields.length ? '<div class="kf-fields"><span class="kf-label">Fields you can explore</span><div class="chips">' + fields.map((k) => '<span class="chip' + (picked.indexOf(k) >= 0 ? " ok" : "") + '">' + (picked.indexOf(k) >= 0 ? "✓ " : "") + esc(L.field[k][1]) + "</span>").join("") + "</div></div>" : "") +
+      (fields.length ? '<div class="kf-fields"><span class="kf-label">What you can do here</span><div class="chips">' + fields.map((k) => '<span class="chip' + (picked.indexOf(k) >= 0 ? " ok" : "") + '">' + (picked.indexOf(k) >= 0 ? "✓ " : "") + esc(L.field[k][1]) + "</span>").join("") + "</div></div>" : "") +
       "</div>" +
       '<div class="kf-tiles">' + tiles + "</div></div></section>";
   }
@@ -1899,8 +1903,24 @@
     ["service", "A little", "A lot"],
     ["independence", "Dorm & meals", "Own apartment"],
     ["peers", "Americans", "Israelis"],
-    ["adventure", "Chill", "Lots"],
+    ["jewishLearning", "A little", "Most of the day"],
   ];
+  // "What do you want to do this year?": things to do (adventure, army prep, kibbutz...) and subjects to dig
+  // into, as chips. Most come from the program's published fields (p.fields); adventure comes from its
+  // adventure rating. Jewish studies isn't here: the Jewish learning row above asks that.
+  const INTEREST_MAX = 3;
+  const INTEREST_GROUPS = [
+    ["Things to do", ["adventure", "military", "agriculture", "social", "sports", "culinary"]],
+    ["Subjects and careers", ["business", "tech", "medicine", "science", "education", "advocacy", "global", "arts"]],
+  ];
+  const INTEREST_KEYS = INTEREST_GROUPS.reduce((o, g) => o.concat(g[1]), []);
+  const INTEREST_LABEL = { adventure: "Hiking & adventure" };
+  const interestLabel = (k) => INTEREST_LABEL[k] || (L.field[k] ? L.field[k][1] : k);
+  // How well a program offers one interest, 0 to 1. Adventure: rated 4–5 is a yes, 3 is partway, unrated is neutral.
+  function interestFit(p, k) {
+    if (k === "adventure") { const r = p.profile.adventure; return !r ? 0.5 : r.v >= 4 ? 1 : r.v === 3 ? 0.5 : 0; }
+    return p.fields[k] ? 1 : 0;
+  }
   // Screen 1: dealbreakers. Anything left blank doesn't filter.
   const CITY_PICKS = ["jerusalem", "tel-aviv", "central", "beit-shemesh", "gush-etzion", "north", "kibbutz", "abroad"];
   const DEAL = {
@@ -1927,7 +1947,7 @@
     hebrew: { kind: "practical", q: DEAL.hebrew.q, fold: "your Hebrew" },
     must: { kind: "practical", q: DEAL.must.q, fold: "must-haves" },
     mechina: { kind: "type", q: MECH_Q.q, sub: MECH_Q.sub, fold: "a mechina" },
-    field: { kind: "interest", q: "Fields you’re curious about (up to 3)", fold: "a field" },
+    field: { kind: "interest", q: "What do you want to do this year?", sub: "Pick up to " + INTEREST_MAX + ". Programs where you can do them move up your list.", fold: "something you want to do" },
     city: { kind: "practical", q: "Where", fold: "a city" },
   };
   PREF_ROWS.forEach((r) => { QUESTIONS["pref:" + r[0]] = { kind: "interest", pref: r[0], q: CATS[r[0]].label, ends: [r[1], r[2]] }; });
@@ -1942,7 +1962,7 @@
     { id: "quick", name: "Two screens", about: "Interests on one screen, everything practical on the next, budget at the very end.",
       layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL.concat(["field"])), step("A few practical things", ["hebrew", "gender", "orientation", "mechina", "budget"], ["city", "must"])], off: [] } },
     { id: "one", name: "One at a time", about: "A screen per question, like a conversation. Longer, but each screen is simple.",
-      layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL), step("Anything you want to dig into?", ["field"]), step("Your Hebrew", ["hebrew"]), step("Setting", ["gender"]), step("Where in Israel?", ["city"]), step("A year with Israelis?", ["mechina"]), step("Must-haves", ["must"]), step("Community", ["orientation"]), step("Cost", ["budget"])], off: [] } },
+      layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL), step("What do you want to do?", ["field"]), step("Your Hebrew", ["hebrew"]), step("Setting", ["gender"]), step("Where in Israel?", ["city"]), step("A year with Israelis?", ["mechina"]), step("Must-haves", ["must"]), step("Community", ["orientation"]), step("Cost", ["budget"])], off: [] } },
     { id: "interests", name: "Interests only", about: "No community or budget questions at all: students narrow those down later on Browse.",
       layout: { intro: QUIZ_INTRO, steps: [step("What kind of year sounds good?", PREFS_ALL.concat(["field"])), step("A few practical things", ["hebrew", "mechina"], ["city", "gender"])], off: ["orientation", "budget", "must"] } },
     { id: "classic", name: "Basics first", about: "The quiz as it was: dealbreakers like community and budget up front, then what matters.",
@@ -1962,7 +1982,16 @@
     })).filter((s) => s.items.length);
     if (!steps.length) return sanitizeLayout(QUIZ_PRESETS[0].layout);
     const off = (Array.isArray(L.off) ? L.off : []).filter(take);
-    Object.keys(QUESTIONS).forEach((id) => { if (!seen[id]) steps[steps.length - 1].items.push({ id: id, fold: false }); });
+    Object.keys(QUESTIONS).forEach((id) => {
+      if (seen[id] || off.indexOf(id) >= 0) return;
+      // A new "What matters" row joins the other rows (they show as one set); anything else goes last.
+      const si = isPrefQ(id) ? steps.findIndex((s) => s.items.some((it) => isPrefQ(it.id))) : -1;
+      if (si < 0) return steps[steps.length - 1].items.push({ id: id, fold: false });
+      const items = steps[si].items;
+      let at = 0;
+      items.forEach((it, i) => { if (isPrefQ(it.id)) at = i + 1; });
+      items.splice(at, 0, { id: id, fold: false });
+    });
     const text = {};
     Object.keys(L.text && typeof L.text === "object" ? L.text : {}).forEach((id) => {
       if (!QUESTIONS[id]) return;
@@ -2014,6 +2043,15 @@
     }
     a.prefs = a.prefs || {};
     a.field = a.field || [];
+    // Dec 2026: the Adventure row became the "Hiking & adventure" interest, and the "Jewish studies" interest
+    // became the Jewish learning row. Carry older answers over, then drop anything the quiz no longer asks.
+    if (a.prefs.adventure) {
+      if (a.prefs.adventure.want >= 4 && a.field.indexOf("adventure") < 0 && a.field.length < INTEREST_MAX) a.field.push("adventure");
+      delete a.prefs.adventure;
+    }
+    if (a.field.indexOf("jewish") >= 0 && !a.prefs.jewishLearning) a.prefs.jewishLearning = { want: 4, weight: 2 };
+    a.field = a.field.filter((k) => INTEREST_KEYS.indexOf(k) >= 0);
+    Object.keys(a.prefs).forEach((k) => { if (!PREF_ROWS.some((r) => r[0] === k)) delete a.prefs[k]; });
     a.city = a.city || [];
     a.mechina = a.mechina || [];
     a.any = a.any || {}; // groups where the student explicitly chose "Any" / "Don't care" / "Skip"
@@ -2025,7 +2063,7 @@
     if (k === "learning") return "Learning style";
     if (k === "city") return "Location";
     if (k === "hebrewLevel") return "Hebrew level";
-    if (k.indexOf("field:") === 0) return L.field[k.slice(6)][1];
+    if (k.indexOf("field:") === 0) return interestLabel(k.slice(6));
     return k;
   }
 
@@ -2067,7 +2105,7 @@
         add("learning", 2, fit);
       }
       if (a.city.length) add("city", 2, 1); // everything left is in a place you picked
-      a.field.forEach((f) => add("field:" + f, 2, p.fields[f] ? 1 : 0));
+      a.field.forEach((f) => { if (INTEREST_KEYS.indexOf(f) >= 0) add("field:" + f, 2, interestFit(p, f)); });
       const score = totW ? tot / totW : 0;
       const strong = parts.filter((x) => x.fit >= 0.75).sort((x, y) => y.w * y.fit - x.w * x.fit);
       const weak = parts.filter((x) => x.fit <= 0.25 && x.w >= 2).sort((x, y) => y.w - x.w);
@@ -2098,10 +2136,13 @@
     const check = '<span class="qc-check" aria-hidden="true">' + I("check") + "</span>";
     const chip = (value, label, on, extra) => '<button class="qchip' + (value === "__any" ? " any" : "") + (on ? " on" : "") + '" aria-pressed="' + on +
       '" data-act="' + act + '" data-key="' + key + '" data-value="' + value + '">' + (seg ? "" : check) + (extra || "") + "<span>" + esc(label) + "</span></button>";
-    return '<div class="qgroup' + (picked.length || anyOn ? " answered" : "") + '"><h3>' + esc(def.q) + "</h3>" + (def.sub ? '<p class="small muted">' + esc(def.sub) + "</p>" : "") +
-      '<div class="' + (seg ? "qseg" : "qchips") + '" role="group" aria-label="' + esc(def.q) + '">' +
-      (def.noAny ? "" : chip("__any", def.anyLabel || "Any", anyOn)) +
-      def.options.map((o, i) => chip(o[0], o[2], picked.indexOf(o[0]) >= 0, def.levels ? levelBars(i + 1, def.options.length) : "")).join("") + "</div></div>";
+    const chips = (opts) => opts.map((o, i) => chip(o[0], o[2], picked.indexOf(o[0]) >= 0, def.levels ? levelBars(i + 1, opts.length) : "")).join("");
+    const head = '<div class="qgroup' + (picked.length || anyOn ? " answered" : "") + '"><h3>' + esc(def.q) + "</h3>" + (def.sub ? '<p class="small muted">' + esc(def.sub) + "</p>" : "");
+    const any = def.noAny ? "" : chip("__any", def.anyLabel || "Any", anyOn);
+    // Options in labeled sets (def.groups = [[title, options]]): "Any" leads the first set.
+    if (def.groups) return head + def.groups.map((g, gi) => '<p class="qsub-h">' + esc(g[0]) + "</p>" +
+      '<div class="qchips" role="group" aria-label="' + esc(def.q + ": " + g[0]) + '">' + (gi ? "" : any) + chips(g[1]) + "</div>").join("") + "</div>";
+    return head + '<div class="' + (seg ? "qseg" : "qchips") + '" role="group" aria-label="' + esc(def.q) + '">' + any + chips(def.options) + "</div></div>";
   }
   function levelBars(n, of) {
     let b = "";
@@ -2151,7 +2192,7 @@
     const a = quiz().answers, t = qText(id);
     if (id === "budget") return '<div class="qgroup' + (a.deal.max ? " answered" : "") + '" data-q="budget"><h3>' + esc(t.q) + "</h3>" + (t.sub ? '<p class="small muted">' + esc(t.sub) + "</p>" : "") + budgetRuler(a.deal.max) + "</div>";
     if (id === "mechina") return choiceGroup("mechina", Object.assign({}, MECH_Q, t), a.mechina, "mech-pick");
-    if (id === "field") return choiceGroup("field", { q: t.q, sub: t.sub, anyLabel: "Don't care", options: Object.keys(L.field).map((k) => [k, L.field[k][0], L.field[k][1]]) }, a.field, "field-pick");
+    if (id === "field") return choiceGroup("field", { q: t.q, sub: t.sub, anyLabel: "Not sure yet", groups: INTEREST_GROUPS.map((g) => [g[0], g[1].map((k) => [k, "", interestLabel(k)])]) }, a.field, "field-pick");
     if (id === "city") return choiceGroup("city", { q: t.q, sub: t.sub, anyLabel: "Don't care", options: CITY_PICKS.map((k) => [k, "", L.city[k]]) }, a.city, "city-pick");
     return choiceGroup(id, Object.assign({}, DEAL[id], t), a.deal[id] || [], "deal-pick");
   }
@@ -2532,7 +2573,7 @@
       a.prefs[k] = !+v ? { want: 0, weight: 0, dc: true } : cur === +v ? { want: 0, weight: 0 } : { want: +v, weight: 2 };
     }
     else if (act === "city-pick") { const i = a.city.indexOf(v); if (i >= 0) a.city.splice(i, 1); else a.city.push(v); }
-    else if (act === "field-pick") { const i = a.field.indexOf(v); if (i >= 0) a.field.splice(i, 1); else { if (a.field.length >= 3) a.field.shift(); a.field.push(v); } }
+    else if (act === "field-pick") { const i = a.field.indexOf(v); if (i >= 0) a.field.splice(i, 1); else { if (a.field.length >= INTEREST_MAX) a.field.shift(); a.field.push(v); } }
     else if (act === "quiz-next") { q.step = Math.min(qSteps().length, q.step + 1); save(); render(); window.scrollTo(0, 0); return; }
     else if (act === "quiz-preview-end") { preview = null; savePreview(); location.hash = "#/admin/quiz"; return; }
     else if (act === "quiz-back") { q.step = Math.max(0, q.step - 1); save(); render(); window.scrollTo(0, 0); return; }
@@ -2875,7 +2916,7 @@
     programProblems, collegeProblems, setEdit, clone, banner,
     // The quiz designer (quizdesign.js): what the quiz can ask, the layouts, and preview/publish hooks.
     QUIZ: {
-      questions: () => Object.keys(QUESTIONS).map((id) => Object.assign({ id: id }, QUESTIONS[id], { options: id === "budget" ? null : isPrefQ(id) ? null : id === "field" ? Object.keys(L.field).map((k) => L.field[k][1]) : id === "city" ? CITY_PICKS.map((k) => L.city[k]) : (id === "mechina" ? MECH_Q : DEAL[id]).options.map((o) => o[2]) })),
+      questions: () => Object.keys(QUESTIONS).map((id) => Object.assign({ id: id }, QUESTIONS[id], { options: id === "budget" ? null : isPrefQ(id) ? null : id === "field" ? INTEREST_KEYS.map(interestLabel) : id === "city" ? CITY_PICKS.map((k) => L.city[k]) : (id === "mechina" ? MECH_Q : DEAL[id]).options.map((o) => o[2]) })),
       presets: () => QUIZ_PRESETS.map((p) => ({ id: p.id, name: p.name, about: p.about, layout: sanitizeLayout(p.layout) })),
       sanitize: sanitizeLayout,
       published: () => (publishedLayout ? sanitizeLayout(publishedLayout) : null),

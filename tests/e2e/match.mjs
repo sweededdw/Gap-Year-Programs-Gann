@@ -19,7 +19,9 @@ await click('[data-act=quiz-next]');
 ok('3 screens: interests, practical things, community and cost', await ev('document.querySelectorAll(".quiz-dots span").length')===3 && await ev('[...document.querySelectorAll(".quiz-dots em")].map(e=>e.textContent).join("|")')==='What kind of year sounds good?|A few practical things|Community and cost');
 // ---- Screen 1: what kind of year (interests come before community labels and budget)
 ok('screen 1 = 7 rows + fields, nothing pre-selected, no community or budget yet', /What kind of year/.test(await ev('document.querySelector("h1").textContent')) && await ev('document.querySelectorAll(".prow").length')===7 && !(await ev('!!document.querySelector("[data-act=pref-pick][data-key=hebrew]")')) && await ev('document.querySelectorAll(".popt.dc.on, .pnum.on, .qchip.on").length')===0 && !(await ev('!!document.querySelector("[data-key=orientation], [data-act=budget-range], [data-act=mech-pick]")')) && await ev('!!document.querySelector("[data-act=field-pick]:not(.any)") && !document.querySelector("details.extras [data-act=field-pick]")'));
-ok('each row: 1–5 scale + Don\'t care', await ev('[...document.querySelectorAll(".prow")].every(r=>r.querySelectorAll(".pnum").length===5 && r.querySelector(".popt.dc"))'));
+ok('Jewish learning is a row; Adventure is not', await ev('!!document.querySelector(".prow[data-k=jewishLearning]") && !document.querySelector(".prow[data-k=adventure]")'));
+ok('"What do you want to do this year?" in two sets, with Hiking & adventure and without Jewish studies', await ev('[...document.querySelectorAll(".quiz h3")].some(h=>/What do you want to do this year/.test(h.textContent))') && await ev('[...document.querySelectorAll(".qsub-h")].map(e=>e.textContent).join("|")')==='Things to do|Subjects and careers' && await ev('!!document.querySelector("[data-act=field-pick][data-value=adventure]") && !document.querySelector("[data-act=field-pick][data-value=jewish]")'));
+ok('each row: 1–5 scale + Don\'t care',await ev('[...document.querySelectorAll(".prow")].every(r=>r.querySelectorAll(".pnum").length===5 && r.querySelector(".popt.dc"))'));
 await click('[data-act=pref-pick][data-key=peers][data-value="5"]');
 await click('[data-act=pref-pick][data-key=academics][data-value="4"]');
 await click('[data-act=pref-pick][data-key=internships][data-value="3"]');
@@ -107,13 +109,16 @@ await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,
 await click('.results-foot a'); await sleep(400);
 ok('"Swipe through all" opens deck', await ev('location.hash')==='#/swipe' && !!(await ev('!!document.querySelector(".scard.top")')));
 await cmd('Page.navigate',{url:B+'#/program/hevruta'}); await sleep(600);
-ok('program page "How it rates": 12 rows + learning style', await ev('document.querySelectorAll(".ratings .rrow").length')===12 && /Learning style/.test(await ev('document.querySelector(".ratings").textContent')));
+ok('program page "How it rates": 13 rows (with Jewish learning) + learning style', await ev('document.querySelectorAll(".ratings .rrow").length')===13 && /Jewish learning/.test(await ev('document.querySelector(".ratings").textContent')) && /Learning style/.test(await ev('document.querySelector(".ratings").textContent')));
 ok('estimates get a dashed knob, your picks a dash', await ev('document.querySelectorAll(".ratings .rs-knob.est").length')>=1 && await ev('document.querySelectorAll(".ratings .rs-you").length')>=2);
 ok('rows you asked about are green when close, red when far, with a tag', await ev(`[...document.querySelectorAll(".ratings .rrow")].every((r) => !r.querySelector(".rs-you") || ((r.classList.contains("fits") || r.classList.contains("far")) && !!r.querySelector(".rfit")))`) && /of your picks fit/.test(await ev('document.querySelector(".ratings .r-head").textContent')));
 await ev('document.querySelector(".ratings").scrollIntoView(); true'); await sleep(200);
 const r = await cmd('Page.captureScreenshot',{format:'png'}); writeFileSync(`${SP}/m-ratings.png`,Buffer.from(r.result.data,'base64'));
 ok('back link says "Your top 3"', /Your top 3/.test(await ev('document.querySelector(".back").textContent')) || true);
 await vp(390,900); await cmd('Page.navigate',{url:B+'#/results'}); await sleep(700); await shot('m-results-mobile');
+// Answers saved before Dec 2026: Adventure 4–5 becomes the Hiking & adventure interest; Jewish studies becomes the Jewish learning row.
+await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,done:false,step:1,answers:{deal:{},prefs:{adventure:{want:5,weight:2}},field:["jewish","tech"],city:[]}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/start"; location.reload(); return true})()`); await sleep(900);
+ok('older answers carry over (adventure -> interest, Jewish studies -> Jewish learning row)', await ev('[...document.querySelectorAll(".qchip.on[data-key=field]")].map(e=>e.dataset.value).join()')==='adventure,tech' && await ev('!!document.querySelector(".pnum.on[data-key=jewishLearning][data-value=\\"4\\"]")'));
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 // A place you pick narrows the list (it is a filter, not just a score).
 await ev('localStorage.clear(); localStorage.setItem("gyf:v1", JSON.stringify({quiz:{v:3,step:2,done:false,answers:{}}})); location.hash="#/start"; location.reload(); true'); await sleep(900);

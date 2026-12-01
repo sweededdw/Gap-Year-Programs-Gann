@@ -1637,6 +1637,9 @@ a { text-underline-offset: .2em; }
 .quiz .qgroup h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .quiz .qgroup.answered h3::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 .quiz .extras .qgroup { border: 0; padding: 10px 0 0; background: none; }
+/* A question whose options come in labeled sets ("Things to do", "Subjects and careers"). */
+.quiz .qsub-h { margin: 16px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.quiz .qsub-h + .qchips { margin-top: 8px; }
 
 /* Multiple-choice chips: picking one fills it and slides a check in. */
 .quiz .qchips { gap: 8px; margin-top: 12px; }

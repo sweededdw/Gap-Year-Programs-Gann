@@ -44,7 +44,15 @@
     const seen = {};
     d.steps.forEach((s) => { s.items = s.items.filter((it) => !seen[it.id] && (seen[it.id] = true)); });
     d.off = d.off.filter((id) => !seen[id] && (seen[id] = true));
-    Object.keys(QS).forEach((id) => { if (!seen[id]) d.steps[d.steps.length - 1].items.push({ id: id, fold: false }); });
+    Object.keys(QS).forEach((id) => {
+      if (seen[id]) return;
+      // A new "What matters" row joins the other rows (the quiz shows them as one set); anything else goes last.
+      const si = isPref(id) ? d.steps.findIndex((s) => s.items.some((it) => isPref(it.id))) : -1;
+      if (si < 0) return d.steps[d.steps.length - 1].items.push({ id: id, fold: false });
+      let at = 0;
+      d.steps[si].items.forEach((it, i) => { if (isPref(it.id)) at = i + 1; });
+      d.steps[si].items.splice(at, 0, { id: id, fold: false });
+    });
     return d;
   }
   const same = (a, b) => JSON.stringify(Q.sanitize(a)) === JSON.stringify(Q.sanitize(b));

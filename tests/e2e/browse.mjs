@@ -76,7 +76,7 @@ ok('website button does not open card', await ev('window.__w===1') && await ev('
 await ev('document.querySelector(".bcard .bcard-facts").click(); true'); await sleep(300);
 ok('clicking card body opens details', await ev('location.hash')===hid);
 await cmd('Page.navigate',{url:B+'#/program/hevruta'}); await sleep(1500);
-ok('program page lists fields with how (Year Course: coding bootcamp)', /Fields you can explore/.test(await ev('document.querySelector("#sec-overview").textContent')));
+ok('program page lists what you can do there, with how (Year Course: coding bootcamp)', /What you can do here/.test(await ev('document.querySelector("#sec-overview").textContent')));
 ok('detail page with a logo: the logo in the header, no photo banner', await ev('!document.querySelector(".detail-banner") && !!document.querySelector(".school-head .logo.has-logo-img img")'));
 await cmd('Page.navigate',{url:B+'#/program/lev-aryeh'}); await sleep(1500); // no logo found for Lev Aryeh: its photo still shows
 ok('detail page: photo banner + type label', !!(await ev('!!document.querySelector(".detail-banner")')) && /Yeshiva/.test(await ev('document.querySelector(".school-head .type-badge").textContent')));

@@ -4285,6 +4285,27 @@
     else if (PHOTOS[p.id]) p.photo = PHOTOS[p.id]; // the logo wins; the photo shows only when there's no logo
   });
 
+  // ---- Jewish learning (1–5): how much of the year is Torah / Jewish text study ----
+  // Yeshivot and seminaries are full-time text study (5). Others are rated from what they publish about their
+  // Jewish learning (see FIELDS.jewish and each blurb); "p" = they publish it, "e" = our estimate.
+  // Programs with no other ratings stay Unknown.
+  const JEWISH_LEARNING = {
+    "year-course": "2e", aardvark: "1e", nativ: "3p", kivunim: "3p", hevruta: "4p", "kol-ami": "3e",
+    "bnei-akiva-mechina": "4e", "bnei-akiva-kadima": "3e", "habonim-workshop": "1e", "tau-eli": "2e",
+    "huji-first-year": "1e", "bar-ilan-xp": "2e", maccabi: "1e", "torah-tech": "4p", arevim: "1e",
+    "shnat-netzer": "3e", "fzy-year-course": "3p", "ba-torani": "5p", "ba-mta": "5p", "yachad-mechinot": "3e",
+    "tzofim-sherut": "1e", "garin-tzabar": "1e", "shnat-betar": "2e", "hanoar-hatzioni": "2e", "hdoz-shnat": "1e",
+    "keshet-yehuda": "4e", aderet: "3p",
+  };
+  programs.forEach(function (p) {
+    const set = JEWISH_LEARNING[p.id];
+    let r = null;
+    if (set) r = { v: +set[0], est: set[1] === "e" };
+    else if ((p.type === "yeshiva" || p.type === "seminary") && p.learning === "text") r = { v: 5, est: false };
+    else if (p.type === "mechina" && p.profile.academics) r = { v: 3, est: true }; // Israeli mechinot teach Jewish and Zionist identity
+    p.profile.jewishLearning = r;
+  });
+
   // ---- Swipe-card highlights: three quick bullets per program, taken from the facts above and in details.js ----
   const HIGHLIGHTS = {
     "year-course": ["A semester in Jerusalem, a semester in Tel Aviv", "Tracks: internships, MDA, IDF, coding, kibbutz", "Europe heritage trip included"],
@@ -5711,6 +5732,7 @@
         adventure:    { icon: "", label: "Adventure", low: "Chill", high: "Hiking, army-style, travel abroad" },
         credit:       { icon: "", label: "College credit", low: "Don't need it", high: "Want transferable credit" },
         observance:   { icon: "", label: "Religious observance", low: "Little expected", high: "Full observance and daily learning" },
+        jewishLearning: { icon: "", label: "Jewish learning", low: "Little or none", high: "Most of the day, Torah and text study" },
       },
       learning: { text: "Jewish text study", academic: "Regular academics", both: "Both", light: "Light on classes" },
       field: {
@@ -5719,15 +5741,15 @@
         medicine: ["", "Medicine & health"],
         science: ["", "Science & research"],
         education: ["", "Education & youth leadership"],
-        social: ["", "Social impact & nonprofits"],
+        social: ["", "Volunteering & social impact"],
         advocacy: ["", "Politics, advocacy & Israel studies"],
         global: ["", "Languages & Middle East studies"],
         jewish: ["", "Jewish studies & Torah"],
         arts: ["", "Arts & media"],
         sports: ["", "Sports & fitness"],
         culinary: ["", "Culinary"],
-        military: ["", "Army & security"],
-        agriculture: ["", "Environment & agriculture"],
+        military: ["", "Army prep & IDF experience"],
+        agriculture: ["", "Kibbutz, farming & the environment"],
       },
       type: {
         yeshiva: ["", "Yeshiva"],
