@@ -21,6 +21,10 @@ await click('.qchip.any[data-key=gender]');
 ok('"Any" can be clicked right away and lights up', await ev('document.querySelector(".qchip.any[data-key=gender]").classList.contains("on")') && await ev('document.querySelectorAll(".qchip.on").length')===1);
 await click('[data-act=deal-pick][data-key=gender][data-value=coed]'); await click('[data-act=deal-pick][data-key=gender][data-value=coed]');
 ok('picking then un-picking an option leaves the group blank (no auto "Any")', await ev('document.querySelectorAll(".qchip[data-key=gender].on").length')===0);
+// Setting takes several picks: Men's + Women's keeps both and leaves co-ed programs out.
+await click('[data-act=deal-pick][data-key=gender][data-value=men]'); await click('[data-act=deal-pick][data-key=gender][data-value=women]');
+ok('Setting: Men\'s and Women\'s can both be picked', await ev('document.querySelectorAll(".qchip[data-key=gender].on").length')===2 && JSON.stringify(await ev('JSON.parse(localStorage.getItem("gyf:v1")).quiz.answers.deal.gender'))==='["men","women"]');
+await click('[data-act=deal-pick][data-key=gender][data-value=men]'); await click('[data-act=deal-pick][data-key=gender][data-value=women]');
 await click('.qchip.any[data-key=gender]');
 ok('Hebrew level is asked on step 1 (4 levels + Skip)', await ev('document.querySelectorAll("[data-act=deal-pick][data-key=hebrew]").length')===5 && /Hebrew right now/.test(await ev('document.body.textContent')));
 const c0 = await count();

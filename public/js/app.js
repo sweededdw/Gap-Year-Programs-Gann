@@ -1892,7 +1892,7 @@
   const DEAL = {
     orientation: { q: "Which communities do you feel comfortable with?", multi: true,
       options: [["pluralistic", "", "Pluralistic"], ["conservative", "", "Conservative"], ["reform", "", "Reform"], ["mo-coed", "", "Modern Orthodox"], ["orthodox", "", "Yeshiva / seminary"], ["secular", "", "Secular"]] },
-    gender: { q: "Setting", multi: false, options: [["coed", "", "Co-ed"], ["men", "", "Men's"], ["women", "", "Women's"]] },
+    gender: { q: "Setting", sub: "Pick as many as you like.", multi: true, options: [["coed", "", "Co-ed"], ["men", "", "Men's"], ["women", "", "Women's"]] },
     hebrew: { q: "Your Hebrew right now", multi: false, anyLabel: "Skip",
       levels: true, options: [["none", "", "None yet"], ["basic", "", "Basics"], ["conversational", "", "Conversational"], ["fluent", "", "Fluent"]] },
     must: { q: "Must-haves", multi: true, options: [["semester", "", "Semester option"], ["credit", "", "College credit"]] },
@@ -1936,7 +1936,7 @@
     D.programs.forEach((p) => {
       // --- dealbreakers ---
       if (d.orientation && d.orientation.length && d.orientation.indexOf(p.orientation) < 0) return;
-      if (d.gender && d.gender.length && p.gender !== d.gender[0]) return;
+      if (d.gender && d.gender.length && d.gender.indexOf(p.gender) < 0) return;
       if (d.max && p.costUSD != null && p.costUSD > d.max) return;
       if (d.must && d.must.indexOf("semester") >= 0 && !p.semesterOption) return;
       if (d.must && d.must.indexOf("credit") >= 0 && p.credit !== true) return;

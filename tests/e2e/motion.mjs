@@ -127,7 +127,7 @@ await ev(`location.hash="#/browse"; true`); await sleep(500);
 
 // Quiz pickers: segmented single choices, check chips, the budget ruler, the card scroller, the floating bar.
 await ev(`(()=>{const s=JSON.parse(localStorage.getItem("gyf:v1")); s.quiz={v:3,step:1,done:false,answers:{deal:{},prefs:{},field:[],city:[]}}; localStorage.setItem("gyf:v1",JSON.stringify(s)); location.hash="#/start"; location.reload(); return true})()`); await sleep(1300);
-ok('Setting and Hebrew are segmented controls; communities are check chips', await ev(`!!document.querySelector('.qseg [data-key=gender]') && !!document.querySelector('.qseg [data-key=hebrew]') && document.querySelectorAll('.qchips [data-key=orientation] .qc-check').length===7`));
+ok('Hebrew is a segmented control; Setting and communities are check chips', await ev(`!!document.querySelector('.qchips [data-key=gender] .qc-check') && !!document.querySelector('.qseg [data-key=hebrew]') && document.querySelectorAll('.qchips [data-key=orientation] .qc-check').length===7`));
 await ev(`document.querySelector('[data-act=deal-pick][data-key=hebrew][data-value=basic]').click(); true`); await sleep(300);
 await ev(`document.querySelector('[data-act=deal-pick][data-key=hebrew][data-value=fluent]').click(); true`); await sleep(400);
 const sp = await ev(`(()=>{const s=document.querySelector('.qseg [data-key=hebrew]').closest('.qseg'), p=s.querySelector('.seg-pill'), o=s.querySelector('.qchip.on'); const a=p.getBoundingClientRect(), b=o.getBoundingClientRect(); return {val:o.dataset.value, d:Math.round(Math.abs(a.left-b.left)+Math.abs(a.width-b.width))}})()`);
