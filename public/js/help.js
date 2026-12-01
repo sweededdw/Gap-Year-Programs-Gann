@@ -48,64 +48,108 @@
         '<div class="hb-actions"><button type="button" class="btn ghost sm" data-help="cancel">Cancel</button><button type="submit" class="btn primary sm">Send</button></div></form>';
     return '<section class="help-box' + (o.compact ? " compact" : "") + '" data-help-type="' + esc(o.type) + '" data-help-id="' + esc(o.id) + '" data-help-name="' + esc(o.name) + '">' + head + list + body + "</section>";
   }
-  // "Did you do this program?": right above Student stories, alumni offer to talk to students. o: { id, name }.
-  // It goes to the suggestions table as kind 'alumni' (0011_alumni.sql); an admin checks it before anyone
-  // is added to the page.
+  // "Did you do this program?": right above Student stories, alumni offer to talk to students who are
+  // thinking about it. The card's only control is the Offer to talk button below. Offers go to the
+  // suggestions table as kind 'alumni' (0011_alumni.sql); an admin checks each one before anyone is added
+  // to the page. o: { id, name }.
   function alumni(o) {
-    const key = "alumni:" + o.id;
     const head = '<div class="hb-head"><span class="hb-ic">' + CHAT + "</span><div><h3>Did you do " + esc(o.name) + "?</h3>" +
       "<p>Offer to talk to students who are thinking about it. We check every offer before it goes on this page.</p></div></div>";
-    const body = sentFor[key]
-      ? '<p class="al-done" role="status" tabindex="-1">' + CHECK + "Thank you! We'll check it and add you to this page.</p>"
-      : '<button type="button" class="btn primary sm al-open" data-al="open" aria-expanded="false">Offer to talk</button>' +
-        '<form class="al-form" hidden novalidate>' +
-        '<div class="al-row"><label class="field"><span>Your name</span><input class="input" name="name" maxlength="80" autocomplete="name" required placeholder="First name and last initial is fine"></label>' +
-        '<label class="field"><span>When you went</span><input class="input" name="year" maxlength="40" required placeholder="e.g. 2024–25"></label></div>' +
-        '<label class="field"><span>Your email</span><input class="input" type="email" name="contact" maxlength="200" autocomplete="email" required placeholder="Where students can reach you"></label>' +
-        '<label class="field"><span>What you could talk about <span class="muted">(optional)</span></span><textarea class="input" name="info" rows="3" maxlength="600" placeholder="Your track, what you did after, what you wish you had known"></textarea></label>' +
-        '<label class="hb-item al-ok"><input type="checkbox" name="ok" required><span>Students can see my name, when I went and my email on this page once it\u2019s checked.</span></label>' +
-        '<label class="hb-trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>' +
-        '<p class="al-note small" role="status" hidden></p>' +
-        '<div class="hb-actions"><button type="button" class="btn ghost sm" data-al="cancel">Cancel</button><button type="submit" class="btn primary sm">Send</button></div></form>';
-    return '<section class="alumni-box" id="alumni-ask" data-al-id="' + esc(o.id) + '" data-al-name="' + esc(o.name) + '">' + head + body + "</section>";
+    return '<section class="alumni-box" id="alumni-ask" data-al-id="' + esc(o.id) + '" data-al-name="' + esc(o.name) + '">' + head + offerToTalkButton({ program: o.name, id: o.id }) + "</section>";
   }
-  function alOpen(boxEl, on) {
-    const f = boxEl.querySelector(".al-form"), b = boxEl.querySelector(".al-open");
-    if (!f) return; // already sent
-    f.hidden = !on; boxEl.classList.toggle("open", on);
-    if (b) { b.hidden = on; b.setAttribute("aria-expanded", String(on)); }
-    if (on) f.name.focus({ preventScroll: true }); else if (b) b.focus();
+
+  // ---------- Offer to talk button ----------
+  // offerToTalkButton({ program: "Kivunim", id: "kivunim" }) returns the button's HTML; clicks are handled
+  // once for the whole page (see wire), so any program page can use it.
+  //
+  // Rebuilt from Watermelon UI's Save Toggle (React + motion) in this site's plain JS and CSS:
+  // idle "Offer to talk" (210px pill) -> loading (56px circle, spinner) -> success (check pops, 800ms)
+  // -> saved "Offer sent" (210px pill, aria-disabled, clicks do nothing).
+  // Assumptions:
+  // - Signed in: the offer carries the account's name and email (shown in a line under the button, since
+  //   there's no form any more). Guests (not signed in) type an email; the button stays disabled until it's
+  //   a valid address. Guests send no name.
+  // - "When you went" and the "students can see my email" tick box are gone with the old form, so the
+  //   admin confirms those by email (Reply to) before adding anyone to the page.
+  // - Colors are the fixed dark ones from the design, in every theme.
+  // - Reduced motion: no width spring, no spinner rotation and no check pop; the states still change.
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const SUCCESS_MS = 800;
+  const SPIN = '<svg class="ott-spin" viewBox="0 0 26 26" width="32" height="32" aria-hidden="true"><circle cx="13" cy="13" r="10" fill="none" stroke="#5d74d6" stroke-width="3"/>' +
+    '<path d="M13 3 A10 10 0 0 1 23 13" fill="none" stroke="#141a2e" stroke-width="3" stroke-linecap="round"/></svg>';
+  // Bootstrap Icons "check-circle-fill" (MIT), the icon the original uses.
+  const CHECK_FILL = '<svg class="ott-check" viewBox="0 0 16 16" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>';
+  let ottN = 0;
+  function offerToTalkButton(o) {
+    const key = "alumni:" + o.id, me = ctx.me && ctx.me(), sent = !!sentFor[key], n = ++ottN;
+    const btn = '<button type="button" class="ott-btn" data-ott="go" data-state="' + (sent ? "saved" : "idle") + '"' +
+      (sent ? ' aria-disabled="true"' : !me ? " disabled" : "") + ' aria-describedby="ott-err-' + n + '">' +
+      '<span class="ott-face ott-idle">Offer to talk</span>' +
+      '<span class="ott-face ott-load" aria-hidden="true">' + SPIN + "</span>" +
+      '<span class="ott-face ott-done" aria-hidden="true">' + CHECK_FILL + '<span class="ott-saved-text">Offer sent</span></span>' +
+      '<span class="ott-sr">' + (sent ? "Offer sent" : "") + "</span></button>";
+    const email = me || sent ? "" :
+      '<label class="field ott-email"><span>Your email</span><input class="input" type="email" name="ott-email" maxlength="200" autocomplete="email" required placeholder="Where students can reach you"></label>' +
+      '<label class="hb-trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>';
+    return '<div class="ott" data-ott-program="' + esc(o.program) + '" data-ott-id="' + esc(o.id) + '">' +
+      '<div class="ott-row">' + email + btn + "</div>" +
+      (me && !sent ? '<p class="ott-who small muted">Sends your name and email (' + esc(me.email) + ") with it.</p>" : "") +
+      '<p class="ott-status ott-sr" aria-live="polite">' + (sent ? "Offer sent" : "") + "</p>" +
+      '<p class="ott-err small" id="ott-err-' + n + '" role="alert" hidden>Couldn’t send. Try again.</p></div>';
   }
-  async function sendAlumni(f) {
-    const boxEl = f.closest(".alumni-box"), d = { helpId: boxEl.dataset.alId, helpName: boxEl.dataset.alName }, key = "alumni:" + d.helpId;
-    const note = f.querySelector(".al-note"), btn = f.querySelector('[type="submit"]');
-    const say = (text, bad, html) => { note.hidden = false; note.classList.toggle("bad", !!bad); if (html) note.innerHTML = html; else note.textContent = text; };
-    const name = f.name.value.trim(), year = f.year.value.trim(), contact = f.contact.value.trim(), info = f.info.value.trim();
-    const done = () => { sentFor[key] = true; const fresh = document.createElement("div"); fresh.innerHTML = alumni({ id: d.helpId, name: d.helpName }); const nb = fresh.firstChild; boxEl.replaceWith(nb); const m = nb.querySelector(".al-done"); if (m) m.focus({ preventScroll: true }); };
-    if (f.website.value) return done(); // a bot: pretend it went through
-    if (name.length < 2) { say("Add your name first.", true); f.name.focus(); return; }
-    if (year.length < 2) { say("Add when you went (for example 2024–25).", true); f.year.focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) { say("Add an email students can reach you at.", true); f.contact.focus(); return; }
-    if (!f.ok.checked) { say("Tick the box to say students can see your name and email.", true); f.ok.focus(); return; }
-    const message = ("Name: " + name + "\nWhen: " + year + (info ? "\n\n" + info : "")).slice(0, MAX);
-    const subject = "Alumni contact for " + d.helpName;
-    const fallback = (why) => say("", true, esc(why) + ' <a href="' + esc(mailto(subject, message + "\n\nEmail: " + contact)) + '">Send it by email instead</a>.');
-    if (recent().length >= PER_DAY) return fallback("That\u2019s the most for one day from this browser.");
+  // The existing path: the suggestions table, as kind 'alumni' (before 0011, a plain suggestion). Throws if
+  // it can't be sent. Exposed as GYF_HELP.submitOffer so tests can make it fail.
+  async function submitOffer(o) {
+    if (recent().length >= PER_DAY) throw new Error("daily limit");
     const sb = ctx.sb && ctx.sb();
-    if (!sb) return fallback("Couldn\u2019t reach the server.");
-    btn.disabled = true; btn.textContent = "Sending\u2026";
+    if (!sb) throw new Error("no server");
+    const message = ((o.name ? "Name: " + o.name + "\n" : "") + "Offered to talk to students about " + o.program + ".").slice(0, MAX);
     const page = (location.pathname + location.hash).slice(0, 300);
-    let res;
-    try {
-      res = await sb.from("suggestions").insert({ kind: "alumni", message: message, contact: contact, page: page,
-        about_type: "program", about_id: String(d.helpId).slice(0, 160), about_name: String(d.helpName).slice(0, 200) });
-      // Before migration 0011 there's no 'alumni' kind: send it as a plain suggestion.
-      if (res && res.error) res = await sb.from("suggestions").insert({ kind: "other", message: (subject + "\n\n" + message).slice(0, MAX), contact: contact, page: page });
-    } catch (err) { res = { error: err }; }
-    btn.disabled = false; btn.textContent = "Send";
-    if (res && res.error) return fallback("Couldn\u2019t send it here.");
+    let res = await sb.from("suggestions").insert({ kind: "alumni", message: message, contact: o.email, page: page,
+      about_type: "program", about_id: String(o.id).slice(0, 160), about_name: String(o.program).slice(0, 200) });
+    if (res && res.error) res = await sb.from("suggestions").insert({ kind: "other", message: ("Alumni contact for " + o.program + "\n\n" + message).slice(0, MAX), contact: o.email, page: page });
+    if (res && res.error) throw new Error(res.error.message || "insert failed");
     logSend();
-    done();
+  }
+  async function offer(btn) {
+    const box = btn.closest(".ott"), key = "alumni:" + box.dataset.ottId;
+    if (btn.dataset.state !== "idle" || btn.disabled) return; // working, or already sent
+    const me = ctx.me && ctx.me(), input = box.querySelector('input[name="ott-email"]');
+    const email = me ? me.email : input ? input.value.trim() : "";
+    if (!EMAIL_RE.test(email)) { if (input) input.focus(); return; }
+    const status = box.querySelector(".ott-status"), err = box.querySelector(".ott-err");
+    const set = (st) => { btn.dataset.state = st; };
+    err.hidden = true;
+    set("loading");
+    btn.setAttribute("aria-busy", "true");
+    status.textContent = "Sending";
+    if (input) input.disabled = true;
+    try {
+      const trap = box.querySelector('input[name="website"]');
+      if (!(trap && trap.value)) await api.submitOffer({ program: box.dataset.ottProgram, id: box.dataset.ottId, email: email, name: me ? me.name || null : null }); // a bot: pretend
+    } catch (e) {
+      set("idle");
+      btn.removeAttribute("aria-busy");
+      status.textContent = "";
+      err.hidden = false;
+      if (input) input.disabled = false;
+      return;
+    }
+    sentFor[key] = true;
+    set("success");
+    setTimeout(() => {
+      set("saved");
+      btn.removeAttribute("aria-busy");
+      btn.setAttribute("aria-disabled", "true");
+      btn.querySelector(".ott-sr").textContent = "Offer sent";
+      status.textContent = "Offer sent";
+      const who = box.querySelector(".ott-who"); if (who) who.hidden = true;
+    }, SUCCESS_MS);
+  }
+  // Guests: the button turns on once the email looks right; Enter in the field sends.
+  function emailInput(input) {
+    const btn = input.closest(".ott").querySelector(".ott-btn");
+    if (btn.dataset.state === "idle") btn.disabled = !EMAIL_RE.test(input.value.trim());
   }
 
   // A small link inside a section that's missing details: opens the page's box with that item ticked.
@@ -166,8 +210,8 @@
     ctx = c || ctx;
     if (wired) return; wired = true;
     document.addEventListener("click", (e) => {
-      const al = e.target.closest("[data-al]");
-      if (al) { const boxEl = al.closest(".alumni-box"); if (boxEl) alOpen(boxEl, al.dataset.al === "open"); return; }
+      const ob = e.target.closest('[data-ott="go"]');
+      if (ob) { offer(ob); return; }
       const b = e.target.closest("[data-help]");
       if (!b) return;
       const a = b.dataset.help;
@@ -183,14 +227,20 @@
       if (a === "open") open(boxEl);
       else if (a === "cancel") close(boxEl);
     });
+    document.addEventListener("input", (e) => { if (e.target.name === "ott-email") emailInput(e.target); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.target.name !== "ott-email") return;
+      e.preventDefault();
+      const b = e.target.closest(".ott").querySelector(".ott-btn"); if (!b.disabled) offer(b);
+    });
     document.addEventListener("submit", (e) => {
       if (!e.target.classList) return;
-      if (e.target.classList.contains("al-form")) { e.preventDefault(); sendAlumni(e.target); return; }
       if (!e.target.classList.contains("hb-form")) return;
       e.preventDefault();
       send(e.target);
     });
   }
 
-  window.GYF_HELP = { box: box, ask: ask, alumni: alumni, wire: wire };
+  const api = { box: box, ask: ask, alumni: alumni, offerToTalkButton: offerToTalkButton, submitOffer: submitOffer, wire: wire };
+  window.GYF_HELP = api;
 })();

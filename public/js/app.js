@@ -2895,7 +2895,9 @@
     savedIds: () => Object.keys(state.saved).filter((k) => state.saved[k] && byId[k]),
   });
 
-  HELP.wire({ sb: () => sb });
+  // The signed-in student (name and email), for "Offer to talk"; null for guests.
+  let me = null;
+  HELP.wire({ sb: () => sb, me: () => me });
 
   // ---------- Site tour (tour.js): new students go through the quiz, Home and each page ----------
   const TOUR = window.GYF_TOUR ? window.GYF_TOUR({
@@ -2974,6 +2976,7 @@
     const user = sess.session.user;
     userId = user.id;
     document.getElementById("user-name").textContent = (user.user_metadata && user.user_metadata.name) || user.email;
+    me = { name: (user.user_metadata && user.user_metadata.name) || "", email: user.email };
     document.getElementById("account").hidden = false;
     document.getElementById("acct-download").addEventListener("click", () => downloadData(user.email));
     document.getElementById("acct-delete").addEventListener("click", deleteData);

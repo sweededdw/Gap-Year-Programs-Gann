@@ -62,21 +62,9 @@ const r2 = (await T('suggestions'))[1] || {};
 ok('a college one goes in as information about that college', r2.kind==='info' && r2.about_type==='college' && r2.about_name===gapCol && r2.missing==='Request-by date');
 await shot('help-college');
 
-// ---- Student stories: alumni offer to talk to students
+// ---- Student stories: the "Did you do …?" card (its Offer to talk button is tested in offer.mjs)
 await nav(B+'/#/program/'+pid, '!!document.querySelector(".alumni-box")');
 ok('"Did you do …?" sits right above Student stories, outside it', await ev(`(()=>{const b=document.querySelector('.alumni-box'); return !!b && b.nextElementSibling===document.querySelector('#sec-stories') && !b.closest('details')})()`) && /^Did you do /.test(await txt('.alumni-box h3')));
-await ev(`(()=>{const d=document.querySelector('.alumni-box').closest('details'); if (d) d.open=true; return true})()`); await sleep(500);
-await ev(`document.querySelector('.alumni-box [data-al=open]').click(); true`); await sleep(300);
-ok('the alumni form opens on your name', await ev(`!document.querySelector('.alumni-box .al-form').hidden && document.activeElement && document.activeElement.name==='name'`));
-await ev(`document.querySelector('.alumni-box [type=submit]').click(); true`); await sleep(300);
-ok('sending it empty asks for your name', /Add your name/.test(await txt('.alumni-box .al-note')));
-await ev(`(()=>{const f=document.querySelector('.alumni-box .al-form'); f.name.value='Dana K.'; f.year.value='2024–25'; f.contact.value='dana@example.com'; f.info.value='The tech track and the internship.'; f.querySelector('[type=submit]').click(); return true})()`); await sleep(300);
-ok('it needs the OK to show your email', /Tick the box/.test(await txt('.alumni-box .al-note')));
-await ev(`(()=>{const f=document.querySelector('.alumni-box .al-form'); f.ok.checked=true; f.querySelector('[type=submit]').click(); return true})()`);
-await until(`!!document.querySelector('.alumni-box .al-done')`);
-const ra = (await T('suggestions')).find(r=>r.kind==='alumni') || {};
-ok('an alumni offer goes in for this program, with name, year and email', ra.about_type==='program' && ra.about_id===pid && /Name: Dana K\./.test(ra.message) && /When: 2024–25/.test(ra.message) && ra.contact==='dana@example.com');
-ok('it thanks you, and nothing shows on the page until it is checked', /Thank you!/.test(await txt('.alumni-box .al-done')) && !/Dana K\./.test(await txt('#sec-stories .contacts')));
 
 // ---- No server table: the same message opens as an email instead
 await ev(`localStorage.setItem('mock:notable','1'); true`);
@@ -97,6 +85,8 @@ await size(1280,900);
 // ---- Admin › Comments › Information
 await ev(`(()=>{ const rows = JSON.parse(localStorage.getItem('mock:t:suggestions')||'[]');
   rows.push({ id: 900, created_at: '2026-11-29T10:00:00Z', kind: 'feature', message: 'A dark map', contact: null, page: '/#/contact' });
+  // An alumni offer, as the Offer to talk button sends it (offer.mjs tests the button itself).
+  rows.push({ id: 902, created_at: '2026-11-29T11:00:00Z', kind: 'alumni', message: 'Name: Dana K.\\nOffered to talk to students about Kivunim.', contact: 'dana@example.com', page: '/#/program/kivunim', about_type: 'program', about_id: 'kivunim', about_name: 'Kivunim' });
   rows.push({ id: 901, created_at: '2026-11-28T10:00:00Z', kind: 'other', message: 'Information for Tufts University (college). Missing: How to ask\\n\\nEmail admissions.', contact: null, page: '/#/colleges' });
   localStorage.setItem('mock:t:suggestions', JSON.stringify(rows));
   localStorage.setItem('mock:admin','1');

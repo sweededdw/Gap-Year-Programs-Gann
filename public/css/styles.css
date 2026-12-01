@@ -2385,19 +2385,46 @@ body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bot
 .hb-item input { accent-color: var(--accent); width: 16px; height: 16px; }
 .hb-form .input { background: var(--surface); }
 .alumni-box { margin-top: 14px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
-.alumni-box .al-open { margin-top: 12px; }
 /* On program pages it sits on its own, right above the Student stories section. */
 .group-h ~ .alumni-box { margin: 14px 0 12px; }
-.al-form { display: grid; gap: 12px; margin-top: 14px; }
-.al-form[hidden] { display: none; }
-.al-form .input { background: var(--surface); }
-.al-note { margin: 0; }
-.al-note.bad { color: var(--bad); }
-.al-done { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 600; color: var(--ok); }
-.al-done .ic { font-size: 18px; }
-.al-row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
-@media (max-width: 560px) { .al-row { grid-template-columns: 1fr; } }
-.al-ok { align-items: flex-start; }
+
+/* ---------- Offer to talk (help.js offerToTalkButton): Watermelon UI's Save Toggle, rebuilt in CSS ----------
+   idle 210px pill -> loading/success 56px circle -> saved 210px pill. The width follows a spring like the
+   original's (stiffness 200, damping 15: a small overshoot); colors are fixed dark ones in every theme. */
+.ott { margin-top: 14px; }
+.ott-row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.ott-email { display: grid; gap: 6px; font-weight: 600; font-size: 14px; flex: 1 1 220px; max-width: 340px; }
+.ott-email .input { background: var(--surface); height: 48px; }
+.ott-btn { position: relative; flex: none; width: 210px; height: 56px; padding: 0; border-radius: 999px; border: 2px solid transparent;
+  background: #2c3654; color: #e3e7f3; font: inherit; font-size: 18px; font-weight: 700; letter-spacing: -.01em; cursor: pointer; overflow: hidden;
+  transition: width .62s cubic-bezier(.3, 1.42, .55, 1), background-color .2s, border-color .2s, color .2s, scale .12s, opacity .2s; }
+.ott-btn:active:not([disabled]):not([aria-disabled="true"]) { scale: .97; }
+.ott-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ott-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.ott-btn[data-state="loading"], .ott-btn[data-state="success"] { width: 56px; background: #8aa2ff; cursor: default; }
+.ott-btn[data-state="saved"] { background: #222a40; border-color: rgba(255, 255, 255, .1); color: #c3cae0; cursor: default; }
+.ott-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap;
+  opacity: 0; scale: .8; filter: blur(4px); transition: opacity .2s, scale .25s, filter .2s, translate .25s; pointer-events: none; }
+.ott-idle { scale: 1; translate: 0 15px; }
+.ott-btn[data-state="idle"] .ott-idle { opacity: 1; translate: 0 0; filter: none; }
+.ott-btn:not([data-state="idle"]) .ott-idle { translate: -20px -15px; }
+.ott-btn[data-state="loading"] .ott-load { opacity: 1; scale: 1; filter: none; }
+.ott-spin { animation: ott-spin .7s linear infinite; }
+.ott-btn[data-state="success"] .ott-done, .ott-btn[data-state="saved"] .ott-done { opacity: 1; scale: 1; filter: none; }
+.ott-check { flex: none; color: #a9b1cb; transition: color .2s; }
+.ott-btn[data-state="success"] .ott-check { color: #141a2e; animation: ott-pop .4s cubic-bezier(.3, 1.6, .5, 1) both; scale: 1.15; }
+.ott-saved-text { display: none; color: #c3cae0; }
+.ott-btn[data-state="saved"] .ott-saved-text { display: inline; animation: ott-in .25s .1s both; }
+@keyframes ott-spin { to { rotate: 360deg; } }
+@keyframes ott-pop { from { opacity: 0; scale: .5; filter: blur(4px); } to { opacity: 1; scale: 1.15; filter: none; } }
+@keyframes ott-in { from { opacity: 0; translate: -10px 0; } to { opacity: 1; translate: 0 0; } }
+.ott-who { margin: 8px 0 0; }
+.ott-err { margin: 8px 0 0; color: var(--bad); font-weight: 600; }
+.ott-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ott-btn { transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+  .ott-spin, .ott-btn[data-state="success"] .ott-check { animation: none; }
+}
 .al-ok input { margin-top: 2px; }
 .hb-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .hb-note { margin: 0; }
