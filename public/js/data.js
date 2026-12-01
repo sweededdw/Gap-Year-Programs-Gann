@@ -4306,6 +4306,27 @@
     p.profile.jewishLearning = r;
   });
 
+  // ---- International peers (1–5): how many classmates come from outside North America (and aren't Israeli) ----
+  // 1 = almost all Americans, 5 = mostly from the UK, Europe, Australia, South Africa, Latin America...
+  // "p" = the program says where its students come from (blurb / audience); "e" = our estimate.
+  // Yeshivot and seminaries are mostly North American with some from the UK and elsewhere (2e) unless listed.
+  const INTL = {
+    "fzy-year-course": "5p", "ba-torani": "5p", "ba-mta": "5p", limmud: "5p", ohrsom: "5p", "hdoz-shnat": "5p",
+    "shnat-netzer": "5p", "bnei-akiva-kadima": "4p", "bnei-akiva-mechina": "4p", "ki-tov": "4p", "bnos-sarah": "3p",
+    "lev-aryeh": "2p", meorot: "2p", hevruta: "1p", "tzofim-sherut": "1p",
+    "year-course": "2e", aardvark: "2e", kivunim: "1e", nativ: "1e", "kol-ami": "2e", "habonim-workshop": "1e",
+    "tau-eli": "3e", "huji-first-year": "3e", "bar-ilan-xp": "2e", maccabi: "4e", "torah-tech": "1e", arevim: "3e",
+    "yachad-mechinot": "3e", "garin-tzabar": "1e", "shnat-betar": "3e", "hanoar-hatzioni": "4e", "ziv-sherut": "3e",
+  };
+  programs.forEach(function (p) {
+    const set = INTL[p.id];
+    let r = null;
+    if (set) r = { v: +set[0], est: set[1] === "e" };
+    else if ((p.type === "yeshiva" || p.type === "seminary") && p.profile.academics) r = { v: 2, est: true };
+    else if (p.type === "mechina" && p.profile.academics) r = { v: 2, est: true }; // mostly Israelis, a few from abroad
+    p.profile.intl = r;
+  });
+
   // ---- Swipe-card highlights: three quick bullets per program, taken from the facts above and in details.js ----
   const HIGHLIGHTS = {
     "year-course": ["A semester in Jerusalem, a semester in Tel Aviv", "Tracks: internships, MDA, IDF, coding, kibbutz", "Europe heritage trip included"],
@@ -5726,7 +5747,8 @@
         structure:    { icon: "", label: "Structure", low: "Lots of free time", high: "Full daily schedule" },
         social:       { icon: "", label: "Social scene", low: "Quiet, smaller, more rules", high: "Big, lively, lots of freedom" },
         independence: { icon: "", label: "Independence", low: "Dorm, meals and counselors", high: "Own apartment, cook, budget" },
-        peers:        { icon: "", label: "Peer mix", low: "Mostly Americans", high: "Live with Israelis" },
+        peers:        { icon: "", label: "Israeli peers", low: "Mostly Americans", high: "Live with Israelis" },
+        intl:         { icon: "", label: "International peers", low: "Mostly Americans", high: "Mostly from other countries" },
         hebrew:       { icon: "", label: "Hebrew", low: "English-friendly, light ulpan", high: "Full immersion, aim for fluency" },
         mobility:     { icon: "", label: "Home base", low: "One home base", high: "Move around Israel and the world" },
         adventure:    { icon: "", label: "Adventure", low: "Chill", high: "Hiking, army-style, travel abroad" },

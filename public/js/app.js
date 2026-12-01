@@ -595,13 +595,25 @@
     });
     const sort = f.sort || "featured";
     const dkey = (p) => { const nd = nextDeadline(p); return nd.kind === "date" ? nd.d.date : nd.kind === "rolling" ? "9998" : "9999"; };
+    // Featured: a fresh random order every day (seeded by today's date, so it holds still all day and is the
+    // same for everyone). Programs with a logo or photo still come before plain cards.
+    const pic = (p) => (p.logo || p.photo ? 1 : 0);
     list.sort((a, b) =>
       sort === "cost" ? (a.costUSD == null ? 1e9 : a.costUSD) - (b.costUSD == null ? 1e9 : b.costUSD)
         : sort === "name" ? a.name.localeCompare(b.name)
-        : sort === "featured" ? (b.logo ? 2 : b.photo ? 1 : 0) - (a.logo ? 2 : a.photo ? 1 : 0) || D.programs.indexOf(a) - D.programs.indexOf(b)
+        : sort === "featured" ? pic(b) - pic(a) || dailyRank(a.id) - dailyRank(b.id)
         : dkey(a) < dkey(b) ? -1 : dkey(a) > dkey(b) ? 1 : a.name.localeCompare(b.name)
     );
     return list;
+  }
+
+  // A number for each program that's random but fixed for the day: a hash of today's local date plus the id.
+  function dailyRank(id) {
+    const d = new Date(), s = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() + ":" + id;
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+    return h >>> 0;
   }
 
   function upcomingDeadlines(limitDays) {
@@ -640,6 +652,8 @@
     cost: ['<path d="M19 14V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2m-2 0H3V6h14zm-7-7c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3m13 0v11c0 1.1-.9 2-2 2H4v-2h17V7z"/>', ''],
     cal: ['<path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m0 18H4V10h16zm0-13H4V5h16z"/>', ''],
     clock: ['<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2M12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8m.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>', ''],
+    chevL: ['<path d="M14.71 6.71a.996.996 0 0 0-1.41 0L8.71 11.3a.996.996 0 0 0 0 1.41l4.59 4.59a.996.996 0 1 0 1.41-1.41L10.83 12l3.88-3.88c.39-.39.38-1.03 0-1.41"/>', ''],
+    chevR: ['<path d="M9.29 6.71a.996.996 0 0 0 0 1.41L13.17 12l-3.88 3.88a.996.996 0 1 0 1.41 1.41l4.59-4.59a.996.996 0 0 0 0-1.41L10.7 6.7c-.38-.38-1.02-.38-1.41.01"/>', ''],
     chev: ['<path d="M15.88 9.29 12 13.17 8.12 9.29a.996.996 0 0 0-1.41 0c-.39.39-.39 1.02 0 1.41l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59c.39-.39.39-1.02 0-1.41-.39-.38-1.03-.39-1.42 0"/>', ''],
     alert: ['<path d="M12 5.99 19.53 19H4.47zM2.74 18c-.77 1.33.19 3 1.73 3h15.06c1.54 0 2.5-1.67 1.73-3L13.73 4.99c-.77-1.33-2.69-1.33-3.46 0zM11 11v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1m0 5h2v2h-2z"/>', ''],
     home: ['<path d="m12 5.69 5 4.5V18h-2v-6H9v6H7v-7.81zM12 3 2 12h3v8h6v-6h2v6h6v-8h3z"/>', ''],
@@ -1953,7 +1967,7 @@
     field: { kind: "interest", q: "What do you want to do this year?", sub: "Pick up to " + INTEREST_MAX + ". Programs where you can do them move up your list.", fold: "something you want to do" },
     city: { kind: "practical", q: "Where", fold: "a city" },
   };
-  PREF_ROWS.forEach((r) => { QUESTIONS["pref:" + r[0]] = { kind: "interest", pref: r[0], q: CATS[r[0]].label, ends: [r[1], r[2]] }; });
+  PREF_ROWS.forEach((r) => { QUESTIONS["pref:" + r[0]] = { kind: "interest", pref: r[0], q: r[0] === "peers" ? "Peer mix" : CATS[r[0]].label, ends: [r[1], r[2]] }; });
   const isPrefQ = (id) => id.indexOf("pref:") === 0;
   const PREFS_ALL = PREF_ROWS.map((r) => "pref:" + r[0]);
   const QUIZ_INTRO = { title: "Find your year in Israel", text: "You don’t need to belong to a particular Jewish community—or know which kind of program you want—to start exploring." };
@@ -2054,7 +2068,10 @@
     }
     if (a.field.indexOf("jewish") >= 0 && !a.prefs.jewishLearning) a.prefs.jewishLearning = { want: 4, weight: 2 };
     a.field = a.field.filter((k) => INTEREST_KEYS.indexOf(k) >= 0);
-    Object.keys(a.prefs).forEach((k) => { if (!PREF_ROWS.some((r) => r[0] === k)) delete a.prefs[k]; });
+    // (intl is the second half of the Peer mix answer.) Before Dec 2026 Peer mix only went Americans → Israelis:
+    // those answers sit on the bottom row of the pad (no international students).
+    if (a.prefs.peers && a.prefs.peers.want && !a.prefs.intl) a.prefs.intl = { want: 1, weight: 2 };
+    Object.keys(a.prefs).forEach((k) => { if (k !== "intl" && !PREF_ROWS.some((r) => r[0] === k)) delete a.prefs[k]; });
     a.city = a.city || [];
     a.mechina = a.mechina || [];
     a.any = a.any || {}; // groups where the student explicitly chose "Any" / "Don't care" / "Skip"
@@ -2062,6 +2079,7 @@
   }
 
   function catLabel(k) {
+    if (k === "peers") return "Peer mix";
     if (CATS[k]) return CATS[k].label;
     if (k === "learning") return "Learning style";
     if (k === "city") return "Location";
@@ -2097,8 +2115,16 @@
       Object.keys(CATS).forEach((k) => {
         const pref = prefs[k];
         if (k === "hebrew") return; // asked as your current level on screen 1 instead
+        if (k === "intl") return; // scored with peers, below
         if (!pref || !pref.want || !+pref.weight) return;
         const r = p.profile[k];
+        // Peer mix is one answer on two axes (more Israelis →, more international ↑): the fit falls off with
+        // the straight-line distance between your point and the program's. Unknown international = Israelis only.
+        const iw = k === "peers" && prefs.intl && prefs.intl.want;
+        if (iw && r) {
+          const ri = p.profile.intl, dx = pref.want - r.v, dy = ri ? iw - ri.v : 0;
+          return add(k, +pref.weight, Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 4), { want: pref.want, have: r.v, est: r.est || !ri || ri.est, want2: iw, have2: ri ? ri.v : null });
+        }
         if (!r) return add(k, +pref.weight, 0.5, { unknown: true, want: pref.want });
         add(k, +pref.weight, 1 - Math.abs(pref.want - r.v) / 4, { want: pref.want, have: r.v, est: r.est });
       });
@@ -2152,9 +2178,28 @@
     for (let i = 1; i <= of; i++) b += '<rect x="' + (i - 1) * 5 + '" y="' + (12 - i * 3) + '" width="3" height="' + i * 3 + '" rx="1"' + (i <= n ? "" : ' class="off"') + "/>";
     return '<svg class="lvl" viewBox="0 0 ' + (of * 5 - 2) + ' 12" width="' + (of * 5 - 2) + '" height="12" aria-hidden="true">' + b + "</svg>";
   }
+  // Peer mix: a 5×5 pad. Bottom-left is Americans only; right = more Israelis, up = more students from other
+  // countries. Picking a square fills the rectangle from the corner to it, like the 1–5 meters.
+  function peerPad(pref, label) {
+    const x = pref.want || 0, y = (quiz().answers.prefs.intl || {}).want || 0;
+    let cells = "";
+    for (let yy = 5; yy >= 1; yy--) for (let xx = 1; xx <= 5; xx++) {
+      const on = xx === x && yy === y, lit = x && y && xx <= x && yy <= y;
+      cells += '<button class="pcell' + (on ? " on" : lit ? " lit" : "") + '" aria-pressed="' + on + '" data-act="peer-pick" data-key="peers" data-value="' + xx + "," + yy +
+        '" aria-label="Israelis ' + xx + " of 5, international " + yy + ' of 5"></button>';
+    }
+    return '<div class="ppad-wrap"><span class="ppad-y" aria-hidden="true">More international →</span>' +
+      '<div class="ppad" role="group" aria-label="' + esc(label) + ': right for more Israelis, up for more international students">' + cells + "</div>" +
+      '<div class="ppad-xrow" aria-hidden="true"><span>Americans only</span><span>More Israelis →</span></div></div>' +
+      '<p class="ppad-read small muted">' + (x && y ? "Israelis " + x + " of 5 · international " + y + " of 5" : "Tap where you’d like to land") + "</p>";
+  }
   function prefRow(row, i, rows) {
     const k = row[0], c = { label: qText("pref:" + k).q };
     const pref = quiz().answers.prefs[k] || {};
+    if (k === "peers") return '<div class="prow prow-pad' + (pref.want || pref.dc ? " active" : "") + '" data-k="' + k + '" role="group" aria-label="' + esc(c.label) + ", " + (i + 1) + " of " + rows.length + '">' +
+      '<div class="prow-top"><span class="prow-label">' + esc(c.label) + "</span>" +
+      '<button class="popt dc' + (!pref.want && pref.dc ? " on" : "") + '" aria-pressed="' + (!pref.want && !!pref.dc) + '" data-act="pref-pick" data-key="' + k + '" data-value="0">Don\'t care</button></div>' +
+      peerPad(pref, c.label) + "</div>";
     return '<div class="prow' + (pref.want || pref.dc ? " active" : "") + '" data-k="' + k + '" role="group" aria-label="' + esc(c.label) + ", " + (i + 1) + " of " + rows.length + '">' +
       '<div class="prow-top"><span class="prow-label">' + esc(c.label) + "</span>" +
       '<button class="popt dc' + (!pref.want && pref.dc ? " on" : "") + '" aria-pressed="' + (!pref.want && !!pref.dc) + '" data-act="pref-pick" data-key="' + k + '" data-value="0">Don\'t care</button></div>' +
@@ -2266,7 +2311,8 @@
       const cls = x.fit >= 0.75 ? "good" : x.fit >= 0.5 ? "ok" : "bad";
       const mark = x.fit >= 0.75 ? "✓" : x.fit >= 0.5 ? "~" : "✕";
       return '<li class="' + cls + '"><span class="bm">' + mark + "</span>" + esc(catLabel(x.k)) +
-        (c && !x.unknown ? '<span class="bv">you ' + x.want + " · program " + (x.est ? '<abbr title="our estimate">≈</abbr>' : "") + x.have + "</span>" : "") +
+        (x.want2 ? '<span class="bv">Israelis: you ' + x.want + " · program " + x.have + "; international: you " + x.want2 + " · program " + (x.have2 == null ? "?" : x.have2) + (x.est ? ' <abbr title="our estimate">≈</abbr>' : "") + "</span>"
+          : c && !x.unknown ? '<span class="bv">you ' + x.want + " · program " + (x.est ? '<abbr title="our estimate">≈</abbr>' : "") + x.have + "</span>" : "") +
         (x.k === "hebrewLevel" ? '<span class="bv">you: ' + HEB_NAME[x.level] + " · program " + (x.est ? "≈" : "") + x.have + "/5</span>" : "") + "</li>";
     }).join("");
   }
@@ -2574,6 +2620,11 @@
     } else if (act === "pref-pick") {
       const cur = a.prefs[k] && a.prefs[k].want;
       a.prefs[k] = !+v ? { want: 0, weight: 0, dc: true } : cur === +v ? { want: 0, weight: 0 } : { want: +v, weight: 2 };
+      if (k === "peers") delete a.prefs.intl;
+    } else if (act === "peer-pick") { // "x,y" on the Peer mix pad; the same square again clears it
+      const xy = v.split(",").map(Number), cur = a.prefs.peers || {}, ci = a.prefs.intl || {};
+      if (cur.want === xy[0] && ci.want === xy[1]) { a.prefs.peers = { want: 0, weight: 0 }; delete a.prefs.intl; }
+      else { a.prefs.peers = { want: xy[0], weight: 2 }; a.prefs.intl = { want: xy[1], weight: 2 }; }
     }
     else if (act === "city-pick") { const i = a.city.indexOf(v); if (i >= 0) a.city.splice(i, 1); else a.city.push(v); }
     else if (act === "field-pick") { const i = a.field.indexOf(v); if (i >= 0) a.field.splice(i, 1); else { if (a.field.length >= INTEREST_MAX) a.field.shift(); a.field.push(v); } }
@@ -2596,7 +2647,7 @@
     const car2 = $app.querySelector(".pcar");
     if (car2) {
       car2.scrollLeft = sl;
-      if (act === "pref-pick") { // answered a card: bring the next unanswered one into view
+      if (act === "pref-pick" || act === "peer-pick") { // answered a card: bring the next unanswered one into view
         const cards = [...car2.querySelectorAll(".prow")], i = cards.findIndex((c) => c.dataset.k === k);
         const next = cards.slice(i + 1).find((c) => !c.classList.contains("active"));
         if (next) car2.scrollTo({ left: next.offsetLeft - car2.offsetLeft - 4, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -2632,7 +2683,7 @@
     const s = current.id ? ps(current.id) : null;
     e.preventDefault();
     e.stopPropagation();
-    if (/^(quiz-|deal-pick|mech-pick|pref-pick|city-pick|field-pick)/.test(act)) return quizAct(act, el);
+    if (/^(quiz-|deal-pick|mech-pick|pref-pick|peer-pick|city-pick|field-pick)/.test(act)) return quizAct(act, el);
     if (act.indexOf("comm-") === 0) return COMM.click(act, el);
     if (act === "share") return shareLink(el);
     if (act === "pcar" || act === "pcar-go") {

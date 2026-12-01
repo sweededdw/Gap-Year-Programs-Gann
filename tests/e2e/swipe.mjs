@@ -68,7 +68,7 @@ await click('[data-act=swipe-reset]'); await sleep(200);
 ok('"review passed" refills deck', !!(await ev('!!document.querySelector(".scard.top")')));
 await click('[data-act=retake]'); await sleep(200);
 // Retake opens the first screen (interests now come first); the earlier answers are still picked.
-ok('retake -> first screen, answers kept', await ev('location.hash')==='#/start' && await ev('!!document.querySelector(".qchip.on[data-key=field][data-value=tech]") && !!document.querySelector(".pnum.on[data-key=peers][data-value=\'5\']")'));
+ok('retake -> first screen, answers kept', await ev('location.hash')==='#/start' && await ev('!!document.querySelector(".qchip.on[data-key=field][data-value=tech]") && !!document.querySelector(".pcell.on[data-key=peers][data-value=\'5,1\']")'));
 await click('[data-nav=finder]'); await sleep(300);
 ok('Browse all lists every program', await ev('document.querySelectorAll(".bcard").length')===await ev('window.GYF_DATA.programs.length'));
 ok('no JS errors', errs.length===0); if (errs.length) console.log(errs);

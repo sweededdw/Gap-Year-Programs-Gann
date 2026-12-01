@@ -1710,6 +1710,20 @@ a { text-underline-offset: .2em; }
 .pcar .pnum.fill-in { animation: meter-fill .18s ease-out both; animation-delay: calc(var(--d, 0) * 30ms); }
 @keyframes meter-fill { from { background-color: var(--surface-2); border-color: var(--border); } }
 .prow-ends { display: flex; justify-content: space-between; gap: 10px; margin-top: -6px; }
+/* Peer mix: a 5×5 pad. Bottom-left = Americans only; right = more Israelis; up = more international. */
+.ppad-wrap { display: grid; grid-template-columns: auto minmax(0, 220px); justify-content: center; column-gap: 8px; row-gap: 6px; }
+.ppad-y { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ppad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; aspect-ratio: 1; }
+.pcell { aspect-ratio: 1; padding: 0; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer;
+  transition: background-color .15s ease-out, border-color .15s ease-out, scale .15s ease-out; }
+.pcell:hover { border-color: var(--accent); }
+.pcell.lit { background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.pcell.on { background: var(--accent); border-color: var(--accent); }
+.pcell:active { scale: .94; }
+.pcell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ppad-xrow { grid-column: 2; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.ppad-read { margin: -4px 0 0; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .pcell { transition: none; } .pcell:active { scale: none; } }
 .pcar .pend { width: auto; font-size: 13px; }
 .pcar .pend:first-child { text-align: left; }
 .pcar .pend:last-child { text-align: right; }

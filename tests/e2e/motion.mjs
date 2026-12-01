@@ -97,7 +97,7 @@ await ev(`location.hash="#/start"; true`); await sleep(500);
 ok('quiz headline is plain text, shown at once', await ev(`(()=>{const h=document.querySelector(".quiz-intro h1"); return h.textContent==="Find your year in Israel" && [...h.children].every(c=>c.className==="il") && getComputedStyle(h).textWrap.indexOf("balance")===0})()`));
 ok('Start button says what it does, with no arrow', await ev(`document.querySelector(".quiz-intro [data-act=quiz-next]").textContent`)==='Start the quiz');
 await ev(`document.querySelector(".quiz-intro [data-act=quiz-next]").click(); true`); await sleep(400);
-ok('quiz text uses curly quotes and apostrophes', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /you\u2019re/.test(t) && /Don\u2019t care/.test(t) && !/["']/.test(t)})()`));
+ok('quiz text uses curly quotes and apostrophes', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /you\u2019(re|d)/.test(t) && /Don\u2019t care/.test(t) && !/["']/.test(t)})()`));
 await ev(`document.querySelector("[data-act=quiz-next]").click(); true`); await sleep(400); // screen 2 has Setting
 ok('… on the next screen too', await ev(`(()=>{const t=document.querySelector(".quiz").textContent; return /Women\u2019s/.test(t) && !/["']/.test(t)})()`));
 await ev(`location.hash="#/results"; true`); await sleep(600);
