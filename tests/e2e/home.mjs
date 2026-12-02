@@ -21,7 +21,7 @@ ok('video has controls, a poster and no autoplay', await ev('(()=>{const v=docum
 ok('the old about-us text is gone', await ev('!document.querySelector(".about-hero, .about-stat, .about-card")'));
 ok('video credits sit under the video', await ev('(()=>{const c=document.querySelector(".video-credits");return !!c && /Unsplash License/.test(c.textContent) && /original score/.test(c.textContent) && /endorsed/.test(c.textContent);})()'));
 ok('one way forward on the homepage: the Find your year button', await ev('(()=>{const l=[...document.getElementById("app").querySelectorAll("button, a[href^=\'#\']")].filter(x=>!x.closest(".subtabs")); return l.length===1 && l[0].textContent==="Find your year" && l[0].getAttribute("href")==="#/start" && l[0].matches(".home-cta .btn.primary.big")})()'));
-ok('main buttons use the sea blue from the logo, not the gold accent', await ev('getComputedStyle(document.querySelector(".home-cta .btn")).backgroundColor')===await tok('--sea') && await tok('--sea')!==await tok('--accent'));
+ok('main buttons wear the theme\'s CTA gradient, over the solid CTA color', await ev('(()=>{const c=getComputedStyle(document.querySelector(".home-cta .btn")); return /^linear-gradient/.test(c.backgroundImage) && c.backgroundImage===getComputedStyle(document.documentElement).getPropertyValue("--grad-cta").trim().replace(/#([0-9a-f]{6})/gi,(m,h)=>"rgb("+[0,2,4].map(i=>parseInt(h.substr(i,2),16)).join(", ")+")");})()') && await ev('getComputedStyle(document.querySelector(".home-cta .btn")).backgroundColor')===await tok('--cta'));
 ok('text is set in Switzer, served from this site', await ev('document.fonts.ready.then(()=>document.fonts.check("16px Switzer") && /^"?Switzer/.test(getComputedStyle(document.body).fontFamily) && [...document.fonts].some(f=>f.family.replace(/"/g,"")==="Switzer" && f.status==="loaded"))'));
 ok('credit links open in a new tab', await ev('[...document.querySelectorAll(".video-credits a")].every(a=>a.target==="_blank" && a.rel==="noopener")'));
 ok('credits heading uses the theme gold token', await ev('getComputedStyle(document.querySelector(".video-credits h2")).color')===await tok('--gold'));
@@ -70,6 +70,7 @@ ok('Sunset: phone toolbar color matches', await ev('document.querySelector("meta
 await shot('theme-sunset');
 await pick('daylight');
 ok('Daylight: light warm background token', (await bgOf())==='#fbf5ea');
+ok('Daylight: flag-blue CTA and the place palette (olive, pomegranate, Mediterranean)', (await tok('--cta'))==='rgb(0, 56, 184)' && (await tok('--accent-2'))==='rgb(79, 107, 31)' && (await tok('--accent-3'))==='rgb(176, 35, 63)' && (await tok('--teal'))==='rgb(11, 110, 122)');
 { const [r,g,b]=rgb(await ev('getComputedStyle(document.body).backgroundColor')); ok('Daylight: page is light and warm', r>240 && r>b); }
 ok('Daylight: logo switches to the light-background version', /logo-mark-light\.svg$/.test(await ev('document.querySelector("img.logo-mark").getAttribute("src")')));
 ok('Daylight: wordmark is dark text', rgb(await ev('getComputedStyle(document.querySelector(".wm-title")).color'))[0]<80);
@@ -78,7 +79,9 @@ await ev('location.reload(); true'); await sleep(900);
 ok('the chosen theme is remembered after reload', await ev('document.documentElement.dataset.theme')==='daylight' && await ev('localStorage.getItem("gyf:theme")')==='daylight');
 ok('remembered Daylight still shows the light logo', /logo-mark-light\.svg$/.test(await ev('document.querySelector("img.logo-mark").getAttribute("src")')));
 await pick('sea');
-ok('Sea: cool background', (await bgOf())==='#0f1217');
+ok('Sea: Mediterranean night background', (await bgOf())==='#0b141b');
+ok('Sea: phone toolbar color matches', await ev('document.querySelector("meta[name=theme-color]").content')==='#0b141b');
+ok('Sea: turquoise accent, light flag-blue CTA', (await tok('--accent'))==='rgb(60, 200, 208)' && (await tok('--cta'))==='rgb(107, 147, 255)');
 ok('Sea: logo back to the white palm', /logo-mark\.svg$/.test(await ev('document.querySelector("img.logo-mark").getAttribute("src")')));
 await shot('theme-sea');
 await pick('sunset');

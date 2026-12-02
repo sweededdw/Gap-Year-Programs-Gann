@@ -1,9 +1,9 @@
-// Color themes: Sunset (warm dark, the default), Daylight (warm light) and Sea (cool dark).
+// Color themes: Sunset (warm dark, the default), Daylight (warm light) and Sea (cool dark, Mediterranean night).
 // Runs in <head> so the page paints in the right theme. The choice is remembered in this browser.
 (function () {
   var THEMES = { sunset: "Sunset", daylight: "Daylight", sea: "Sea" };
   var KEY = "gyf:theme";
-  var BAR = { sunset: "#15110d", daylight: "#fbf5ea", sea: "#0f1217" }; // browser toolbar color on phones
+  var BAR = { sunset: "#15110d", daylight: "#fbf5ea", sea: "#0b141b" }; // browser toolbar color on phones
   var root = document.documentElement;
   function saved() {
     try { var t = localStorage.getItem(KEY); if (THEMES[t]) return t; } catch (e) { /* storage blocked */ }
