@@ -66,8 +66,9 @@
   // idle "Offer to talk" (210px pill) -> loading (56px circle, spinner) -> success (check pops, 800ms)
   // -> saved "Offer sent" (210px pill, aria-disabled, clicks do nothing).
   // Assumptions:
-  // - Everyone types an email (signed in, it starts as the account's email and can be changed); the
-  //   button stays disabled until it's a valid address. Signed in, the account's name goes with it too.
+  // - Everyone types an email (signed in, it starts as the account's email and can be changed to any
+  //   other, with a line saying so); the button stays disabled until it's a valid address. Signed in,
+  //   the account's name goes with it too.
   // - A program page can show the button twice (the card above Student stories, and inside the section);
   //   both are the same offer, so sending from one marks the other sent as well.
   // - "When you went" and the "students can see my email" tick box are gone with the old form, so the
@@ -91,10 +92,13 @@
       '<span class="ott-face ott-done" aria-hidden="true">' + CHECK_FILL + '<span class="ott-saved-text">Offer sent</span></span>' +
       '<span class="ott-sr">' + (sent ? "Offer sent" : "") + "</span></button>";
     const email = sent ? "" :
-      '<label class="field ott-email"><span>Your email</span><input class="input" type="email" name="ott-email" maxlength="200" autocomplete="email" required placeholder="Where students can reach you" value="' + esc(mail) + '"></label>' +
+      '<label class="field ott-email"><span>Email to be contacted at</span><input class="input" type="email" name="ott-email" maxlength="200" autocomplete="email" required placeholder="Where can we reach you?" value="' + esc(mail) + '"' +
+      (mail ? ' aria-describedby="ott-hint-' + n + '"' : "") + "></label>" +
       '<label class="hb-trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>';
     return '<div class="ott" data-ott-program="' + esc(o.program) + '" data-ott-id="' + esc(o.id) + '">' +
       '<div class="ott-row">' + email + btn + "</div>" +
+      // Signed in, say plainly that the account's email is only a starting point.
+      (!sent && mail ? '<p class="ott-hint small muted" id="ott-hint-' + n + '">Filled in from your account. Change it to any email you’d rather be contacted at.</p>' : "") +
       '<p class="ott-status ott-sr" aria-live="polite">' + (sent ? "Offer sent" : "") + "</p>" +
       '<p class="ott-err small" id="ott-err-' + n + '" role="alert" hidden>Couldn’t send. Try again.</p></div>';
   }
@@ -147,6 +151,7 @@
       btn.setAttribute("aria-disabled", "true");
       btn.querySelector(".ott-sr").textContent = "Offer sent";
       status.textContent = "Offer sent";
+      const hint = box.querySelector(".ott-hint"); if (hint) hint.hidden = true; // nothing left to change
       // The page's other copy of this button (card or Student stories) shows it's sent too.
       document.querySelectorAll(".ott").forEach((x) => {
         if (x === box || x.dataset.ottId !== box.dataset.ottId) return;
@@ -154,10 +159,16 @@
       });
     }, SUCCESS_MS);
   }
-  // Guests: the button turns on once the email looks right; Enter in the field sends.
+  // The button turns on once the email looks right; Enter in the field sends. The page's two copies (card
+  // and Student stories) are one offer, so typing in one fills in the other.
   function emailInput(input) {
-    const btn = input.closest(".ott").querySelector(".ott-btn");
-    if (btn.dataset.state === "idle") btn.disabled = !EMAIL_RE.test(input.value.trim());
+    const box = input.closest(".ott");
+    document.querySelectorAll(".ott").forEach((x) => {
+      if (x.dataset.ottId !== box.dataset.ottId) return;
+      const i = x.querySelector('input[name="ott-email"]'), btn = x.querySelector(".ott-btn");
+      if (i && i !== input) i.value = input.value;
+      if (btn.dataset.state === "idle") btn.disabled = !EMAIL_RE.test(input.value.trim());
+    });
   }
 
   // A small link inside a section that's missing details: opens the page's box with that item ticked.
