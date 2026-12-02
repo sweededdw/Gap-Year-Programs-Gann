@@ -485,7 +485,7 @@
       name: "Bar-Ilan University: Israel XP",
       short: "XP",
       operator: "Bar-Ilan University",
-      orientation: "pluralistic",
+      orientation: "mo-coed",
       gender: "coed",
       cities: ["tel-aviv"],
       base: "Bar-Ilan campus, Ramat Gan (Tel Aviv area)",
