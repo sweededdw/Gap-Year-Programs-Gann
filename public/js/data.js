@@ -5734,7 +5734,8 @@
     ].concat(a.deadlines.filter(function (d) { return d.label !== "Early Action"; }));
     fees(a, { deposit: "$5,000 with Early Action (by Dec 31, 2026)", depositDeadline: "2026-12-31" });
     a.aid = Object.assign({}, a.aid, { program: (a.aid.program || []).concat(["Free flight raffle: everyone who has paid the $100 application fee is in the January 2027 drawing"]) });
-    a.decision = Object.assign({}, a.decision, { note: "Early Action decisions come in mid-January. Regular admission is rolling, as applications are completed. " + (a.decision.note || "") });
+    // No exact day was given, so the release is text (releaseText) rather than a date.
+    a.decision = Object.assign({}, a.decision, { releaseText: "Mid-January for Early Action; rolling for everyone else", note: "Early Action applicants hear in mid-January. Everyone else hears on a rolling basis, as each application is completed. " + (a.decision.note || "") });
   });
 
   // HaAguda LeHitnadvut, the Israeli Volunteer Association (email, Dec 1, 2026): it no longer uses the name Ziv.

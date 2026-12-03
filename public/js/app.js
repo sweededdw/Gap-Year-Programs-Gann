@@ -880,7 +880,7 @@
     if (a.recs.count == null) out.push("Recommendations");
     if (!a.fees.application) out.push("Application fee");
     if (!a.fees.deposit) out.push("Deposit");
-    if (!a.decision.release) out.push("Decision date");
+    if (!a.decision.release && !a.decision.releaseText) out.push("Decision date");
     if (p.costUSD == null && compactCost(p) === "Price TBD") out.push("Tuition");
     if (p.credit !== true && p.credit !== false) out.push("College credit");
     if (p.websiteLabel === "Program listing") out.push("Official website");
@@ -1472,7 +1472,7 @@
     const dc = a.decision;
     const decisionBody =
       '<div class="form-grid">' +
-      '<label class="field">Decision release' + (dc.release ? '<div class="v" style="color:var(--text)">' + fmtDate(dc.release) + "</div>" : '<input class="input" type="date" value="' + esc(s.release || "") + '"' + bindAttr(["release"]) + ">") + "</label>" +
+      '<label class="field">Decision release' + (dc.release || dc.releaseText ? '<div class="v" style="color:var(--text)">' + (dc.release ? fmtDate(dc.release) : esc(dc.releaseText)) + "</div>" : '<input class="input" type="date" value="' + esc(s.release || "") + '"' + bindAttr(["release"]) + ">") + "</label>" +
       '<label class="field">Your result' + statusSelect(["result"], s.result, RESULT_STATUS, "p", "Your result") + "</label>" +
       '<label class="field">Commit deadline<input class="input" type="date" value="' + esc(s.commit || dc.commit || "") + '"' + bindAttr(["commit"]) + "></label></div>" +
       (dc.note ? '<p class="note">' + esc(dc.note) + "</p>" : "") +
@@ -1489,7 +1489,7 @@
       [a.aid.program.length ? badge("verified") : badge("partial"), aidBody],
       [badge("neutral", "Masa A/2"), visaBody],
       [badge("neutral", "Your colleges"), defBody],
-      [dc.release ? badge("verified") : dc.note ? badge("partial") : badge("missing"), decisionBody],
+      [dc.release || dc.releaseText ? badge("verified") : dc.note ? badge("partial") : badge("missing"), decisionBody],
     ];
 
     accFor = p.id;
