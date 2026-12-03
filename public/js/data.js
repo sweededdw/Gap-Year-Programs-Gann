@@ -5722,6 +5722,49 @@
     a.aid = { program: ["Machon Meir's own scholarships, for those in need"], outside: [MASA_GRANT, FEDERATION] };
   });
 
+  // ---- Program emails, Dec 1–3, 2026 ----
+  // Young Judaea Year Course (Director of Israel Programs, Dec 3, 2026): the 70th-anniversary Year Course logo,
+  // extended Early Bird and Early Action deadlines, and when Early Action decisions come out.
+  AUD("year-course", ["Young Judaea Year Course (emails, Dec 3, 2026)"], function (p, a) {
+    p.logo = "programs/year-course/logo-70.jpg";
+    more(p, "Pay the $100 application fee by Dec 15, 2026 for $1,000 off tuition. More discounts for Jewish summer camp, youth group, RootOne and AMHSI alumni (ask Year Course). All discounts end Dec 31, 2026.");
+    a.deadlines = [
+      dl("Early Bird: $100 application fee", "2026-12-15", "priority", "Pay the $100 application fee by Dec 15, 2026 for $1,000 off tuition (extended)."),
+      dl("Early Action: application + $5,000 deposit", "2026-12-31", "priority", "Finish your application and pay the $5,000 deposit by Dec 31, 2026 to save $1,500 on tuition (extended from Dec 15). Decisions come in mid-January."),
+    ].concat(a.deadlines.filter(function (d) { return d.label !== "Early Action"; }));
+    fees(a, { deposit: "$5,000 with Early Action (by Dec 31, 2026)", depositDeadline: "2026-12-31" });
+    a.aid = Object.assign({}, a.aid, { program: (a.aid.program || []).concat(["Free flight raffle: everyone who has paid the $100 application fee is in the January 2027 drawing"]) });
+    a.decision = Object.assign({}, a.decision, { note: "Early Action decisions come in mid-January. Regular admission is rolling, as applications are completed. " + (a.decision.note || "") });
+  });
+
+  // HaAguda LeHitnadvut, the Israeli Volunteer Association (email, Dec 1, 2026): it no longer uses the name Ziv.
+  // Its flyer and both logos (English shown; Hebrew kept in the same folder).
+  AUD("ziv-sherut", ["HaAguda LeHitnadvut (email and flyer, Dec 1, 2026)", "https://sherut-leumi.co.il/"], function (p, a) {
+    p.name = "HaAguda LeHitnadvut";
+    p.short = "IVA";
+    p.operator = "HaAguda LeHitnadvut (Israeli Volunteer Association)";
+    p.logo = "programs/ziv-sherut/mark.jpg"; // the logo's own mark; the full English and Hebrew logos are in the same folder
+    p.highlights = ["National Service year · placements across Israel", "40 hours a week in education, health or welfare", "Free, with a monthly living stipend"];
+    p.costUSD = 0;
+    p.costText = "Free. Upgraded housing is an option, for an extra fee. Medical insurance for volunteers who aren't Israeli citizens (or are returning residents without new-immigrant status) is at their own expense, and the cost depends on the insurer. Volunteers get a monthly living stipend, an end-of-year grant, and free train and bus travel.";
+    p.blurb = "A year of National Service (Sherut Leumi) in Israel for young Jewish women from the Diaspora, run by HaAguda LeHitnadvut, the Israeli Volunteer Association, which has run National Service since 1971. You serve 40 hours a week in education, healthcare or welfare and live in a furnished shared apartment with other international volunteers. The Association helps with aliyah and visa paperwork and army exemption (ptor), and gives a living stipend, a personal mentor, host families and skill-building workshops.";
+    p.audience = "National service for women. Jewish young women from the Diaspora who have finished high school. National Service isn't possible, even for a single day, after age 24.";
+    p.length = "12 months; 40 hours a week. Your schedule depends on your placement.";
+    a.rolling = true;
+    a.deadlines = [dl("Recruitment", null, "rolling", "Follows the Israeli timeline: it opens with the exploring period (Tekufat HaSayarot), around January or February. After that, volunteers join all year, one at a time, as placements open.")];
+    a.portal.label = "Inquiry form (non-binding)";
+  });
+
+  // FZY Year Course: FZY's reply (Dec 3, 2026) points to its website; the 2027/28 payment schedule and refunds are from there.
+  AUD("fzy-year-course", ["https://www.fzy.org.uk/about-1", "https://www.fzy.org.uk/s/FZY-Year-Course-2027-28-Cancellation-PolicyPaymentSchedule-1.pdf"], function (p, a) {
+    more(p, "Prices are after Masa: they already count a $200 Masa grant, and if your grant is different, the price changes by the difference.");
+    fees(a, {
+      deposit: "£500 with the application form, by 23:59 on Dec 31, 2026",
+      depositDeadline: "2026-12-31",
+      note: "Then 25% of the price by Apr 1, 2027, 65% by the application form deadline (Apr 22, 2027) and the rest by Jul 1, 2027. Cancel within 48 hours of applying for a full refund; until Dec 31, 2026 you get everything back except a £150 admin fee.",
+    });
+  });
+
   // Every program gets the standard documents list and the dual-citizen visa note.
   programs.forEach(function (p) {
     p.app.documents = p.app.documents || DOCS_STANDARD.map(function (d) { return Object.assign({}, d); });

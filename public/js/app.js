@@ -701,6 +701,7 @@
       '<div class="ph-mark" aria-hidden="true">' + esc(p.short) + "</div>" + (inner || "") + "</div>";
   }
   function compactCost(p) {
+    if (p.costUSD === 0) return "Free";
     if (p.costUSD != null) return "$" + String(Math.round(p.costUSD / 100) / 10).replace(/\.0$/, "") + "k";
     const nis = /₪\s?([\d,]+)/.exec(p.costText);
     if (nis) return "₪" + Math.round(+nis[1].replace(/,/g, "") / 1000) + "k";
