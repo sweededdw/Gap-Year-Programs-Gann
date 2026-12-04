@@ -35,8 +35,8 @@ function serve(port, mode) {
       let body = "";
       q.on("data", (c) => (body += c));
       q.on("end", () => {
-        let email = ""; try { email = JSON.parse(body).email; } catch (e) { /* bad body */ }
-        if (email === "eli@example.com") return json(r, 200, { sent: true, email });
+        let email = "", newEmail = ""; try { ({ email, newEmail } = JSON.parse(body)); } catch (e) { /* bad body */ }
+        if (email === "eli@example.com") return json(r, 200, { sent: true, email: newEmail || email });
         json(r, 409, { error: "That email is already confirmed." });
       });
       return;

@@ -381,17 +381,34 @@
     const st = resent[p.email];
     if (st === "sent") return ' <span class="chip ok">Sent again</span>';
     return ' <button class="btn sm ppl-resend" type="button" data-adm="ppl-resend" data-email="' + C.esc(p.email) + '"' + (st === "sending" ? " disabled" : "") + ">" +
-      (st === "sending" ? "Sending…" : "Resend confirmation") + "</button>" + (st && st !== "sending" ? ' <span class="small bad-text">' + C.esc(st) + "</span>" : "");
+      (st === "sending" ? "Sending…" : "Resend confirmation") + "</button>" +
+      (st === "sending" ? "" : ' <button class="btn ghost sm" type="button" data-adm="ppl-fix-email" data-email="' + C.esc(p.email) + '">Fix email</button>') +
+      (st && st !== "sending" ? ' <span class="small bad-text">' + C.esc(st) + "</span>" : "");
   }
-  async function resendConfirmation(email) {
+  // A typo'd address (gmail.con, gmial.com, ...): suggest the likely fix; the admin confirms or edits it.
+  const TYPO = [[/@gmail\.con$/, "@gmail.com"], [/@gmial\.com$/, "@gmail.com"], [/@gmai\.com$/, "@gmail.com"], [/@gmail\.co$/, "@gmail.com"], [/@yahoo\.con$/, "@yahoo.com"], [/@hotmail\.con$/, "@hotmail.com"], [/@icloud\.con$/, "@icloud.com"], [/\.con$/, ".com"]];
+  function fixEmail(email) {
+    const hit = TYPO.find((t) => t[0].test(email));
+    const next = window.prompt("Change this account's email, then send the confirmation to the new address:", hit ? email.replace(hit[0], hit[1]) : email);
+    if (next == null) return;
+    const to = next.trim().toLowerCase();
+    if (!to || to === email) return;
+    return resendConfirmation(email, to);
+  }
+  async function resendConfirmation(email, newEmail) {
     resent[email] = "sending"; paint();
     let res = null, body = null;
     try {
       const { data: sess } = await C.sb.auth.getSession();
       const token = sess && sess.session && sess.session.access_token;
-      res = await fetch("/api/resend-confirmation", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+      res = await fetch("/api/resend-confirmation", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(newEmail ? { email, newEmail } : { email }) });
       body = await res.json().catch(() => null);
     } catch (e) { res = null; }
+    if (res && res.ok && newEmail && people && people.rows) {
+      people.rows.forEach((p) => { if (p.email === email) p.email = body.email || newEmail; });
+      delete resent[email];
+      email = body.email || newEmail;
+    }
     resent[email] = res && res.ok ? "sent" : (body && body.error) || "Couldn't send it. Try again in a minute.";
     if (tab === "people") paint();
   }
@@ -551,6 +568,7 @@
     if (act === "ppl-reload") { people = null; paint(); return loadPeople(); }
     if (act === "ppl-sort") { peopleSort = b.dataset.k; return paint(); }
     if (act === "ppl-resend") return resendConfirmation(b.dataset.email);
+    if (act === "ppl-fix-email") return fixEmail(b.dataset.email);
     if (act === "ideas-reload") { ideas = null; paint(); return loadIdeas(); }
     if (act === "idea-del") {
       const id = b.dataset.id;

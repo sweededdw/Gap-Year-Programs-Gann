@@ -213,6 +213,10 @@ await shot('admin-people');
 ok('people: "Resend confirmation" only on email sign-ups that never confirmed', (await ev(`[...document.querySelectorAll('[data-adm=ppl-resend]')].map(b=>b.dataset.email).join()`))==='eli@example.com');
 await click('[data-adm=ppl-resend][data-email="eli@example.com"]', 600);
 ok('people: resending says "Sent again"', /Sent again/.test(await text('.ppl-table')) && !(await ev(`!!document.querySelector('[data-adm=ppl-resend]')`)));
+await nav(B+'/#/admin/people'); await sleep(500);
+await ev(`window.__asked=''; window.prompt=(m,v)=>{ window.__asked=v; return 'eli@example.org'; }; true`);
+await click('[data-adm=ppl-fix-email][data-email="eli@example.com"]', 600);
+ok('people: "Fix email" changes the address, then sends to it', /eli@example\.org/.test(await text('.ppl-table')) && !/eli@example\.com/.test(await text('.ppl-table')) && /Sent again/.test(await text('.ppl-table')) && await ev(`window.__asked`)==='eli@example.com');
 
 // --- phone ---
 await vp(390, 900);

@@ -403,3 +403,25 @@ test("resend: refuses confirmed and unknown accounts; reports Supabase's email l
   assert.equal(r.status, 429);
   assert.match(r.json.error, /email limit/);
 });
+test("resend: newEmail fixes a typo first, then sends to the new address", async () => {
+  env({ ...BASE, ...SECRET });
+  const put = [], sent = [];
+  const calls = fakeFetch((url, opts) => {
+    if (url.includes("/auth/v1/admin/users/u2") && opts.method === "PUT") { put.push(JSON.parse(opts.body)); return { status: 200, body: {} }; }
+    if (url.endsWith("/auth/v1/resend")) sent.push(JSON.parse(opts.body).email);
+    return resendRoutes(true)(url, opts);
+  });
+  const r = await post(resend, { email: "e@example.com", newEmail: "E@example.org" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { sent: true, email: "e@example.org" });
+  assert.deepEqual(put, [{ email: "e@example.org" }]);
+  assert.deepEqual(sent, ["e@example.org"]);
+  assert.equal(calls.find((c) => c.method === "PUT").headers.apikey, "sb_secret_s");
+});
+test("resend: newEmail is refused when another account has it, or it isn't an email; nothing changes", async () => {
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(resendRoutes(true));
+  assert.equal((await post(resend, { email: "e@example.com", newEmail: "g@example.com" })).status, 409);
+  assert.equal((await post(resend, { email: "e@example.com", newEmail: "nope" })).status, 400);
+  assert.ok(!calls.some((c) => c.method === "PUT" || c.url.endsWith("/auth/v1/resend")));
+});

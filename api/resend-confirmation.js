@@ -1,6 +1,7 @@
-// Vercel serverless function: POST /api/resend-confirmation  { "email": "..." }
+// Vercel serverless function: POST /api/resend-confirmation  { "email": "...", "newEmail": "..." (optional) }
 // Admin page › People: send a new "confirm your email" message to someone who signed up with email and
-// never confirmed. Only for site admins: the asker's own login token is checked with Supabase, and
+// never confirmed. With newEmail (a typo fix, e.g. gmail.con -> gmail.com), the account's email is changed
+// first and the message goes to the new address. Only unconfirmed accounts can be changed this way. Only for site admins: the asker's own login token is checked with Supabase, and
 // is_admin() is called AS them, before the secret key is used. Only accounts that exist, sign in with email
 // and aren't confirmed yet get one. The secret key lets the request past the login page's captcha check.
 //
@@ -30,8 +31,10 @@ module.exports = async (req, res) => {
 
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
+  const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
   const email = String((body && body.email) || "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(res, 400, { error: "That isn't an email address." });
+  const newEmail = String((body && body.newEmail) || "").trim().toLowerCase();
+  if (!isEmail(email) || (newEmail && !isEmail(newEmail))) return json(res, 400, { error: "That isn't an email address." });
 
   try {
     // 1. Is the asker a site admin? is_admin() runs with their own token, so it answers for them.
@@ -43,16 +46,31 @@ module.exports = async (req, res) => {
 
     // 2. Find the account: it must sign in with email and not be confirmed yet.
     const H = secret.startsWith("sb_secret_") ? { apikey: secret } : { apikey: secret, Authorization: "Bearer " + secret };
-    let user = null;
-    for (let page = 1; page <= 50 && !user; page++) {
+    let user = null, taken = false;
+    for (let page = 1; page <= 50; page++) {
       const r = await fetch(url + "/auth/v1/admin/users?page=" + page + "&per_page=200", { headers: H });
       if (!r.ok) throw new Error("Supabase auth " + r.status);
       const list = ((await r.json()) || {}).users || [];
-      user = list.find((u) => u && String(u.email || "").toLowerCase() === email) || null;
+      user = user || list.find((u) => u && String(u.email || "").toLowerCase() === email) || null;
+      taken = taken || (!!newEmail && list.some((u) => u && String(u.email || "").toLowerCase() === newEmail));
       if (list.length < 200) break;
     }
     if (!user) return json(res, 404, { error: "No account uses that email." });
     if (user.email_confirmed_at || user.confirmed_at) return json(res, 409, { error: "That email is already confirmed." });
+    if (newEmail && newEmail !== email) {
+      if (taken) return json(res, 409, { error: "Another account already uses " + newEmail + "." });
+      const u = await fetch(url + "/auth/v1/admin/users/" + encodeURIComponent(user.id), {
+        method: "PUT",
+        headers: Object.assign({ "Content-Type": "application/json" }, H),
+        body: JSON.stringify({ email: newEmail }),
+      });
+      if (!u.ok) {
+        const e = (await u.json().catch(() => null)) || {};
+        console.error("resend-confirmation: email change", u.status, e.msg || e.message || "");
+        return json(res, 502, { error: "Couldn't change the email: " + String(e.msg || e.message || "Supabase said no") });
+      }
+      user = Object.assign({}, user, { email: newEmail });
+    }
 
     // 3. Send it, the same message the login page's "Resend email" sends.
     const r = await fetch(url + "/auth/v1/resend", {
