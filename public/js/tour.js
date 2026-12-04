@@ -25,9 +25,11 @@ window.GYF_TOUR = function (ctx) {
         { hash: "#/", view: "home", target: [".home-video"], video: true, title: "Watch the video", text: "Press play for a quick look at a year in Israel. It’s under a minute and a half." },
       ] },
       { key: "groups", label: "Youth groups", steps: [
-        // Nothing is highlighted here: the youth groups are further down the page, so the panel says to scroll.
-        { hash: "#/community", view: "community", title: "Your youth group",
-          text: ctx.guest() ? "Make a free account to join your youth group and see which programs other members are looking at." : "Scroll down to Youth movements and find your youth group. Join it to see which programs other members are looking at." },
+        // Highlights the "Are you in a youth group?" card at the top of Community, or the youth movements
+        // further down for students who already joined a group (or hid the card).
+        { hash: "#/community", view: "community", target: [".group-nudge", ".org-grid[data-kind=movement]"], title: "Your youth group",
+          text: ctx.guest() ? "Make a free account to join your youth group and see which programs other members are looking at."
+            : "Tap your youth group to join it and see which programs other members are looking at. Not in one? Skip ahead." },
       ] },
       { key: "colleges", label: "Colleges", steps: [
         { hash: "#/colleges", view: "colleges", target: [".colsearch"], title: "Colleges", text: "Look up your colleges’ gap year policies, then track your application and deferral for each one." },
@@ -44,7 +46,7 @@ window.GYF_TOUR = function (ctx) {
     return out;
   }
 
-  let dock = null, ring = null, shownKey = "", lastIndex = -1;
+  let dock = null, ring = null, shownKey = "", lastIndex = -1, revealed = -1;
   const index = () => { const t = ctx.getTour(); return t && typeof t === "object" && typeof t.i === "number" ? t.i : -1; };
   const active = () => index() >= 0;
 
@@ -73,7 +75,7 @@ window.GYF_TOUR = function (ctx) {
   function teardown() {
     if (dock) dock.remove();
     if (ring) ring.remove();
-    dock = ring = null; shownKey = ""; lastIndex = -1;
+    dock = ring = null; shownKey = ""; lastIndex = -1; revealed = -1;
     document.documentElement.classList.remove("touring");
     document.documentElement.style.removeProperty("--tour-h");
   }
@@ -181,11 +183,13 @@ window.GYF_TOUR = function (ctx) {
     if (i !== lastIndex) {
       const first = lastIndex === -1;
       lastIndex = i;
-      if (target) requestAnimationFrame(reveal);
       // Move keyboard focus to the panel, except on the quiz (where the student is answering).
       const btn = dock.querySelector(".tour-go");
       if (btn && !st.quiz && !first) btn.focus({ preventScroll: true });
     }
+    // Scroll the highlight into view once per step, including when its part of the page draws late
+    // (Community shows "Loading…" first).
+    if (target && revealed !== i) { revealed = i; requestAnimationFrame(reveal); }
   }
 
   function draw(st, steps, here) {

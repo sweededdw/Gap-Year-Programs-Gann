@@ -9,7 +9,8 @@
     ORGS.orgs.forEach((o) => (orgById[o.id] = o));
     const S = { loaded: false, loading: null, off: false, failed: false, profiles: {}, members: [], interest: [], bans: {}, editing: false, formError: "", flash: "",
       groups: {}, groupsOff: false, reports: [], groupForm: false, groupError: "",
-      photos: {}, photoUrl: {}, photosOff: true, strikes: 0, photoBusy: false };
+      photos: {}, photoUrl: {}, photosOff: true, strikes: 0, photoBusy: false,
+      nudgeJoined: [], scrollTo: "", hint: "" };
     const GROUP_KIND = { chapter: "Chapter of an organization", school: "School club", camp: "Camp", friends: "Friends", other: "Student group" };
     const RULES = ["No racism, antisemitism, xenophobia or hate toward any group of people", "No bullying, threats or harassment", "No phone numbers, addresses, links or social media", "An admin reviews every new group before other students can see it"];
     // Organizations from orgs.js, or a student group from the database ("g-" + its id).
@@ -203,6 +204,21 @@
     const interestedIn = (pid) => S.interest.filter((m) => m.program_id === pid && listed(m.user_id)).map((m) => m.user_id);
     const isMember = (oid) => S.members.some((m) => m.user_id === uid() && m.org_id === oid);
     const isInterested = (pid) => S.interest.some((m) => m.user_id === uid() && m.program_id === pid);
+    // An invite link (/?invite=<org id>#/community/org/<org id>) is remembered by app.js under this key for
+    // 30 days, so it survives signing up. Its group comes first in the join card until joined or dismissed.
+    const INVITE_KEY = "gyf:invite";
+    function invited() {
+      try {
+        const v = JSON.parse(localStorage.getItem(INVITE_KEY) || "null");
+        if (v && typeof v.id === "string" && Date.now() - v.t < 30 * 864e5 && org(v.id) && groupOpen(org(v.id))) return v.id;
+      } catch (e) { /* ignore */ }
+      return null;
+    }
+    const clearInvite = () => { try { localStorage.removeItem(INVITE_KEY); } catch (e) { /* ignore */ } };
+    // Groups other students can open from a link: organizations, and student groups an admin approved.
+    const shareable = (o) => !o.group || o.group.status === "approved";
+    const inviteBtn = (o, text) => shareable(o)
+      ? ctx.shareBtn("#/community/org/" + o.id, o.name + " on My Israel Gap Year", esc(text || "Invite friends"), "sm comm-invite", "?invite=" + o.id) : "";
     const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
     function rank(ids) {
       const n = {};
@@ -242,7 +258,7 @@
       for (let y = y0 - 1; y <= y0 + 4; y++) years.push(y);
       if (p && p.grad_year && years.indexOf(p.grad_year) < 0) years.push(p.grad_year);
       return '<div class="comm-form">' +
-        (S.formError ? '<p class="callout bad small" role="alert">' + esc(S.formError) + "</p>" : "") +
+        (S.formError ? '<p class="callout bad small" role="alert">' + esc(S.formError) + "</p>" : S.hint ? '<p class="callout info small" role="status">' + esc(S.hint) + "</p>" : "") +
         '<div class="form-grid">' +
         '<label class="field">Name to show<input class="input" id="cp-name" maxlength="40" autocomplete="off" placeholder="First name and last initial" value="' + esc(p ? p.display_name : "") + '"></label>' +
         '<label class="field">School (optional)<input class="input" id="cp-school" maxlength="80" autocomplete="off" placeholder="e.g. Gann Academy" value="' + esc((p && p.school) || "") + '"></label>' +
@@ -259,11 +275,11 @@
       const flash = S.flash ? '<p class="callout ok small" role="status">' + esc(S.flash) + "</p>" : "";
       S.flash = "";
       if (!p || S.editing) {
-        return '<section class="card sec comm-profile"><div class="sec-head"><h2>' + (p ? "Edit your profile" : "Make your profile") + "</h2></div>" +
+        return '<section class="card sec comm-profile" id="comm-profile"><div class="sec-head"><h2>' + (p ? "Edit your profile" : "Make your profile") + "</h2></div>" +
           profileForm(p) + "</section>";
       }
       const sub = [p.school, p.grad_year ? "Class of " + p.grad_year : ""].filter(Boolean).join(" · ");
-      return '<section class="card sec comm-profile">' + flash +
+      return '<section class="card sec comm-profile" id="comm-profile">' + flash +
         '<div class="person me">' + avatar(uid(), p.display_name, "big") +
         '<div class="person-body"><div class="person-name"><strong>' + esc(p.display_name) + "</strong> " +
         (p.visible ? '<span class="chip ok">Visible to students</span>' : '<span class="chip">Private: only you</span>') +
@@ -307,6 +323,56 @@
         (S.groupForm ? groupForm() : me() ? '<p><button class="btn" data-act="comm-group-new">+ Create a group</button></p>'
           : '<p class="small muted">Make a profile above to create a group.</p>') +
         (list.length ? '<div class="org-grid">' + list.map(orgCard).join("") + "</div>" : '<p class="small muted">No student groups yet.</p>');
+    }
+
+    // ---------- "Are you in a youth group?" card ----------
+    // Shown on Results, Saved and the top of Community to signed-in students who haven't joined a group,
+    // until they join one or say they aren't in one (that choice is kept in their account: ctx.nudgeOff).
+    // It never blocks anything. Joining is private until the student turns on their profile.
+    const nudgeOn = () => !!ctx.sb() && !ctx.nudgeOff();
+    function showNudge() {
+      if (!nudgeOn() || !S.loaded || S.off || S.failed) return false;
+      const inv = invited();
+      return !orgsOf(uid()).length || S.nudgeJoined.some(isMember) || (!!inv && !isMember(inv));
+    }
+    function nudge(where) {
+      if (!nudgeOn()) return "";
+      if (!S.loaded) {
+        if (!S.loading) load().then(() => { if (ctx.isView(where) && showNudge()) ctx.render(); });
+        return "";
+      }
+      if (!showNudge()) return "";
+      const inv = invited();
+      const joined = S.nudgeJoined.filter(isMember).map(org).filter(Boolean);
+      const picks = (inv ? [org(inv)] : []).concat(joined, ORGS.orgs.filter((o) => o.kind === "movement"))
+        .filter((o, i, a) => a.indexOf(o) === i).slice(0, 14);
+      // The name without its long tail: "Bnei Akiva of the US & Canada" -> "Bnei Akiva", "USY (United ...)" -> "USY".
+      const tileName = (o) => o.group ? o.name : o.name.replace(/\s*\([^)]*\)$/, "").replace(/ (of the US & Canada|North America)$/, "");
+      const tile = (o) => {
+        const on = isMember(o.id), isInv = o.id === inv && !on;
+        return '<button type="button" class="gn-tile' + (on ? " on" : "") + (isInv ? " inv" : "") + '" data-act="comm-join" data-id="' + o.id + '" aria-pressed="' + on + '">' +
+          orgMark(o, "org-logo") + '<span class="gn-name">' + esc(tileName(o)) + "</span>" +
+          (isInv ? '<span class="gn-inv">Invited</span>' : "") +
+          (on ? '<span class="gn-check">' + I("check") + '<span class="sr-only">Joined</span></span>' : "") + "</button>";
+      };
+      const hidden = !meShown();
+      const head = joined.length
+        ? "<h2>You joined " + esc(joined.map(label).join(" and ")) + "</h2>" +
+          '<p class="small muted">' + (hidden ? "Other members won't see you until you " + (me() ? "make your profile visible" : "make a profile") + ' on <a href="#/community" data-act="comm-goto" data-id="comm-profile">Community</a>. '
+            : "") + '<a href="#/community/org/' + joined[0].id + '">See who else is in ' + esc(label(joined[0])) + "</a>.</p>"
+        : "<h2>Are you in a youth group?</h2>" +
+          '<p class="small muted">' + (inv ? "You were invited to join " + esc(org(inv).name) + ". " : "") +
+          "Join yours to see which programs other members are looking at. Joining doesn't show you to anyone until you turn on your profile.</p>";
+      return '<section class="card sec group-nudge" aria-label="Join your groups">' +
+        '<div class="gn-head"><div>' + head + "</div>" +
+        '<button type="button" class="gn-x" data-act="' + (joined.length ? "comm-nudge-done" : "comm-nudge-off") + '" aria-label="' + (joined.length ? "Close" : "Hide this for good") + '">' + I("x") + "</button></div>" +
+        '<div class="gn-tiles">' + picks.map(tile).join("") + "</div>" +
+        '<div class="gn-foot">' +
+        '<button type="button" class="btn ghost sm" data-act="comm-goto" data-id="orgs">More organizations</button>' +
+        '<button type="button" class="btn ghost sm" data-act="comm-group-start">My group isn\'t listed</button>' +
+        (joined.length ? '<button type="button" class="btn sm" data-act="comm-nudge-done">Done</button>'
+          : '<button type="button" class="btn ghost sm" data-act="comm-nudge-off">I\'m not in a group</button>') +
+        "</div></section>";
     }
     function adminCards() {
       if (!ctx.isAdmin()) return "";
@@ -394,14 +460,17 @@
       $app.innerHTML =
         '<div class="browse-head"><h1>Community</h1></div>' +
         '<div class="detail comm"><div class="sections">' +
+        nudge("community") +
         profileCard() +
         (myOrgs.length ? '<section class="card sec"><div class="sec-head"><h2>Students in your groups</h2><span class="small muted">' + myOrgs.map((o) => esc(label(o))).join(", ") + "</span></div>" +
           (peers.length ? '<ul class="people">' + peers.slice(0, 40).map((id) => personRow(id)).join("") + "</ul>"
-            : '<p class="small muted">Nobody else from your groups has a visible profile yet. Share the site with friends from ' + esc(label(myOrgs[0])) + ".</p>") + "</section>" : "") +
+            : '<p class="small muted">Nobody else from your groups is here yet, or their profiles are private. Send them a link.</p>') +
+          (myOrgs.some(shareable) ? '<div class="comm-actions">' + myOrgs.filter(shareable).slice(0, 3).map((o) => inviteBtn(o, "Invite friends from " + label(o))).join("") + "</div>" : "") +
+          "</section>" : "") +
         '<h2 class="group-h" id="orgs">Organizations</h2><p class="small muted" style="margin:4px 0 12px">Memberships are self-reported. Logos belong to their organizations.</p>' +
         kinds.map((k) => {
           const list = ORGS.orgs.filter((o) => o.kind === k);
-          return list.length ? '<h3 class="comm-kind">' + esc(ORGS.kinds[k]) + '</h3><div class="org-grid">' + list.map(orgCard).join("") + "</div>" : "";
+          return list.length ? '<h3 class="comm-kind">' + esc(ORGS.kinds[k]) + '</h3><div class="org-grid" data-kind="' + k + '">' + list.map(orgCard).join("") + "</div>" : "";
         }).join("") +
         groupsSection() +
         "</div>" +
@@ -415,6 +484,12 @@
         (hidden.length ? '<div class="card"><h3>Hidden profiles (admin)</h3><ul class="people">' + hidden.map((id) =>
           '<li class="person">' + avatar(id, S.profiles[id].display_name) + '<div class="person-body"><strong>' + esc(S.profiles[id].display_name) + '</strong></div><button class="btn sm" data-act="comm-unhide" data-id="' + esc(id) + '">Unhide</button></li>').join("") + "</ul></div>" : "") +
         "</aside></div>";
+      // "More organizations" / "My group isn't listed" / "make your profile visible" land on their part of the page.
+      if (S.scrollTo) {
+        const t = document.getElementById(S.scrollTo);
+        S.scrollTo = "";
+        if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
+      }
     }
     function renderOrg($app, o) {
       const n = notice();
@@ -427,7 +502,7 @@
         (o.group && o.group.status !== "approved" ? STATUS_CHIP[o.group.status] || "" : "") + (o.blurb ? "<p>" + esc(o.blurb) + "</p>" : "") +
         (o.group ? '<p class="small muted">Made by a student and checked by an admin. See something wrong? Report it.</p>' : "") +
         (o.group && !n && o.group.created_by === uid() ? photoControls("group", o.group.id) : "") + "</div>" +
-        '<div class="actions">' + (n ? "" : joinButton(o)) +
+        '<div class="actions">' + (n ? "" : joinButton(o)) + (!n && isMember(o.id) ? inviteBtn(o) : "") +
         (o.website ? '<a class="btn" href="' + esc(o.website) + '" target="_blank" rel="noopener">Official website ↗</a>' : "") +
         (o.group && !n && o.group.created_by !== uid() && !ctx.isAdmin() ? '<button class="btn ghost sm" data-act="comm-report" data-id="' + esc(o.group.id) + '">Report</button>' : "") +
         (o.group && !n && (o.group.created_by === uid() || ctx.isAdmin()) ? '<button class="btn ghost sm danger" data-act="comm-group-delete" data-id="' + esc(o.group.id) + '">Delete group</button>' : "") +
@@ -457,11 +532,22 @@
       if (!S.loaded) { load().then(refreshCard); return h + '<p class="small muted">Loading…</p>'; }
       if (S.off) return h + '<p class="small muted">Coming soon: see which students have this program on their list.</p>';
       if (S.failed) return h + '<p class="small muted">Couldn\'t load this right now.</p><button class="btn sm" data-act="comm-retry">Try again</button>';
-      const others = interestedIn(p.id).filter((id) => id !== uid()), mineSaved = ctx.savedIds().indexOf(p.id) >= 0;
+      const mineSaved = ctx.savedIds().indexOf(p.id) >= 0;
       const shared = !!(me() && me().share_list), seen = mineSaved && shared && meShown();
+      // Students from the viewer's own groups come first, with a line counting them per group.
+      const myOrgs = orgsOf(uid()), mateIds = {};
+      const mates = myOrgs.map((o) => {
+        const ids = membersOf(o.id);
+        const n = interestedIn(p.id).filter((id) => id !== uid() && ids.indexOf(id) >= 0);
+        n.forEach((id) => (mateIds[id] = 1));
+        return { o: o, n: n.length };
+      }).filter((x) => x.n);
+      const others = interestedIn(p.id).filter((id) => id !== uid()).sort((a, b) => (mateIds[b] || 0) - (mateIds[a] || 0));
       const n = others.length + (seen ? 1 : 0);
       return h +
+        (mates.length ? '<p class="comm-mates">' + I("users") + " <span>" + mates.slice(0, 3).map((x) => plural(x.n, "student") + " from " + esc(label(x.o))).join(", ") + "</span></p>" : "") +
         '<p class="small muted">' + (n ? plural(n, "student has", "students have") + " this on their list" + (seen ? ", including you" : "") : "No shared lists include it yet.") + "</p>" +
+        (!myOrgs.length && nudgeOn() ? '<p class="small comm-note comm-join-hint">In a youth group? <a href="#/community">Join yours</a> to see which programs its members are picking.</p>' : "") +
         (others.length ? '<ul class="people compact">' + others.slice(0, 6).map((id) => personRow(id, { interests: false })).join("") + "</ul>" +
           (others.length > 6 ? '<p class="small muted">and ' + (others.length - 6) + " more</p>" : "") : "") +
         (mineSaved && !shared ? '<p class="small muted comm-note">It\'s on your list, which is private. <a href="#/community">Share your list</a> to appear here.</p>'
@@ -488,6 +574,21 @@
       if (act === "comm-group-new") { S.groupForm = true; S.groupError = ""; ctx.render(); const f = document.getElementById("cg-name"); if (f) f.focus(); return; }
       if (act === "comm-group-cancel") { S.groupForm = false; S.groupError = ""; return ctx.render(); }
       if (act === "comm-group-save") return saveGroup(el);
+      if (act === "comm-nudge-off") {
+        ctx.setNudgeOff(true);
+        clearInvite();
+        ctx.render();
+        return ctx.undoToast("Got it. You can join a group any time from Community.", () => { ctx.setNudgeOff(false); ctx.render(); });
+      }
+      if (act === "comm-nudge-done") { S.nudgeJoined = []; clearInvite(); return ctx.render(); }
+      // Go to a part of the Community page (the page scrolls there once it's drawn).
+      if (act === "comm-goto" || act === "comm-group-start") {
+        S.scrollTo = act === "comm-group-start" ? (me() ? "student-groups" : "comm-profile") : id;
+        if (act === "comm-group-start" && me()) { S.groupForm = true; S.groupError = ""; }
+        if (act === "comm-group-start" && !me()) S.hint = "Make a profile first. Then you can create your group under Student groups.";
+        if (location.hash === "#/community") ctx.render(); else location.hash = "#/community";
+        return;
+      }
       if (act === "comm-photo") { const f = document.getElementById("photo-" + el.dataset.t); if (f) f.click(); return; }
       if (act === "comm-photo-remove") {
         if (!confirm(el.dataset.t === "group" ? "Remove this group's photo?" : "Remove your photo?")) return;
@@ -506,8 +607,11 @@
           const { error } = on ? await sb.from("org_members").delete().eq("user_id", uid()).eq("org_id", id)
             : await sb.from("org_members").insert({ user_id: uid(), org_id: id });
           if (error && error.code !== "23505") return fail(error, "groups");
+          const inv = invited();
           S.members = S.members.filter((m) => !(m.user_id === uid() && m.org_id === id));
           if (!on) S.members.push({ user_id: uid(), org_id: id });
+          if (!on && el.closest(".group-nudge") && S.nudgeJoined.indexOf(id) < 0) S.nudgeJoined.push(id);
+          if (!on && id === inv) clearInvite();
           ctx.banner("");
           return rerender();
         }
@@ -616,7 +720,7 @@
       if (error) return again(wordingMsg(error) || "Couldn't save your profile. Check your connection and try again.");
       S.profiles[uid()] = Object.assign({ user_id: uid() }, me() || {}, row);
       if (!share) S.interest = S.interest.filter((m) => m.user_id !== uid());
-      S.editing = false; S.formError = "";
+      S.editing = false; S.formError = ""; S.hint = "";
       if (share) await syncSaved(true);
       S.flash = visible ? "Saved. Other students can now see your profile." : "Saved. Your profile is private until you choose to show it.";
       ctx.render();
@@ -686,6 +790,6 @@
       return true;
     }
 
-    return { load, renderPage, programCard, click, mine, deleteAll, syncSaved };
+    return { load, renderPage, programCard, click, mine, deleteAll, syncSaved, nudge };
   };
 })();

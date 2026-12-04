@@ -257,7 +257,7 @@
   }
   // Share a page: the system share sheet on phones, otherwise copy the link and say so on the button.
   function shareLink(btn) {
-    const url = location.href.split("#")[0] + btn.dataset.hash;
+    const url = (btn.dataset.query ? location.origin + location.pathname + btn.dataset.query : location.href.split("#")[0]) + btn.dataset.hash;
     const live = btn.querySelector(".cp-live");
     const done = () => {
       btn.classList.add("copied");
@@ -277,8 +277,9 @@
     };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, fallback); else fallback();
   }
-  function shareBtn(hash, title, label, cls) {
-    return '<button class="btn copy-btn' + (cls ? " " + cls : "") + '" type="button" data-act="share" data-hash="' + esc(hash) + '" data-title="' + esc(title) + '">' +
+  // query (optional) goes before the hash, e.g. "?invite=bbyo" for a group invite link.
+  function shareBtn(hash, title, label, cls, query) {
+    return '<button class="btn copy-btn' + (cls ? " " + cls : "") + '" type="button" data-act="share" data-hash="' + esc(hash) + '" data-title="' + esc(title) + '"' + (query ? ' data-query="' + esc(query) + '"' : "") + ">" +
       '<span class="cp-a">' + I("link") + " " + label + '</span><span class="cp-b" aria-hidden="true">' + I("check") + " Link copied</span>" +
       '<span class="cp-live" role="status"></span></button>';
   }
@@ -1657,6 +1658,7 @@
             '<button class="btn sm danger" type="button" data-l="remove"' + (picked ? "" : " disabled") + ">Remove</button>" +
             '<button class="btn sm ghost" type="button" data-l="cancel">Cancel</button></div>' : "")
         : '<div class="card empty">Nothing saved yet. Save a program with its heart and it shows up here. <a href="#/browse">Browse all programs</a></div>') +
+      (list.length ? COMM.nudge("list") : "") +
       '<p class="sr-only" aria-live="polite" id="list-live"></p></section>';
     wireList();
   }
@@ -2344,6 +2346,7 @@
       }).join("") + "</div>" +
       '<div class="results-foot"><a class="btn primary big" href="#/swipe">Swipe through your matches</a>' +
       "</div>" +
+      COMM.nudge("results") +
       "</section>";
   }
 
@@ -2990,8 +2993,11 @@
   // ---------- Community (community.js) ----------
   const COMM = window.GYF_COMMUNITY({
     sb: () => (userId ? sb : null), userId: () => userId, isAdmin: () => isAdmin, isView: (v) => current.view === v,
-    esc, I, byId, D, banner, render, fmtDate,
+    esc, I, byId, D, banner, render, fmtDate, undoToast, shareBtn,
     savedIds: () => Object.keys(state.saved).filter((k) => state.saved[k] && byId[k]),
+    // "I'm not in a group" on the join card: kept in the account so it stays hidden on every device.
+    nudgeOff: () => state.groupNudge === "off",
+    setNudgeOff: (v) => { if (v) state.groupNudge = "off"; else delete state.groupNudge; save(); },
   });
 
   // The signed-in student (name and email), for "Offer to talk"; null for guests.
@@ -3045,7 +3051,29 @@
     location.replace("/login?deleted=1");
   }
 
+  // A group invite link (/?invite=bbyo#/community/org/bbyo): remember the group for 30 days so it survives
+  // signing up (community.js shows it first on the join card), then take ?invite out of the address.
+  const INVITE_KEY = "gyf:invite";
+  function takeInvite() {
+    const m = /[?&]invite=([a-z0-9-]{1,40})(?=&|$)/.exec(location.search);
+    if (!m) return;
+    try { localStorage.setItem(INVITE_KEY, JSON.stringify({ id: m[1], t: Date.now() })); } catch (e) { /* ignore */ }
+    const rest = location.search.replace(/([?&])invite=[^&]*&?/, "$1").replace(/[?&]$/, "");
+    history.replaceState(null, "", location.pathname + rest + location.hash);
+  }
+  // Someone who opened an invite link while signed out lands on that group's page once they're in (within a day).
+  function landInvite() {
+    try {
+      const v = JSON.parse(localStorage.getItem(INVITE_KEY) || "null");
+      if (!v || v.landed || Date.now() - v.t > 864e5) return;
+      v.landed = true;
+      localStorage.setItem(INVITE_KEY, JSON.stringify(v));
+      if (!location.hash || location.hash === "#" || location.hash === "#/") history.replaceState(null, "", location.pathname + location.search + "#/community/org/" + v.id);
+    } catch (e) { /* ignore */ }
+  }
+
   async function init() {
+    takeInvite();
     if (!HAS_BACKEND) {
       state = loadLocal();
       return route();
@@ -3122,6 +3150,7 @@
       }
       document.getElementById("storage-note").textContent = "";
     }
+    landInvite();
     if (TOUR) TOUR.maybeStart();
     route();
     // Fetch Community's data while the browser is idle, so the tab opens straight to its content.

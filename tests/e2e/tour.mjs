@@ -127,7 +127,10 @@ await ev(`(async()=>{ for (let i=0;i<12 && !document.querySelector('[data-act="q
 await click('[data-act="quiz-finish"]',1200);
 ok('… finishing it goes on to the swipe deck', (await hash())==='#/swipe' && /Swipe/.test(await where()));
 await act('next',1000); await act('next',1300);
-ok('signed in: the youth group step says to scroll down, with nothing highlighted', (await hash())==='#/community' && /Scroll down to Youth movements/.test(await txt('.tour-text')) && !(await ringOn()) && await has('.comm-kind + .org-grid'));
+await sleep(700);
+ok('signed in: the youth group step highlights the "Are you in a youth group?" card', (await hash())==='#/community' && /Tap your youth group/.test(await txt('.tour-text')) && await ringOn() && await has('.group-nudge .gn-tile'));
+ok('… and scrolls it into view', await ev(`(() => { const r = document.querySelector('.group-nudge').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })()`));
+await shot('tour-groups-card');
 ok('the account menu has no "Take the tour" for students', await ev(`document.getElementById('acct-tour').hidden`));
 await act('end',400);
 

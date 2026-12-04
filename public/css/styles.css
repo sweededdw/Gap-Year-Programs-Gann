@@ -1108,6 +1108,8 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .ppl-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .ppl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .ppl-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ppl-table .ppl-resend { margin-left: 6px; }
+.ppl-table .bad-text { color: var(--bad); white-space: normal; }
 .ppl-table th, .ppl-table td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .ppl-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
 .ppl-table tr:last-child td { border-bottom: 0; }
@@ -1188,6 +1190,33 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .org-joined { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--sea); color: var(--bg); font-size: 13px; }
 .org-tile.student-group { border-style: dashed; }
 .comm-kind { color: var(--gold); }
+/* "Are you in a youth group?" card (community.js nudge) on Results, Saved and Community. */
+.group-nudge { margin-top: 22px; text-align: left; }
+.sections > .group-nudge { margin-top: 0; }
+.gn-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gn-head h2 { margin: 0 0 4px; font-size: 19px; }
+.gn-head p { margin: 0; max-width: 64ch; }
+.gn-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -6px -6px 0 0; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .gn-x:hover { background: var(--surface-2); color: var(--text); } }
+.gn-x:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.gn-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 14px 0 12px; }
+.gn-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 88px; padding: 12px 8px 10px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: border-color .15s, background .15s, transform .15s; }
+.gn-tile .gn-name { line-height: 1.2; text-align: center; }
+@media (hover: hover) and (pointer: fine) { .gn-tile:hover { border-color: var(--gold); transform: translateY(-1px); } }
+.gn-tile:active { transform: scale(.97); }
+.gn-tile:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.gn-tile.on { border-color: color-mix(in srgb, var(--sea) 60%, var(--border)); background: color-mix(in srgb, var(--sea) 8%, var(--surface)); }
+.gn-check { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--sea); color: var(--bg); font-size: 13px; }
+.gn-tile.inv { border-color: var(--gold); background: linear-gradient(160deg, var(--gold-soft), var(--surface) 75%); }
+.gn-inv { padding: 1px 7px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.gn-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gn-foot .btn:last-child { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .gn-tile { transition: none; } .gn-tile:hover, .gn-tile:active { transform: none; } }
+/* Program page: "2 students from BBYO" above the count of students with it on their list. */
+.comm-mates { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 6px; color: var(--sea); font-weight: 600; }
+.comm-mates .ic { flex: none; margin-top: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------- Home: about us, in the logo's sunset gold and sea blue ---------- */
