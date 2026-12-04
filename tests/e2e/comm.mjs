@@ -41,7 +41,8 @@ await nav(B+'/#/community');
 
 ok('nav has Community and it is active', await ev(`document.querySelector('[data-nav=community]').classList.contains('active')`));
 ok('Community page lists every organization', await ev(`document.querySelectorAll('.org-tile').length`) === await ev(`window.GYF_ORGS.orgs.length`) && await ev(`window.GYF_ORGS.orgs.length`) >= 19);
-ok('organizations are grouped by kind', await ev(`document.querySelectorAll('.comm-kind').length`) === 5);
+ok('organizations are grouped by kind, Jewish day schools last', await ev(`document.querySelectorAll('.comm-kind').length`) === 6 && await ev(`[...document.querySelectorAll('.comm-kind')].pop().textContent`) === 'Jewish day schools');
+ok('schools: 60+ US Jewish day schools, each citing Wikipedia, with a research date', await ev(`(()=>{const c=window.GYF_ORGS.orgs.filter(o=>o.kind==='school'); return c.length>=60 && c.every(o=>o.sources.some(u=>u.startsWith('https://en.wikipedia.org/wiki/')) && o.asOf && o.blurb.length<90);})()`));
 ok('every organization has a website and at least one source', await ev(`window.GYF_ORGS.orgs.every(o=>/^https:\\/\\//.test(o.website) && o.sources.length && o.sources.every(u=>/^https:\\/\\//.test(u)))`));
 // Linked ids must exist in the data file (a program can be off the site, e.g. mechinot for now, and is then skipped on the page)
 ok('linked gap years all exist', await ev(`fetch("/js/data.js").then(r=>r.text()).then(src=>window.GYF_ORGS.orgs.every(o=>o.programs.every(id=>src.includes('id: "'+id+'"'))))`));
@@ -94,6 +95,8 @@ ok('org page: ‹ › arrows with "Youth movements · n of N"', /^Youth movement
 const nextId = await ev(`document.querySelector('.org-pager .org-next').getAttribute('href')`);
 await ev(`document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); true`); await sleep(500);
 ok('the → key goes to the next one, ← comes back', await ev(`location.hash`)===nextId && (await ev(`document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true})), new Promise(r=>setTimeout(()=>r(location.hash),500))`))==='#/community/org/bbyo');
+await go('#/community/org/gann'); await shot('org-school');
+ok('a school page: Gann Academy, Pluralist · Grades 9–12, Wikipedia source, "Jewish day schools · n of N"', /Gann Academy/.test(await text()) && /Pluralist · Grades 9–12/.test(await text()) && /Check details with the school/.test(await text()) && await ev(`[...document.querySelectorAll('.sources a')].some(a=>a.href==='https://en.wikipedia.org/wiki/Gann_Academy')`) && /^Jewish day schools · \d+ of \d+$/.test(await ev(`document.querySelector('.org-pager .op-where').textContent`)));
 await go('#/community/org/usy');
 ok('USY page links Nativ (the gap year USY runs)', /Gap years run by USY/.test(await text()) && await ev(`!!document.querySelector('a[href="#/program/nativ"]')`));
 await go('#/community/org/not-a-real-org');

@@ -13,7 +13,7 @@
       nudgeJoined: [], scrollTo: "", hint: "", nudgeKind: "" };
     // The join card's tabs: [kind in orgs.js, tab label, how the heading asks]. A kind with no orgs is left out,
     // and with only one there are no tabs.
-    const NUDGE_KINDS = [["movement", "Youth groups", "youth group"]];
+    const NUDGE_KINDS = [["movement", "Youth groups", "youth group"], ["school", "Schools", "Jewish day school"]];
     const GROUP_KIND = { chapter: "Chapter of an organization", school: "School club", camp: "Camp", friends: "Friends", other: "Student group" };
     const RULES = ["No racism, antisemitism, xenophobia or hate toward any group of people", "No bullying, threats or harassment", "No phone numbers, addresses, links or social media", "An admin reviews every new group before other students can see it"];
     // Organizations from orgs.js, or a student group from the database ("g-" + its id).
@@ -572,7 +572,7 @@
         "</div>" +
         '<aside class="side">' +
         (n ? "" : '<div class="card"><h3>' + (o.group ? "What members are looking at" : "What " + esc(o.short) + " students are looking at") + "</h3>" + rankList(rank(ids), "None of these students have marked a program yet.") + "</div>") +
-        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + ". Details vary by local chapter, so check with yours.</p>" + "<div class=\"sources\">" +
+        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + (o.kind === "school" ? ". Check details with the school.</p>" : ". Details vary by local chapter, so check with yours.</p>") + "<div class=\"sources\">" +
         o.sources.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>").join("") + "</div></div>") +
         "</aside></div>";
     }
