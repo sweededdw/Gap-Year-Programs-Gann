@@ -20,6 +20,15 @@ function serve(port, mode) {
       if (mode === "noconfig" || mode === "csp") return json(r, 503, { error: "Supabase is not configured", missing: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] });
       return json(r, 200, { url: "https://mock.supabase.co", key: "sb_publishable_test", accountDeletion: true, emails: true, turnstileSiteKey: mode === "turnstile" ? "1x00000000000000000000AA" : null, guestMode: mode !== "noguest" });
     }
+    if (u === "/api/people") {
+      if (!/^Bearer tok-/.test(q.headers.authorization || "")) return json(r, 401, { error: "Please log in again." });
+      const ago = (d) => new Date(Date.now() - d * 86400000).toISOString();
+      return json(r, 200, { people: [
+        { name: "Gal Google", email: "gal@example.com", providers: ["google"], created: ago(2), lastSignIn: ago(0), confirmed: true, saved: 4 },
+        { name: "Eli Email", email: "eli@example.com", providers: ["email"], created: ago(1), lastSignIn: null, confirmed: false, saved: 0 },
+        { name: "", email: "old@example.com", providers: ["email", "google"], created: ago(40), lastSignIn: ago(10), confirmed: true, saved: 9 },
+      ] });
+    }
     if (u === "/api/delete-account") {
       if (q.method !== "POST") return json(r, 405, { error: "Use POST." });
       if (!/^Bearer tok-/.test(q.headers.authorization || "")) return json(r, 401, { error: "Please log in again, then try once more." });

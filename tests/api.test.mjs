@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const config = require("../api/config.js");
 const deleteAccount = require("../api/delete-account.js");
+const people = require("../api/people.js");
 
 const ENV = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_ANON_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY", "TURNSTILE_SITE_KEY"];
 function env(vals) { ENV.forEach((k) => delete process.env[k]); Object.assign(process.env, vals); }
@@ -307,4 +308,48 @@ test("programs: read-only", async () => {
   const res = { statusCode: 200, setHeader() {}, end() {} };
   await programs({ method: "POST", query: {} }, res);
   assert.equal(res.statusCode, 405);
+});
+
+// ---- /api/people (admin page › People) ----
+const SECRET = { SUPABASE_SECRET_KEY: "sb_secret_s" };
+const peopleRoutes = (admin) => (url, opts) => {
+  if (url.endsWith("/auth/v1/user")) return { status: 200, body: { id: USER } };
+  if (url.endsWith("/rest/v1/rpc/is_admin")) return { status: 200, body: admin };
+  if (url.includes("/auth/v1/admin/users")) return { status: 200, body: { users: [
+    { id: "u1", email: "g@example.com", created_at: "2026-12-01T10:00:00Z", last_sign_in_at: "2026-12-03T10:00:00Z", email_confirmed_at: "2026-12-01T10:00:00Z", user_metadata: { full_name: "Gal Google" }, app_metadata: { provider: "google", providers: ["google"] } },
+    { id: "u2", email: "e@example.com", created_at: "2026-12-02T10:00:00Z", last_sign_in_at: null, user_metadata: { name: "Eli Email" }, app_metadata: { provider: "email", providers: ["email"] } },
+  ] } };
+  if (url.includes("/rest/v1/gap_year_trackers")) return { status: 200, body: [{ user_id: "u1", updated_at: "2026-12-03T10:00:00Z", saved: { a: 1, b: 1, c: 1 } }] };
+  return { status: 404, body: null };
+};
+test("people: GET only, and 503 until the secret key is set", async () => {
+  env({ ...BASE, ...SECRET });
+  assert.equal((await call(people, { method: "POST" })).status, 405);
+  env(BASE);
+  assert.equal((await call(people, { headers: { authorization: "Bearer tok" } })).status, 503);
+});
+test("people: 401 without a token; Supabase never called", async () => {
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(peopleRoutes(true));
+  assert.equal((await call(people)).status, 401);
+  assert.equal(calls.length, 0);
+});
+test("people: 403 for a student who isn't an admin, and the secret key is never used", async () => {
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(peopleRoutes(false));
+  const r = await call(people, { headers: { authorization: "Bearer tok" } });
+  assert.equal(r.status, 403);
+  assert.ok(!calls.some((c) => c.headers.apikey === "sb_secret_s"));
+  assert.ok(!calls.some((c) => /admin\/users|gap_year_trackers/.test(c.url)));
+});
+test("people: admins get every account with sign-in method, dates and saved count", async () => {
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(peopleRoutes(true));
+  const r = await call(people, { headers: { authorization: "Bearer tok" } });
+  assert.equal(r.status, 200);
+  const rpc = calls.find((c) => c.url.endsWith("/rpc/is_admin"));
+  assert.equal(rpc.headers.Authorization, "Bearer tok"); // is_admin() asked as the student, not with the secret key
+  const [g, e] = r.json.people;
+  assert.deepEqual([g.name, g.providers, g.saved, g.confirmed], ["Gal Google", ["google"], 3, true]);
+  assert.deepEqual([e.name, e.providers, e.saved, e.confirmed, e.lastSignIn], ["Eli Email", ["email"], 0, false, null]);
 });

@@ -199,12 +199,26 @@ for (let i=0;i<20 && (await ev(`document.querySelectorAll('.bcard').length`))!==
 ok('no edit tables: site still works on built-in data', (await ev(`document.querySelectorAll('.bcard').length`))===builtinCount && await ev(`document.getElementById('acct-admin').hidden`));
 await ev(`localStorage.removeItem('mock:notable'); true`);
 
+// --- People tab ---
+await ev(`localStorage.setItem('mock:admin','1'); true`);
+await nav(B+'/#/admin/people'); await sleep(500);
+ok('people: tab is there and active', /People/.test(await text('.admin .tabs a.active')));
+ok('people: totals (3 accounts, 2 new this week, Google 2 / Email 2, 2 saved a program)', await ev(`(()=>{const t=[...document.querySelectorAll('.ppl-stats .stat')].map(s=>s.textContent); return /Accounts3/.test(t[0]) && /2 new this week/.test(t[0]) && /2 · 2/.test(t[2]) && /1 email sign-up not confirmed/.test(t[2]) && /Saved a program2/.test(t[3])})()`));
+ok('people: 30-day sign-up chart with 2 in it', (await ev(`document.querySelectorAll('.ppl-chart .ppl-bar').length`))===30 && /\(2\)/.test(await text('.ppl-card h3')));
+ok('people: sorted by last signed in, never-signed-in last', await ev(`[...document.querySelectorAll('.ppl-table tbody tr')].map(r=>r.cells[1].textContent.split(' ')[0]).join()==='gal@example.com,old@example.com,eli@example.com'`));
+ok('people: sign-in method, unconfirmed and no-name shown', /Google/.test(await text('.ppl-table tbody tr:first-child')) && /Not confirmed/.test(await text('.ppl-table tbody tr:last-child')) && /No name/.test(await text('.ppl-table tbody tr:nth-child(2)')));
+await click('[data-adm="ppl-sort"][data-k="saved"]');
+ok('people: sort by most saved', (await ev(`document.querySelector('.ppl-table tbody tr td.num').textContent`))==='9');
+await shot('admin-people');
+
 // --- phone ---
 await vp(390, 900);
 await nav(B+'/#/admin/programs/aardvark');
 const overflow = await ev(`document.documentElement.scrollWidth > window.innerWidth + 1`);
 ok('phone: editor fits the screen (no sideways scroll)', !overflow);
 await shot('admin-editor-phone');
+await nav(B+'/#/admin/people'); await sleep(500);
+ok('phone: People fits (the table scrolls inside its box)', !(await ev(`document.documentElement.scrollWidth > window.innerWidth + 1`)));
 
 const real = errs.filter(e=>!/boom-test/.test(e||''));
 ok('no unexpected JS errors', real.length===0); if(real.length) console.log(real.slice(0,5));

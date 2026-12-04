@@ -19,6 +19,8 @@
   let note = null;           // { kind, text } message shown above the editor
   let history = null;        // earlier versions of the open item
   let errors = null;         // rows from client_errors
+  let people = null;         // People tab: { rows } from /api/people, or { error }
+  let peopleSort = "recent"; // "recent" (last signed in), "new" (joined), "saved"
   let ideas = null;          // rows from suggestions: Home › Contact, and "We want your help!" (kind 'info')
   let commentsSub = "information"; // Comments tab: "information" or "suggestions"
   const pendingNew = {};     // new items not saved yet: "programs:<id>" -> data
@@ -161,8 +163,8 @@
     const parts = (sub || "").split("/");
     // Comments has two lists; the old #/admin/suggestions link opens its Suggestions list.
     if (parts[0] === "suggestions") parts.splice(0, 1, "comments", "suggestions");
-    tab = ["programs", "colleges", "quiz", "errors", "comments"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
-    if (tab === "quiz") parts.length = 1;
+    tab = ["programs", "colleges", "quiz", "errors", "comments", "people"].indexOf(parts[0]) >= 0 ? parts[0] : "programs";
+    if (tab === "quiz" || tab === "people") parts.length = 1;
     if (tab === "comments") { commentsSub = parts[1] === "suggestions" || parts[1] === "alumni" ? parts[1] : "information"; parts.length = 1; }
     openId = parts[1] ? decodeURIComponent(parts.slice(1).join("/")) : null;
     const key = tab + ":" + openId;
@@ -178,6 +180,7 @@
     if (!openId) { draftFor = null; draft = null; }
     if (tab === "errors" && errors == null) loadErrors();
     if (tab === "comments" && ideas == null) loadIdeas();
+    if (tab === "people" && people == null) loadPeople();
     paint();
   }
 
@@ -189,8 +192,8 @@
       '<div class="admin-head"><div><h1>Edit site data</h1>' +
       '<p class="muted">Changes go live for every student as soon as you save. Each save keeps the previous version under History, so nothing is lost.</p></div>' +
       '<button class="btn" type="button" data-adm="export">Download all data</button></div>' +
-      '<nav class="tabs" aria-label="Admin sections">' + tabLink("programs", "Programs (" + counts.programs + ")") + tabLink("colleges", "Colleges (" + counts.colleges + ")") + tabLink("quiz", "Quiz") + tabLink("errors", "Errors") + tabLink("comments", "Comments") + "</nav>" +
-      (tab === "quiz" ? '<div id="qd-root"><p class="muted">Loading the quiz designer…</p></div>' : tab === "errors" ? errorsView() : tab === "comments" ? commentsView() : openId ? editorView() : listView()) +
+      '<nav class="tabs" aria-label="Admin sections">' + tabLink("programs", "Programs (" + counts.programs + ")") + tabLink("colleges", "Colleges (" + counts.colleges + ")") + tabLink("quiz", "Quiz") + tabLink("errors", "Errors") + tabLink("comments", "Comments") + tabLink("people", "People") + "</nav>" +
+      (tab === "quiz" ? '<div id="qd-root"><p class="muted">Loading the quiz designer…</p></div>' : tab === "errors" ? errorsView() : tab === "comments" ? commentsView() : tab === "people" ? peopleView() : openId ? editorView() : listView()) +
       "</div>";
     if (tab === "quiz") mountQuiz();
   }
@@ -311,6 +314,77 @@
         "<pre>" + C.esc(r.message || "") + "</pre>" +
         '<div class="small muted">' + C.esc(r.user_agent || "") + "</div></li>").join("") + "</ul>"
         : '<p class="muted" style="margin-top:12px">No errors logged. Good news.</p>');
+  }
+
+  // ---------- People: who has an account, how they sign in, and whether they come back ----------
+  // The list comes from /api/people, which checks on the server that you're an admin before reading it.
+  const DAY = 86400000;
+  const localDay = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  function ago(iso) {
+    if (!iso) return "Never";
+    const t = Date.parse(iso), d = new Date(t), now = new Date();
+    const days = Math.round((new Date(localDay(now)) - new Date(localDay(d))) / DAY);
+    const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (days <= 0) return "Today, " + time;
+    if (days === 1) return "Yesterday, " + time;
+    if (days < 7) return days + " days ago";
+    return d.toLocaleDateString([], { month: "short", day: "numeric", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+  }
+  const METHOD = { google: "Google", email: "Email", apple: "Apple" };
+  function peopleView() {
+    if (people == null) return '<p class="muted">Loading…</p>';
+    if (people.error) return '<div class="callout warn">' + C.esc(people.error) + "</div>";
+    const P = people.rows, now = Date.now();
+    const within = (iso, n) => !!iso && now - Date.parse(iso) < n * DAY;
+    const uses = (p, k) => p.providers.indexOf(k) >= 0;
+    const n = { all: P.length, new7: P.filter((p) => within(p.created, 7)).length, back7: P.filter((p) => within(p.lastSignIn, 7)).length,
+      google: P.filter((p) => uses(p, "google")).length, email: P.filter((p) => uses(p, "email")).length,
+      unconfirmed: P.filter((p) => !p.confirmed).length, saving: P.filter((p) => p.saved > 0).length };
+    const stat = (label, value, sub) => '<div class="stat"><div class="label">' + label + '</div><div class="value">' + value + '</div><div class="sub">' + sub + "</div></div>";
+    // Sign-ups per day for the last 30 days (today on the right).
+    const byDay = {};
+    P.forEach((p) => { if (p.created) { const k = localDay(new Date(p.created)); byDay[k] = (byDay[k] || 0) + 1; } });
+    const days = [];
+    for (let i = 29; i >= 0; i--) { const d = new Date(now - i * DAY); days.push({ k: localDay(d), d, c: byDay[localDay(d)] || 0 }); }
+    const max = Math.max(1, ...days.map((x) => x.c)), total30 = days.reduce((a, x) => a + x.c, 0);
+    const label = (d) => d.toLocaleDateString([], { month: "short", day: "numeric" });
+    const chart = '<div class="ppl-chart" role="img" aria-label="' + total30 + ' sign-ups in the last 30 days">' +
+      days.map((x) => '<span class="ppl-bar' + (x.c ? "" : " zero") + '" style="--h:' + Math.round((x.c / max) * 100) + '%" title="' + C.esc(label(x.d)) + ": " + x.c + '">' + (x.c ? "<b>" + x.c + "</b>" : "") + "</span>").join("") +
+      '</div><div class="ppl-axis small muted"><span>' + C.esc(label(days[0].d)) + "</span><span>" + C.esc(label(days[15].d)) + "</span><span>Today</span></div>";
+    const order = { recent: (a, b) => (Date.parse(b.lastSignIn) || 0) - (Date.parse(a.lastSignIn) || 0),
+      new: (a, b) => (Date.parse(b.created) || 0) - (Date.parse(a.created) || 0),
+      saved: (a, b) => b.saved - a.saved || (Date.parse(b.lastSignIn) || 0) - (Date.parse(a.lastSignIn) || 0) };
+    const rows = P.slice().sort(order[peopleSort]);
+    const sortBtn = (k, t) => '<button class="btn sm' + (peopleSort === k ? " primary" : "") + '" type="button" data-adm="ppl-sort" data-k="' + k + '" aria-pressed="' + (peopleSort === k) + '">' + t + "</button>";
+    return '<p class="muted">Everyone with an account. Only admins can see this page.</p>' +
+      '<div class="card stats ppl-stats">' +
+        stat("Accounts", n.all, n.new7 + " new this week") +
+        stat("Signed in this week", n.back7, n.all ? Math.round((n.back7 / n.all) * 100) + "% of accounts" : "") +
+        stat("Google · Email", n.google + " · " + n.email, n.unconfirmed ? n.unconfirmed + " email sign-up" + (n.unconfirmed === 1 ? "" : "s") + " not confirmed yet" : "All confirmed") +
+        stat("Saved a program", n.saving, n.all ? Math.round((n.saving / n.all) * 100) + "% of accounts" : "") +
+      "</div>" +
+      '<div class="card ppl-card"><h3>Sign-ups, last 30 days <span class="muted small">(' + total30 + ")</span></h3>" + chart + "</div>" +
+      '<div class="ppl-tools"><span class="small muted">Sort by</span>' + sortBtn("recent", "Last signed in") + sortBtn("new", "Newest") + sortBtn("saved", "Most saved") +
+        '<button class="btn sm" type="button" data-adm="ppl-reload" style="margin-left:auto">Refresh</button></div>' +
+      (rows.length ? '<div class="ppl-wrap"><table class="ppl-table"><thead><tr><th>Name</th><th>Email</th><th>Signs in with</th><th>Joined</th><th>Last signed in</th><th class="num">Saved</th></tr></thead><tbody>' +
+        rows.map((p) => "<tr><td>" + (p.name ? C.esc(p.name) : '<span class="muted">No name</span>') + "</td>" +
+          "<td>" + C.esc(p.email) + (p.confirmed ? "" : ' <span class="chip">Not confirmed</span>') + "</td>" +
+          "<td>" + p.providers.map((k) => '<span class="chip">' + C.esc(METHOD[k] || k) + "</span>").join(" ") + "</td>" +
+          "<td>" + C.esc(p.created ? new Date(p.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "") + "</td>" +
+          "<td>" + C.esc(ago(p.lastSignIn)) + '</td><td class="num">' + p.saved + "</td></tr>").join("") +
+        "</tbody></table></div>" : '<p class="muted" style="margin-top:12px">No accounts yet.</p>');
+  }
+  async function loadPeople() {
+    let res = null, body = null;
+    try {
+      const { data: sess } = await C.sb.auth.getSession();
+      const token = sess && sess.session && sess.session.access_token;
+      res = await fetch("/api/people", { headers: { Authorization: "Bearer " + token } });
+      body = await res.json().catch(() => null);
+    } catch (e) { res = null; }
+    people = res && res.ok && body && Array.isArray(body.people) ? { rows: body.people }
+      : { error: (body && body.error) || "Couldn't load the list. Try again in a minute." };
+    if (tab === "people") paint();
   }
 
   // ---------- Loading ----------
@@ -453,6 +527,8 @@
     const act = b.dataset.adm;
     if (act === "export") return exportAll();
     if (act === "errors-reload") { errors = null; paint(); return loadErrors(); }
+    if (act === "ppl-reload") { people = null; paint(); return loadPeople(); }
+    if (act === "ppl-sort") { peopleSort = b.dataset.k; return paint(); }
     if (act === "ideas-reload") { ideas = null; paint(); return loadIdeas(); }
     if (act === "idea-del") {
       const id = b.dataset.id;
