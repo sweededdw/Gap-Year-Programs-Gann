@@ -10,7 +10,10 @@
     const S = { loaded: false, loading: null, off: false, failed: false, profiles: {}, members: [], interest: [], bans: {}, editing: false, formError: "", flash: "",
       groups: {}, groupsOff: false, reports: [], groupForm: false, groupError: "",
       photos: {}, photoUrl: {}, photosOff: true, strikes: 0, photoBusy: false,
-      nudgeJoined: [], scrollTo: "", hint: "", nudgeKind: "movement" };
+      nudgeJoined: [], scrollTo: "", hint: "", nudgeKind: "" };
+    // The join card's tabs: [kind in orgs.js, tab label, how the heading asks]. A kind with no orgs is left out,
+    // and with only one there are no tabs.
+    const NUDGE_KINDS = [["movement", "Youth groups", "youth group"]];
     const GROUP_KIND = { chapter: "Chapter of an organization", school: "School club", camp: "Camp", friends: "Friends", other: "Student group" };
     const RULES = ["No racism, antisemitism, xenophobia or hate toward any group of people", "No bullying, threats or harassment", "No phone numbers, addresses, links or social media", "An admin reviews every new group before other students can see it"];
     // Organizations from orgs.js, or a student group from the database ("g-" + its id).
@@ -28,7 +31,6 @@
     // data-fallback handler in app.js, which puts data-short back).
     const orgMark = (o, cls) => o.logo
       ? '<span class="' + cls + ' has-logo-img" data-short="' + esc(o.short) + '" aria-hidden="true"><img src="' + esc(o.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1"></span>'
-      : o.kind === "camp" ? '<span class="' + cls + ' camp-mark" aria-hidden="true">' + I("camp") + "</span>" // camps without a logo: a tent
       : '<span class="' + cls + '" aria-hidden="true">' + esc(o.short) + "</span>";
     const wordingMsg = (e) => (e && e.code === "23514" && /wording/i.test(e.message || "") ? "That wording isn't allowed here. Please change it." : null);
     const uid = () => ctx.userId();
@@ -372,8 +374,10 @@
       if (!showNudge()) return "";
       const inv = invited();
       const joined = S.nudgeJoined.filter(isMember).map(org).filter(Boolean);
-      // Youth groups or camps (tabs), the invited group and anything just joined first; the row scrolls with ‹ ›.
-      const kind = S.nudgeKind === "camp" ? "camp" : "movement";
+      // Youth groups (and any other kind in NUDGE_KINDS, as tabs), the invited group and anything just joined
+      // first; the row scrolls with ‹ ›.
+      const kinds = NUDGE_KINDS.filter(([k]) => ORGS.orgs.some((o) => o.kind === k));
+      const kind = (kinds.find(([k]) => k === S.nudgeKind) || kinds[0] || ["movement"])[0];
       const picks = (inv ? [org(inv)] : []).concat(joined, ORGS.orgs.filter((o) => o.kind === kind))
         .filter((o, i, a) => a.indexOf(o) === i);
       requestAnimationFrame(() => document.querySelectorAll(".gn-tiles").forEach(syncArrows));
@@ -392,13 +396,13 @@
         ? "<h2>You joined " + esc(joined.map(label).join(" and ")) + "</h2>" +
           '<p class="small muted">' + (hidden ? "Other members won't see you until you " + (me() ? "make your profile visible" : "make a profile") + ' on <a href="#/community" data-act="comm-goto" data-id="comm-profile">Community</a>. '
             : "") + '<a href="#/community/org/' + joined[0].id + '">See who else is in ' + esc(label(joined[0])) + "</a>.</p>"
-        : "<h2>Are you in a youth group or camp?</h2>" +
+        : "<h2>Are you in a " + kinds.map(([, , q]) => q).join(" or ") + "?</h2>" +
           '<p class="small muted">' + (inv ? "You were invited to join " + esc(org(inv).name) + ". " : "") +
           "Join yours to see which programs other members are looking at. Joining doesn't show you to anyone until you turn on your profile.</p>";
       return '<section class="card sec group-nudge" aria-label="Join your groups">' +
         '<div class="gn-head"><div>' + head + "</div>" +
         '<button type="button" class="gn-x" data-act="' + (joined.length ? "comm-nudge-done" : "comm-nudge-off") + '" aria-label="' + (joined.length ? "Close" : "Hide this for good") + '">' + I("x") + "</button></div>" +
-        '<div class="gn-tabs">' + tab("movement", "Youth groups") + tab("camp", "Camps") + "</div>" +
+        (kinds.length > 1 ? '<div class="gn-tabs">' + kinds.map(([k, t]) => tab(k, t)).join("") + "</div>" : "") +
         '<div class="gn-row"><button type="button" class="gn-arrow prev" data-dir="-1" aria-label="Previous" disabled>' + I("chevL") + "</button>" +
         '<div class="gn-tiles" tabindex="-1">' + picks.map(tile).join("") + "</div>" +
         '<button type="button" class="gn-arrow next" data-dir="1" aria-label="Next">' + I("chevR") + "</button></div>" +
@@ -568,7 +572,7 @@
         "</div>" +
         '<aside class="side">' +
         (n ? "" : '<div class="card"><h3>' + (o.group ? "What members are looking at" : "What " + esc(o.short) + " students are looking at") + "</h3>" + rankList(rank(ids), "None of these students have marked a program yet.") + "</div>") +
-        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + (o.kind === "camp" ? ". Check dates, grades and costs with the camp.</p>" : ". Details vary by local chapter, so check with yours.</p>") + "<div class=\"sources\">" +
+        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + ". Details vary by local chapter, so check with yours.</p>" + "<div class=\"sources\">" +
         o.sources.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>").join("") + "</div></div>") +
         "</aside></div>";
     }
@@ -632,7 +636,7 @@
         return ctx.undoToast("Got it. You can join a group any time from Community.", () => { ctx.setNudgeOff(false); ctx.render(); });
       }
       if (act === "comm-nudge-done") { S.nudgeJoined = []; clearInvite(); return ctx.render(); }
-      if (act === "comm-nudge-kind") { S.nudgeKind = id === "camp" ? "camp" : "movement"; return ctx.render(); }
+      if (act === "comm-nudge-kind") { S.nudgeKind = id; return ctx.render(); }
       // Go to a part of the Community page (the page scrolls there once it's drawn).
       if (act === "comm-goto" || act === "comm-group-start") {
         S.scrollTo = act === "comm-group-start" ? (me() ? "student-groups" : "comm-profile") : id;

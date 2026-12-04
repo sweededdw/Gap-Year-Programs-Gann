@@ -1190,8 +1190,6 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .org-joined { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--sea); color: var(--bg); font-size: 13px; }
 .org-tile.student-group { border-style: dashed; }
 .comm-kind { color: var(--gold); }
-.org-logo.camp-mark { color: var(--sea); background: color-mix(in srgb, var(--sea) 14%, var(--surface)); font-size: 22px; }
-.logo.org-logo-lg.camp-mark { color: var(--sea); background: color-mix(in srgb, var(--sea) 14%, var(--surface)); font-size: 30px; }
 /* An organization's page: ← Community on the left, ‹ previous · n of N · next › on the right. */
 .org-top { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 14px; }
 .org-top .back { margin-bottom: 0; }

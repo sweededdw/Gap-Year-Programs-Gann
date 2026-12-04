@@ -43,20 +43,17 @@ await nav(B+'/login'); await ev(`localStorage.clear(); ${Object.entries(seed).ma
 
 // --- The card on Results and Saved
 await nav(B+'/#/results'); await sleep(500);
-ok('Results shows "Are you in a youth group?"', await has('.results .group-nudge') && /Are you in a youth group or camp\?/.test(await text('.group-nudge')));
+ok('Results shows "Are you in a youth group?"', await has('.results .group-nudge') && /Are you in a youth group\?/.test(await text('.group-nudge')));
 ok('… it says joining is private until your profile is on', /doesn.t show you to anyone until you turn on your profile/.test(await text('.group-nudge')));
 const tiles = await ev(`[...document.querySelectorAll('.group-nudge .gn-tile')].map(t=>t.dataset.id)`);
 ok('… with the youth movements as tap-to-join tiles (BBYO first)', tiles[0]==='bbyo' && tiles.length >= 10 && await ev(`window.GYF_ORGS.orgs.filter(o=>o.kind==='movement').every(o=>${JSON.stringify(tiles)}.includes(o.id))`));
 ok('… plus "More organizations", "My group isn\'t listed" and "I\'m not in a group"', /More organizations/.test(await text('.gn-foot')) && /My group isn.t listed/.test(await text('.gn-foot')) && /I.m not in a group/.test(await text('.gn-foot')));
+ok('… with no tabs while youth groups are the only kind', !(await has('.gn-tabs')));
 ok('… and a close button', await has('.group-nudge .gn-x[data-act=comm-nudge-off]'));
 await shot('nudge-results');
 ok('the row has ‹ › arrows: ‹ off at the start, › pages along', await ev(`document.querySelector('.gn-arrow.prev').disabled && !document.querySelector('.gn-arrow.next').disabled`));
 await click('.gn-arrow.next', 900);
 ok('… › scrolled the row, and ‹ is on now', await ev(`document.querySelector('.gn-tiles').scrollLeft > 100 && !document.querySelector('.gn-arrow.prev').disabled`));
-await click('.gn-tab[data-id=camp]', 600);
-ok('"Camps" tab shows camp tiles (tents), "Youth groups" goes back', await ev(`document.querySelector('.gn-tab[data-id=camp]').getAttribute('aria-pressed')==='true' && [...document.querySelectorAll('.gn-tile')].length>=50 && !!document.querySelector('.gn-tile .camp-mark') && !document.querySelector('.gn-tile[data-id=bbyo]')`));
-await shot('nudge-camps');
-await click('.gn-tab[data-id=movement]', 600);
 await go('#/my-list');
 ok('Saved shows the card too', await has('.list-page .group-nudge'));
 await go('#/program/aardvark'); await sleep(400);
