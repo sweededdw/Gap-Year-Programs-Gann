@@ -20,7 +20,7 @@ ok('mission line sits right under the video, big and bold, not italic', await ev
 ok('video has controls, a poster and no autoplay', await ev('(()=>{const v=document.querySelector("video.promo-video");return v.controls && !v.autoplay && v.getAttribute("poster")==="media/promo-poster.jpg";})()'));
 ok('the old about-us text is gone', await ev('!document.querySelector(".about-hero, .about-stat, .about-card")'));
 ok('video credits sit under the video', await ev('(()=>{const c=document.querySelector(".video-credits");return !!c && /Unsplash License/.test(c.textContent) && /original score/.test(c.textContent) && /endorsed/.test(c.textContent);})()'));
-ok('one way forward on the homepage: the Find your year button', await ev('(()=>{const l=[...document.getElementById("app").querySelectorAll("button, a[href^=\'#\']")].filter(x=>!x.closest(".subtabs")); return l.length===1 && l[0].textContent==="Find your year" && l[0].getAttribute("href")==="#/start" && l[0].matches(".home-cta .btn.primary.big")})()'));
+ok('one way forward on the homepage: the Find your year button (plus the invite button)', await ev('(()=>{const l=[...document.getElementById("app").querySelectorAll("button, a[href^=\'#\']")].filter(x=>!x.closest(".subtabs") && !x.closest(".home-invite")); return l.length===1 && l[0].textContent==="Find your year" && l[0].getAttribute("href")==="#/start" && l[0].matches(".home-cta .btn.primary.big")})()'));
 ok('main buttons wear the theme\'s CTA gradient, over the solid CTA color', await ev('(()=>{const c=getComputedStyle(document.querySelector(".home-cta .btn")); return /^linear-gradient/.test(c.backgroundImage) && c.backgroundImage===getComputedStyle(document.documentElement).getPropertyValue("--grad-cta").trim().replace(/#([0-9a-f]{6})/gi,(m,h)=>"rgb("+[0,2,4].map(i=>parseInt(h.substr(i,2),16)).join(", ")+")");})()') && await ev('getComputedStyle(document.querySelector(".home-cta .btn")).backgroundColor')===await tok('--cta'));
 ok('text is set in Switzer, served from this site', await ev('document.fonts.ready.then(()=>document.fonts.check("16px Switzer") && /^"?Switzer/.test(getComputedStyle(document.body).fontFamily) && [...document.fonts].some(f=>f.family.replace(/"/g,"")==="Switzer" && f.status==="loaded"))'));
 ok('credit links open in a new tab', await ev('[...document.querySelectorAll(".video-credits a")].every(a=>a.target==="_blank" && a.rel==="noopener")'));
@@ -28,6 +28,9 @@ ok('credits heading uses the theme gold token', await ev('getComputedStyle(docum
 ok('before the quiz: Home first, then Discover', (await navOrder()).startsWith('home,discover,'));
 ok('Home is highlighted on the homepage', await ev('document.querySelector("[data-nav=home]").classList.contains("active")'));
 await shot('home-new');
+ok('"Invite your friends!" sits above the video, big', await ev(`(()=>{const i=document.querySelector(".home-invite"), v=document.querySelector(".home-video"); if(!i||!v) return false; const h=i.querySelector("h2"); return i.nextElementSibling===v && h.textContent==="Invite your friends!" && parseFloat(getComputedStyle(h).fontSize)>=30;})()`));
+await ev(`window.__copied=''; navigator.clipboard.writeText=(u)=>{ window.__copied=u; return Promise.resolve(); }; document.querySelector(".home-invite .hi-btn").click(); true`); await new Promise(r=>setTimeout(r,400));
+ok('the invite button copies the site link and says so', await ev(`window.__copied`)===encodeURI(B)+'#/' && await ev(`document.querySelector(".home-invite .hi-btn").classList.contains("copied")`));
 await ev(`localStorage.setItem("gyf:v1", JSON.stringify({saved:{aardvark:1},quiz:{v:3,done:true,step:0,answers:{deal:{},prefs:{academics:{want:4,weight:2}},field:[],city:[]}}})); location.hash="#/"; location.reload(); true`); await sleep(900);
 ok('after the quiz: Discover moves to the end of the menu', (await navOrder())==='home,finder,compare,colleges,community,discover');
 ok('after the quiz the homepage button goes to the top 3', await ev('(()=>{const a=document.querySelector(".home-cta a"); return a.textContent==="See your top 3" && a.getAttribute("href")==="#/results"})()'));
@@ -86,6 +89,7 @@ ok('Sea: logo back to the white palm', /logo-mark\.svg$/.test(await ev('document
 await shot('theme-sea');
 await pick('sunset');
 await vp(390,900); await ev('location.hash="#/"; true'); await sleep(400); await shot('home-mobile');
+ok('phone: the invite band fits, with a full-width button', await ev('(()=>{const i=document.querySelector(".home-invite"), b=i.querySelector(".hi-btn"); return i.getBoundingClientRect().right<=innerWidth && b.getBoundingClientRect().width>i.getBoundingClientRect().width*0.7 && document.documentElement.scrollWidth<=innerWidth;})()'));
 await ev('document.querySelector(".nav-toggle").click(); true'); await sleep(250);
 ok('phone: the theme switch is in the Menu panel, on screen', await ev('(()=>{const r=document.querySelector(".nav-theme .theme-switch").getBoundingClientRect();return r.right<=innerWidth && r.width>100 && getComputedStyle(document.querySelector(".topbar-tools .theme-switch")).display==="none";})()'));
 await ev('document.querySelector(".nav-theme [data-theme-pick=daylight]").click(); true'); await sleep(250);

@@ -540,7 +540,12 @@
   // don't flash and reload each time. Leaving Home pauses it (see render); it picks up from the same spot.
   let homeVideo = null;
   function renderHome() {
+    const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     $app.innerHTML =
+      // Invite friends: shares the site (the share sheet on phones, otherwise copies the link).
+      '<section class="home-invite" aria-labelledby="home-invite-h"><div class="hi-text"><h2 id="home-invite-h">Invite your friends!</h2>' +
+      "<p>A gap year is better together. Send them the site and plan yours side by side.</p></div>" +
+      shareBtn("#/", "My Israel Gap Year", touch ? "Share invite link" : "Copy invite link", "primary big hi-btn") + "</section>" +
       '<section class="home-video">' +
       '<video class="promo-video" controls playsinline preload="metadata" poster="media/promo-poster.jpg" width="1920" height="1080" aria-label="My Israel Gap Year video">' +
       '<source src="media/israel-gap-year-finder-promo.mp4" type="video/mp4"></video>' +

@@ -1221,6 +1221,13 @@ a.acct-item { color: var(--text); text-decoration: none; }
 
 /* ---------- Home: about us, in the logo's sunset gold and sea blue ---------- */
 .home-video { max-width: 1100px; margin: 4px auto 18px; }
+.home-invite { max-width: 1100px; margin: 4px auto 18px; padding: clamp(20px, 3vw, 32px) clamp(20px, 4vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 18px 28px; flex-wrap: wrap;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--border)); border-radius: var(--radius); background: linear-gradient(135deg, var(--gold-soft), var(--surface) 80%); box-shadow: var(--shadow); }
+.home-invite .hi-text { flex: 1 1 320px; min-width: 0; }
+.home-invite h2 { margin: 0 0 6px; font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: clamp(30px, 4.6vw, 48px); line-height: 1.08; letter-spacing: -0.01em; color: var(--text); }
+.home-invite p { margin: 0; font-size: clamp(15px, 1.6vw, 18px); color: var(--muted); max-width: 52ch; }
+.home-invite .hi-btn { flex: none; padding: 15px 30px; font-size: 17px; }
+@media (max-width: 560px) { .home-invite { text-align: center; justify-content: center; } .home-invite .hi-btn { width: 100%; } .home-invite p { margin: 0 auto; } }
 /* The mission line under the home video: big, bold serif */
 .home-mission { max-width: 900px; margin: 6px auto 22px; padding: 0 8px; text-align: center; font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: clamp(22px, 3.2vw, 34px); line-height: 1.25; letter-spacing: -0.005em; color: var(--text); text-wrap: balance; }
 .home-mission strong { font: inherit; }
