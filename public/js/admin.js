@@ -21,6 +21,7 @@
   let errors = null;         // rows from client_errors
   let people = null;         // People tab: { rows } from /api/people, or { error }
   let peopleSort = "recent"; // "recent" (last signed in), "new" (joined), "saved"
+  const resent = {};         // People tab: email -> "sending" | "sent" | an error message, for "Resend confirmation"
   let ideas = null;          // rows from suggestions: Home › Contact, and "We want your help!" (kind 'info')
   let commentsSub = "information"; // Comments tab: "information" or "suggestions"
   const pendingNew = {};     // new items not saved yet: "programs:<id>" -> data
@@ -368,11 +369,31 @@
         '<button class="btn sm" type="button" data-adm="ppl-reload" style="margin-left:auto">Refresh</button></div>' +
       (rows.length ? '<div class="ppl-wrap"><table class="ppl-table"><thead><tr><th>Name</th><th>Email</th><th>Signs in with</th><th>Joined</th><th>Last signed in</th><th class="num">Saved</th></tr></thead><tbody>' +
         rows.map((p) => "<tr><td>" + (p.name ? C.esc(p.name) : '<span class="muted">No name</span>') + "</td>" +
-          "<td>" + C.esc(p.email) + (p.confirmed ? "" : ' <span class="chip">Not confirmed</span>') + "</td>" +
+          "<td>" + C.esc(p.email) + (p.confirmed ? "" : ' <span class="chip">Not confirmed</span>' + resendBtn(p)) + "</td>" +
           "<td>" + p.providers.map((k) => '<span class="chip">' + C.esc(METHOD[k] || k) + "</span>").join(" ") + "</td>" +
           "<td>" + C.esc(p.created ? new Date(p.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "") + "</td>" +
           "<td>" + C.esc(ago(p.lastSignIn)) + '</td><td class="num">' + p.saved + "</td></tr>").join("") +
         "</tbody></table></div>" : '<p class="muted" style="margin-top:12px">No accounts yet.</p>');
+  }
+  // Email sign-ups that never confirmed: send them the "confirm your email" message again (api/resend-confirmation.js).
+  function resendBtn(p) {
+    if (p.providers.indexOf("email") < 0) return "";
+    const st = resent[p.email];
+    if (st === "sent") return ' <span class="chip ok">Sent again</span>';
+    return ' <button class="btn sm ppl-resend" type="button" data-adm="ppl-resend" data-email="' + C.esc(p.email) + '"' + (st === "sending" ? " disabled" : "") + ">" +
+      (st === "sending" ? "Sending…" : "Resend confirmation") + "</button>" + (st && st !== "sending" ? ' <span class="small bad-text">' + C.esc(st) + "</span>" : "");
+  }
+  async function resendConfirmation(email) {
+    resent[email] = "sending"; paint();
+    let res = null, body = null;
+    try {
+      const { data: sess } = await C.sb.auth.getSession();
+      const token = sess && sess.session && sess.session.access_token;
+      res = await fetch("/api/resend-confirmation", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+      body = await res.json().catch(() => null);
+    } catch (e) { res = null; }
+    resent[email] = res && res.ok ? "sent" : (body && body.error) || "Couldn't send it. Try again in a minute.";
+    if (tab === "people") paint();
   }
   async function loadPeople() {
     let res = null, body = null;
@@ -529,6 +550,7 @@
     if (act === "errors-reload") { errors = null; paint(); return loadErrors(); }
     if (act === "ppl-reload") { people = null; paint(); return loadPeople(); }
     if (act === "ppl-sort") { peopleSort = b.dataset.k; return paint(); }
+    if (act === "ppl-resend") return resendConfirmation(b.dataset.email);
     if (act === "ideas-reload") { ideas = null; paint(); return loadIdeas(); }
     if (act === "idea-del") {
       const id = b.dataset.id;

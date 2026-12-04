@@ -210,6 +210,9 @@ ok('people: sign-in method, unconfirmed and no-name shown', /Google/.test(await 
 await click('[data-adm="ppl-sort"][data-k="saved"]');
 ok('people: sort by most saved', (await ev(`document.querySelector('.ppl-table tbody tr td.num').textContent`))==='9');
 await shot('admin-people');
+ok('people: "Resend confirmation" only on email sign-ups that never confirmed', (await ev(`[...document.querySelectorAll('[data-adm=ppl-resend]')].map(b=>b.dataset.email).join()`))==='eli@example.com');
+await click('[data-adm=ppl-resend][data-email="eli@example.com"]', 600);
+ok('people: resending says "Sent again"', /Sent again/.test(await text('.ppl-table')) && !(await ev(`!!document.querySelector('[data-adm=ppl-resend]')`)));
 
 // --- phone ---
 await vp(390, 900);

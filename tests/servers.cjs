@@ -29,6 +29,18 @@ function serve(port, mode) {
         { name: "", email: "old@example.com", providers: ["email", "google"], created: ago(40), lastSignIn: ago(10), confirmed: true, saved: 9 },
       ] });
     }
+    if (u === "/api/resend-confirmation") {
+      if (q.method !== "POST") return json(r, 405, { error: "Use POST." });
+      if (!/^Bearer tok-/.test(q.headers.authorization || "")) return json(r, 401, { error: "Please log in again." });
+      let body = "";
+      q.on("data", (c) => (body += c));
+      q.on("end", () => {
+        let email = ""; try { email = JSON.parse(body).email; } catch (e) { /* bad body */ }
+        if (email === "eli@example.com") return json(r, 200, { sent: true, email });
+        json(r, 409, { error: "That email is already confirmed." });
+      });
+      return;
+    }
     if (u === "/api/delete-account") {
       if (q.method !== "POST") return json(r, 405, { error: "Use POST." });
       if (!/^Bearer tok-/.test(q.headers.authorization || "")) return json(r, 401, { error: "Please log in again, then try once more." });

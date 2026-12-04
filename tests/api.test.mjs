@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const config = require("../api/config.js");
 const deleteAccount = require("../api/delete-account.js");
 const people = require("../api/people.js");
+const resend = require("../api/resend-confirmation.js");
 
 const ENV = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_ANON_KEY", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY", "TURNSTILE_SITE_KEY"];
 function env(vals) { ENV.forEach((k) => delete process.env[k]); Object.assign(process.env, vals); }
@@ -352,4 +353,53 @@ test("people: admins get every account with sign-in method, dates and saved coun
   const [g, e] = r.json.people;
   assert.deepEqual([g.name, g.providers, g.saved, g.confirmed], ["Gal Google", ["google"], 3, true]);
   assert.deepEqual([e.name, e.providers, e.saved, e.confirmed, e.lastSignIn], ["Eli Email", ["email"], 0, false, null]);
+});
+
+// ---- /api/resend-confirmation (admin page › People › "Resend confirmation") ----
+async function post(handler, body, headers = { authorization: "Bearer tok" }) {
+  const res = { statusCode: 200, headers: {}, body: "", setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b || ""; } };
+  await handler({ method: "POST", headers, body }, res);
+  return { status: res.statusCode, json: res.body ? JSON.parse(res.body) : null };
+}
+const resendRoutes = (admin, resendStatus = 200) => (url, opts) => {
+  if (url.endsWith("/auth/v1/resend")) return { status: resendStatus, body: resendStatus === 200 ? {} : { msg: "email rate limit exceeded" } };
+  return peopleRoutes(admin)(url, opts);
+};
+test("resend: POST only, 503 without the secret key, 401 without a token, 400 for a bad email", async () => {
+  env({ ...BASE, ...SECRET });
+  assert.equal((await call(resend)).status, 405);
+  env(BASE);
+  assert.equal((await post(resend, { email: "e@example.com" })).status, 503);
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(resendRoutes(true));
+  assert.equal((await post(resend, { email: "e@example.com" }, {})).status, 401);
+  assert.equal((await post(resend, { email: "not an email" })).status, 400);
+  assert.equal(calls.length, 0);
+});
+test("resend: students who aren't admins can't send anything", async () => {
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(resendRoutes(false));
+  assert.equal((await post(resend, { email: "e@example.com" })).status, 403);
+  assert.ok(!calls.some((c) => /\/resend|admin\/users/.test(c.url)));
+});
+test("resend: sends to an unconfirmed email account, with the secret key and the site's login page", async () => {
+  env({ ...BASE, ...SECRET });
+  const sent = [];
+  const calls = fakeFetch((url, opts) => { if (url.endsWith("/auth/v1/resend")) sent.push(JSON.parse(opts.body)); return resendRoutes(true)(url, opts); });
+  const r = await post(resend, JSON.stringify({ email: " E@Example.com " }));
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { sent: true, email: "e@example.com" });
+  assert.deepEqual(sent, [{ type: "signup", email: "e@example.com", options: { email_redirect_to: "https://www.myisraelgapyear.com/login" } }]);
+  assert.equal(calls.find((c) => c.url.endsWith("/auth/v1/resend")).headers.apikey, "sb_secret_s");
+});
+test("resend: refuses confirmed and unknown accounts; reports Supabase's email limit", async () => {
+  env({ ...BASE, ...SECRET });
+  let calls = fakeFetch(resendRoutes(true));
+  assert.equal((await post(resend, { email: "g@example.com" })).status, 409);
+  assert.equal((await post(resend, { email: "nobody@example.com" })).status, 404);
+  assert.ok(!calls.some((c) => c.url.endsWith("/auth/v1/resend")));
+  calls = fakeFetch(resendRoutes(true, 429));
+  const r = await post(resend, { email: "e@example.com" });
+  assert.equal(r.status, 429);
+  assert.match(r.json.error, /email limit/);
 });
