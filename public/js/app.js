@@ -190,7 +190,10 @@
   const box = () => (demo ? sessionStorage : localStorage);
   // Guests browse without an account; their list stays in this browser (under the plain key) until they sign up.
   const GUEST_KEY = "gyf:guest";
+  // Guest mode is switched off unless /api/config says guestMode (GUEST_MODE=on in Vercel); the code stays for later.
+  const guestModeOn = () => !!(window.GYF_CONFIG && window.GYF_CONFIG.guestMode);
   const isGuest = () => {
+    if (!guestModeOn()) return false;
     if (/[?&]guest=1\b/.test(location.search)) { try { localStorage.setItem(GUEST_KEY, "1"); } catch (e) { /* this visit only */ } return true; }
     try { return localStorage.getItem(GUEST_KEY) === "1"; } catch (e) { return false; }
   };

@@ -29,6 +29,8 @@ module.exports = (req, res) => {
       accountDeletion: !!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY),
       turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null,
       // Deadline emails (api/cron/emails.js). The key's name is matched in any letter case (e.g. Resend_API_Key).
+      // "Continue as a guest" (browse without an account). Off unless GUEST_MODE is set to "on".
+      guestMode: String(process.env.GUEST_MODE || "").toLowerCase() === "on",
       emails: !!Object.keys(process.env).find((k) => k.toUpperCase() === "RESEND_API_KEY" && process.env[k]),
     })
   );

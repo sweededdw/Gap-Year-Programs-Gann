@@ -117,7 +117,28 @@ ok('after deleting the account, back to the first-visit screen', /Find your gap 
 const stub = await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const f=window.fetch; window.fetch=function(u,o){ if(String(u).indexOf("/auth/v1/settings")>=0) return Promise.resolve(new Response(JSON.stringify({external:{email:true,google:true,apple:false}}),{status:200,headers:{"Content-Type":"application/json"}})); return f.apply(this,arguments); };})();`});
 await ev('localStorage.clear(); true'); await nav(B+'/login'); await sleep(300);
 ok('Google switched on: a Continue with Google button, and no Apple', await shown('.auth-provider.p-google') && /Continue with Google/.test(await txt('.auth-provider.p-google')) && !(await ev('!!document.querySelector(".auth-provider.p-apple")')));
+await ev('document.querySelector(".auth-choices [data-mode=login]").click(); true'); await sleep(400);
+ok('Google is also on the Log in screen, above the form, with "or" between', await shown('.auth-provider.p-google') && await shown('#providers-or') && await ev('document.getElementById("providers").getBoundingClientRect().bottom <= document.getElementById("auth-form").getBoundingClientRect().top'));
+await shot('login-google');
+await ev('document.querySelector("#auth-form [data-mode=signup]").click(); true'); await sleep(400);
+ok('and on Sign up', await shown('.auth-provider.p-google') && await shown('#providers-or'));
+await ev('document.querySelector("#auth-form [data-mode=login]").click(); true'); await sleep(200);
+await ev('document.querySelector("[data-mode=forgot]").click(); true'); await sleep(400);
+ok('but not on Forgot password', !(await shown('.auth-provider.p-google')) && !(await shown('#providers-or')));
+await ev('localStorage.setItem("gyf:has-account","1"); true'); await nav(B+'/login'); await sleep(300);
+ok('a returning user (straight to Log in) sees Google too', /^Log in$/.test(await txt('#title')) && await shown('.auth-provider.p-google'));
+await ev('localStorage.clear(); true');
 await cmd('Page.removeScriptToEvaluateOnNewDocument',{identifier:stub.result.identifier});
+
+// ---- Guest mode off (as on the live site) ----
+const BN = 'http://localhost:3127';
+await nav(BN+'/login'); await ev('localStorage.clear(); true'); await nav(BN+'/login');
+ok('guest mode off: no "Continue as a guest"', !(await shown('#guest')) && await shown('.auth-choices [data-mode=signup]'));
+await nav(BN+'/?guest=1'); await sleep(400);
+ok('guest mode off: ?guest=1 still goes to the login page', await ev('location.pathname')==='/login');
+await ev('localStorage.setItem("gyf:guest","1"); true'); await nav(BN+'/'); await sleep(400);
+ok('guest mode off: a former guest goes to the login page and is told their list comes along', await ev('location.pathname')==='/login' && /saved as a guest comes with you/.test(await txt('#msg')) && !(await shown('#guest')));
+await ev('localStorage.clear(); true');
 
 // ---- Phone ----
 await vp(390,844); await nav(B+'/login'); await sleep(300);

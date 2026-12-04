@@ -22,7 +22,7 @@
     forgot: { title: "Reset your password", sub: "Enter your email and we'll send you a link to choose a new password.", button: "Send reset link", pw: "", auto: "" },
     reset: { title: "Choose a new password", sub: "Pick a new password for your account.", button: "Save new password", pw: "New password (at least 8 characters)", auto: "new-password" },
   };
-  // First visit: a short choice (email, guest, log in). Someone who has logged in on this device before goes
+  // First visit: a short choice (Google, email, log in; guest too when guest mode is on). Someone who has logged in on this device before goes
   // straight to Log in. ?mode=signup and ?mode=login open that form.
   const KNOWN = "gyf:has-account";
   const known = () => { try { return localStorage.getItem(KNOWN) === "1"; } catch (e) { return false; } };
@@ -73,6 +73,12 @@
     document.querySelectorAll("[data-show]").forEach((el) => {
       el.hidden = el.dataset.show.split(" ").indexOf(m) < 0;
     });
+    // The Google / Apple buttons sit above the email form on Log in and Sign up, with "or" between them.
+    const box = $("providers");
+    if (box.children.length) {
+      box.hidden = ["start", "login", "signup"].indexOf(m) < 0;
+      $("providers-or").hidden = ["login", "signup"].indexOf(m) < 0;
+    }
     document.title = (c.doc || c.title) + " · My Israel Gap Year";
     document.body.dataset.mode = m; // the photo shrinks on phones once a form is open
     if (!keepMessage) hideMsg();
@@ -83,7 +89,7 @@
     const items = [];
     Array.prototype.forEach.call(document.querySelector(".sheet-inner").children, (el) => {
       if (el.hidden) return;
-      if (el.matches(".auth-form, .auth-choices")) Array.prototype.forEach.call(el.children, (c) => { if (!c.hidden) items.push(c); });
+      if (el.matches(".auth-form, .auth-choices, .auth-providers")) Array.prototype.forEach.call(el.children, (c) => { if (!c.hidden) items.push(c); });
       else items.push(el);
     });
     items.forEach((el, i) => { el.classList.remove("rise"); el.style.setProperty("--i", i); });
@@ -178,7 +184,7 @@
       });
       box.appendChild(b);
     });
-    if (box.children.length) { box.hidden = false; if (mode === "start") riseIn(); }
+    if (box.children.length) setMode(mode, true);
   }
 
   form.addEventListener("submit", async (e) => {
@@ -235,6 +241,15 @@
   });
 
   // Continue as a guest: the site works without an account; the list stays in this browser.
+  // Shown only when guest mode is on (GYF_CONFIG.guestMode, from GUEST_MODE in Vercel).
+  function setupGuest(cfg) {
+    const box = document.querySelector(".auth-guest");
+    if (cfg && cfg.guestMode) { box.dataset.show = "start"; box.hidden = mode !== "start"; return; }
+    // Guest mode is off: someone who browsed as a guest before is asked to make an account, and keeps their list.
+    let was = false;
+    try { was = localStorage.getItem("gyf:guest") === "1"; } catch (e) { /* ignore */ }
+    if (was && mode === "start" && !linkError) show("ok", "Make a free account to keep going. Anything you saved as a guest comes with you.");
+  }
   $("guest").addEventListener("click", () => {
     try { localStorage.setItem("gyf:guest", "1"); } catch (e) { /* the ?guest=1 below still works for this visit */ }
     location.replace("/?guest=1");
@@ -256,6 +271,7 @@
       return;
     }
     setupCaptcha(window.GYF_CONFIG && window.GYF_CONFIG.turnstileSiteKey);
+    setupGuest(window.GYF_CONFIG);
     setupProviders(window.GYF_CONFIG);
     if (query.get("deleted") === "1") show("ok", "Your account and everything saved in it were deleted.");
     sb.auth.onAuthStateChange((event) => {
