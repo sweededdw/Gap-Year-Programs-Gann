@@ -41,7 +41,8 @@ await nav(B+'/#/community');
 
 ok('nav has Community and it is active', await ev(`document.querySelector('[data-nav=community]').classList.contains('active')`));
 ok('Community page lists every organization', await ev(`document.querySelectorAll('.org-tile').length`) === await ev(`window.GYF_ORGS.orgs.length`) && await ev(`window.GYF_ORGS.orgs.length`) >= 19);
-ok('organizations are grouped by kind', await ev(`document.querySelectorAll('.comm-kind').length`) === 5);
+ok('organizations are grouped by kind (youth movements, camps, ...)', await ev(`document.querySelectorAll('.comm-kind').length`) === 6 && /Camps/.test(await ev(`[...document.querySelectorAll('.comm-kind')].map(h=>h.textContent).join()`)));
+ok('camps: 50+ US camps, each with its FJC page as the source and a tent when there\'s no logo', await ev(`(()=>{const c=window.GYF_ORGS.orgs.filter(o=>o.kind==='camp'); return c.length>=50 && c.filter(o=>o.id!=='ramah').every(o=>o.sources.some(u=>u.startsWith('https://jewishcamp.org/camp/')) && o.asOf) && !!document.querySelector('.org-grid[data-kind=camp] .org-tile .camp-mark svg');})()`));
 ok('every organization has a website and at least one source', await ev(`window.GYF_ORGS.orgs.every(o=>/^https:\\/\\//.test(o.website) && o.sources.length && o.sources.every(u=>/^https:\\/\\//.test(u)))`));
 // Linked ids must exist in the data file (a program can be off the site, e.g. mechinot for now, and is then skipped on the page)
 ok('linked gap years all exist', await ev(`fetch("/js/data.js").then(r=>r.text()).then(src=>window.GYF_ORGS.orgs.every(o=>o.programs.every(id=>src.includes('id: "'+id+'"'))))`));
@@ -89,6 +90,13 @@ ok('org page: students list has Maya and you', /Students \(2\)/.test(t) && /Maya
 ok('org page: what BBYO students are looking at -> Aardvark', /What BBYO students are looking at/.test(t) && (await ev(`document.querySelector('.comm-rank li').innerText`)).includes('Aardvark'));
 ok('org page: sources and official website', await ev(`!!document.querySelector('.sources a') && [...document.querySelectorAll('.actions a')].some(a=>a.href.startsWith('https://bbyo.org'))`));
 await shot('comm-org');
+const pagerTxt = await ev(`(document.querySelector('.org-pager .op-where')||{}).textContent||''`);
+ok('org page: ‹ › arrows with "Youth movements · n of N"', /^Youth movements · \d+ of \d+$/.test(pagerTxt) && await ev(`!!document.querySelector('.org-pager .org-prev') && !!document.querySelector('.org-pager .org-next')`));
+const nextId = await ev(`document.querySelector('.org-pager .org-next').getAttribute('href')`);
+await ev(`document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); true`); await sleep(500);
+ok('the → key goes to the next one, ← comes back', await ev(`location.hash`)===nextId && (await ev(`document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true})), new Promise(r=>setTimeout(()=>r(location.hash),500))`))==='#/community/org/bbyo');
+await go('#/community/org/camp-morasha'); await shot('org-camp');
+ok('a camp page: name, Modern Orthodox, FJC source, "Camps · n of N"', /Camp Morasha/.test(await text()) && /Modern Orthodox/.test(await text()) && await ev(`[...document.querySelectorAll('.sources a')].some(a=>a.href==='https://jewishcamp.org/camp/camp-morasha/')`) && /^Camps · \d+ of \d+$/.test(await ev(`document.querySelector('.org-pager .op-where').textContent`)));
 await go('#/community/org/usy');
 ok('USY page links Nativ (the gap year USY runs)', /Gap years run by USY/.test(await text()) && await ev(`!!document.querySelector('a[href="#/program/nativ"]')`));
 await go('#/community/org/not-a-real-org');

@@ -10,7 +10,7 @@
     const S = { loaded: false, loading: null, off: false, failed: false, profiles: {}, members: [], interest: [], bans: {}, editing: false, formError: "", flash: "",
       groups: {}, groupsOff: false, reports: [], groupForm: false, groupError: "",
       photos: {}, photoUrl: {}, photosOff: true, strikes: 0, photoBusy: false,
-      nudgeJoined: [], scrollTo: "", hint: "" };
+      nudgeJoined: [], scrollTo: "", hint: "", nudgeKind: "movement" };
     const GROUP_KIND = { chapter: "Chapter of an organization", school: "School club", camp: "Camp", friends: "Friends", other: "Student group" };
     const RULES = ["No racism, antisemitism, xenophobia or hate toward any group of people", "No bullying, threats or harassment", "No phone numbers, addresses, links or social media", "An admin reviews every new group before other students can see it"];
     // Organizations from orgs.js, or a student group from the database ("g-" + its id).
@@ -28,6 +28,7 @@
     // data-fallback handler in app.js, which puts data-short back).
     const orgMark = (o, cls) => o.logo
       ? '<span class="' + cls + ' has-logo-img" data-short="' + esc(o.short) + '" aria-hidden="true"><img src="' + esc(o.logo) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="1"></span>'
+      : o.kind === "camp" ? '<span class="' + cls + ' camp-mark" aria-hidden="true">' + I("camp") + "</span>" // camps without a logo: a tent
       : '<span class="' + cls + '" aria-hidden="true">' + esc(o.short) + "</span>";
     const wordingMsg = (e) => (e && e.code === "23514" && /wording/i.test(e.message || "") ? "That wording isn't allowed here. Please change it." : null);
     const uid = () => ctx.userId();
@@ -184,6 +185,33 @@
       ctx.banner("");
       ctx.render();
     }
+    // The join card's ‹ › arrows scroll its row of tiles by about a screenful; they grey out at either end.
+    const reduceMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function syncArrows(row) {
+      const box = row && row.closest(".gn-row");
+      if (!box) return;
+      const max = row.scrollWidth - row.clientWidth - 6;
+      box.querySelector(".gn-arrow.prev").disabled = row.scrollLeft <= 6; // (scroll-snap can rest a few px in)
+      box.querySelector(".gn-arrow.next").disabled = row.scrollLeft >= max;
+      box.classList.toggle("fits", max <= 0);
+    }
+    document.addEventListener("click", (e) => {
+      const b = e.target && e.target.closest ? e.target.closest(".gn-arrow") : null;
+      if (!b) return;
+      const row = b.parentNode.querySelector(".gn-tiles");
+      row.scrollBy({ left: +b.dataset.dir * Math.max(120, row.clientWidth - 120), behavior: reduceMotion() ? "auto" : "smooth" });
+    });
+    document.addEventListener("scroll", (e) => { if (e.target && e.target.classList && e.target.classList.contains("gn-tiles")) syncArrows(e.target); }, true);
+    window.addEventListener("resize", () => document.querySelectorAll(".gn-tiles").forEach(syncArrows));
+    // On an organization's page, the keyboard's ← and → go to the previous and next one.
+    document.addEventListener("keydown", (e) => {
+      if ((e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!ctx.isView("community") || !/^#\/community\/org\//.test(location.hash)) return;
+      const t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(t.tagName))) return;
+      const a = document.querySelector(e.key === "ArrowLeft" ? ".org-pager .org-prev" : ".org-pager .org-next");
+      if (a) { e.preventDefault(); location.hash = a.getAttribute("href"); }
+    });
     document.addEventListener("change", (e) => {
       const inp = e.target && e.target.closest ? e.target.closest(".photo-input") : null;
       if (!inp || !inp.files || !inp.files[0]) return;
@@ -344,8 +372,12 @@
       if (!showNudge()) return "";
       const inv = invited();
       const joined = S.nudgeJoined.filter(isMember).map(org).filter(Boolean);
-      const picks = (inv ? [org(inv)] : []).concat(joined, ORGS.orgs.filter((o) => o.kind === "movement"))
-        .filter((o, i, a) => a.indexOf(o) === i).slice(0, 14);
+      // Youth groups or camps (tabs), the invited group and anything just joined first; the row scrolls with ‹ ›.
+      const kind = S.nudgeKind === "camp" ? "camp" : "movement";
+      const picks = (inv ? [org(inv)] : []).concat(joined, ORGS.orgs.filter((o) => o.kind === kind))
+        .filter((o, i, a) => a.indexOf(o) === i);
+      requestAnimationFrame(() => document.querySelectorAll(".gn-tiles").forEach(syncArrows));
+      const tab = (k, t) => '<button type="button" class="gn-tab' + (kind === k ? " on" : "") + '" data-act="comm-nudge-kind" data-id="' + k + '" aria-pressed="' + (kind === k) + '">' + t + "</button>";
       // The name without its long tail: "Bnei Akiva of the US & Canada" -> "Bnei Akiva", "USY (United ...)" -> "USY".
       const tileName = (o) => o.group ? o.name : o.name.replace(/\s*\([^)]*\)$/, "").replace(/ (of the US & Canada|North America)$/, "");
       const tile = (o) => {
@@ -360,13 +392,16 @@
         ? "<h2>You joined " + esc(joined.map(label).join(" and ")) + "</h2>" +
           '<p class="small muted">' + (hidden ? "Other members won't see you until you " + (me() ? "make your profile visible" : "make a profile") + ' on <a href="#/community" data-act="comm-goto" data-id="comm-profile">Community</a>. '
             : "") + '<a href="#/community/org/' + joined[0].id + '">See who else is in ' + esc(label(joined[0])) + "</a>.</p>"
-        : "<h2>Are you in a youth group?</h2>" +
+        : "<h2>Are you in a youth group or camp?</h2>" +
           '<p class="small muted">' + (inv ? "You were invited to join " + esc(org(inv).name) + ". " : "") +
           "Join yours to see which programs other members are looking at. Joining doesn't show you to anyone until you turn on your profile.</p>";
       return '<section class="card sec group-nudge" aria-label="Join your groups">' +
         '<div class="gn-head"><div>' + head + "</div>" +
         '<button type="button" class="gn-x" data-act="' + (joined.length ? "comm-nudge-done" : "comm-nudge-off") + '" aria-label="' + (joined.length ? "Close" : "Hide this for good") + '">' + I("x") + "</button></div>" +
-        '<div class="gn-tiles">' + picks.map(tile).join("") + "</div>" +
+        '<div class="gn-tabs">' + tab("movement", "Youth groups") + tab("camp", "Camps") + "</div>" +
+        '<div class="gn-row"><button type="button" class="gn-arrow prev" data-dir="-1" aria-label="Previous" disabled>' + I("chevL") + "</button>" +
+        '<div class="gn-tiles" tabindex="-1">' + picks.map(tile).join("") + "</div>" +
+        '<button type="button" class="gn-arrow next" data-dir="1" aria-label="Next">' + I("chevR") + "</button></div>" +
         '<div class="gn-foot">' +
         '<button type="button" class="btn ghost sm" data-act="comm-goto" data-id="orgs">More organizations</button>' +
         '<button type="button" class="btn ghost sm" data-act="comm-group-start">My group isn\'t listed</button>' +
@@ -491,12 +526,28 @@
         if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
       }
     }
+    // The organizations in the same section as o (or the student groups), in page order: for the ‹ › arrows.
+    function siblings(o) {
+      if (o.group) return Object.keys(S.groups).map((id) => org("g-" + id)).filter((x) => x.group.status === "approved" || x.group.created_by === uid())
+        .sort((a, b) => (b.group.created_by === uid()) - (a.group.created_by === uid()) || membersOf(b.id).length - membersOf(a.id).length || a.name.localeCompare(b.name));
+      return ORGS.orgs.filter((x) => x.kind === o.kind);
+    }
+    function pager(o) {
+      const list = siblings(o), i = list.findIndex((x) => x.id === o.id);
+      if (i < 0 || list.length < 2) return "";
+      const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
+      const section = o.group ? "Student groups" : ORGS.kinds[o.kind] || "";
+      return '<nav class="org-pager" aria-label="' + esc(section) + '">' +
+        '<a class="btn sm org-prev" href="#/community/org/' + prev.id + '" aria-label="Previous: ' + esc(prev.name) + '">' + I("chevL") + '<span class="op-name">' + esc(label(prev)) + "</span></a>" +
+        '<span class="op-where small muted">' + esc(section) + " · " + (i + 1) + " of " + list.length + "</span>" +
+        '<a class="btn sm org-next" href="#/community/org/' + next.id + '" aria-label="Next: ' + esc(next.name) + '"><span class="op-name">' + esc(label(next)) + "</span>" + I("chevR") + "</a></nav>";
+    }
     function renderOrg($app, o) {
       const n = notice();
       const ids = n ? [] : membersOf(o.id);
       const progs = (o.programs || []).map((id) => byId[id]).filter(Boolean);
       $app.innerHTML =
-        '<a class="back" href="#/community">← Community</a>' +
+        '<div class="org-top"><a class="back" href="#/community">← Community</a>' + pager(o) + "</div>" +
         '<header class="card school-head">' + orgMark(o, "logo org-logo-lg") + '<div class="info"><h1>' + esc(o.name) + "</h1>" +
         '<p class="muted">' + esc([o.group ? "Student group" : "", o.community, o.parent ? "part of " + o.parent.name : "", o.grades].filter(Boolean).join(" · ")) + "</p>" +
         (o.group && o.group.status !== "approved" ? STATUS_CHIP[o.group.status] || "" : "") + (o.blurb ? "<p>" + esc(o.blurb) + "</p>" : "") +
@@ -517,7 +568,7 @@
         "</div>" +
         '<aside class="side">' +
         (n ? "" : '<div class="card"><h3>' + (o.group ? "What members are looking at" : "What " + esc(o.short) + " students are looking at") + "</h3>" + rankList(rank(ids), "None of these students have marked a program yet.") + "</div>") +
-        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(ORGS.asOf)) + ". Details vary by local chapter, so check with yours.</p><div class=\"sources\">" +
+        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + (o.kind === "camp" ? ". Check dates, grades and costs with the camp.</p>" : ". Details vary by local chapter, so check with yours.</p>") + "<div class=\"sources\">" +
         o.sources.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>").join("") + "</div></div>") +
         "</aside></div>";
     }
@@ -581,6 +632,7 @@
         return ctx.undoToast("Got it. You can join a group any time from Community.", () => { ctx.setNudgeOff(false); ctx.render(); });
       }
       if (act === "comm-nudge-done") { S.nudgeJoined = []; clearInvite(); return ctx.render(); }
+      if (act === "comm-nudge-kind") { S.nudgeKind = id === "camp" ? "camp" : "movement"; return ctx.render(); }
       // Go to a part of the Community page (the page scrolls there once it's drawn).
       if (act === "comm-goto" || act === "comm-group-start") {
         S.scrollTo = act === "comm-group-start" ? (me() ? "student-groups" : "comm-profile") : id;
