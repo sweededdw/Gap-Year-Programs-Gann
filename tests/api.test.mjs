@@ -13,15 +13,15 @@ function env(vals) { ENV.forEach((k) => delete process.env[k]); Object.assign(pr
 const BASE = { NEXT_PUBLIC_SUPABASE_URL: "https://abc.supabase.co/", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x" };
 const USER = "0b6c7d1e-1111-4222-8333-944455556666";
 
-async function call(handler, { method = "GET", headers = {} } = {}) {
+async function call(handler, { method = "GET", headers = {}, url } = {}) {
   const res = { statusCode: 200, headers: {}, body: "", setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b) { this.body = b || ""; } };
-  await handler({ method, headers }, res);
+  await handler({ method, headers, url }, res);
   return { status: res.statusCode, headers: res.headers, json: res.body ? JSON.parse(res.body) : null };
 }
 function fakeFetch(routes) {
   const calls = [];
   globalThis.fetch = async (url, opts = {}) => {
-    calls.push({ url, method: opts.method || "GET", headers: opts.headers || {} });
+    calls.push({ url, method: opts.method || "GET", headers: opts.headers || {}, body: opts.body });
     const r = routes(url, opts);
     return { ok: r.status < 300, status: r.status, json: async () => r.body };
   };
@@ -321,8 +321,11 @@ const peopleRoutes = (admin) => (url, opts) => {
     { id: "u2", email: "e@example.com", created_at: "2026-12-02T10:00:00Z", last_sign_in_at: null, user_metadata: { name: "Eli Email" }, app_metadata: { provider: "email", providers: ["email"] } },
   ] } };
   if (url.includes("/rest/v1/gap_year_trackers")) return { status: 200, body: [{ user_id: "u1", updated_at: "2026-12-03T10:00:00Z", saved: { a: 1, b: 1, c: 1 } }] };
+  if (url.endsWith("/rest/v1/rpc/visit_stats")) return visitStats;
   return { status: 404, body: null };
 };
+let visitStats = { status: 200, body: { since: "2026-12-01T00:00:00Z", visits: 9, visitors: 5, withAccount: 2, visitors7: 4, withAccount7: 2,
+  days: [{ d: "2026-12-06", v: 3, a: 1 }], users: { u1: { visits: 4, last: "2026-12-06T10:00:00Z" } }, logins: { u1: 2 } } };
 test("people: GET only, and 503 until the secret key is set", async () => {
   env({ ...BASE, ...SECRET });
   assert.equal((await call(people, { method: "POST" })).status, 405);
@@ -353,6 +356,31 @@ test("people: admins get every account with sign-in method, dates and saved coun
   const [g, e] = r.json.people;
   assert.deepEqual([g.name, g.providers, g.saved, g.confirmed], ["Gal Google", ["google"], 3, true]);
   assert.deepEqual([e.name, e.providers, e.saved, e.confirmed, e.lastSignIn], ["Eli Email", ["email"], 0, false, null]);
+});
+test("people: visit counts per account and visitors vs accounts, asked as the admin in their time zone", async () => {
+  env({ ...BASE, ...SECRET });
+  const calls = fakeFetch(peopleRoutes(true));
+  const r = await call(people, { url: "/api/people?tz=America%2FNew_York", headers: { authorization: "Bearer tok" } });
+  assert.equal(r.status, 200);
+  const vs = calls.find((c) => c.url.endsWith("/rpc/visit_stats"));
+  assert.equal(vs.headers.Authorization, "Bearer tok"); // visit_stats() checks is_admin() as the asker
+  assert.deepEqual(JSON.parse(vs.body), { tz: "America/New_York" });
+  const [g, e] = r.json.people;
+  assert.deepEqual([g.visits, g.logins, e.visits, e.logins], [4, 2, 0, 0]);
+  assert.deepEqual([r.json.traffic.visitors, r.json.traffic.withAccount, r.json.traffic.visits, r.json.traffic.days.length], [5, 2, 9, 1]);
+  assert.ok(!("users" in r.json.traffic));
+});
+test("people: before migration 0013, visit counts are null and the list still works", async () => {
+  env({ ...BASE, ...SECRET });
+  const keep = visitStats;
+  visitStats = { status: 404, body: { code: "PGRST202" } };
+  try {
+    fakeFetch(peopleRoutes(true));
+    const r = await call(people, { url: "/api/people?tz=bad tz;drop", headers: { authorization: "Bearer tok" } });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.traffic, null);
+    assert.deepEqual([r.json.people[0].visits, r.json.people[0].logins, r.json.people[0].saved], [null, null, 3]);
+  } finally { visitStats = keep; }
 });
 
 // ---- /api/resend-confirmation (admin page › People › "Resend confirmation") ----

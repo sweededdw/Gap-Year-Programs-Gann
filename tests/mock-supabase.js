@@ -309,7 +309,8 @@ window.supabase = { createClient: function () {
     auth,
     storage,
     from: (name) => (name === 'gap_year_trackers' ? trackers() : table(name)),
-    async rpc(fn) {
+    async rpc(fn, args) {
+      if (fn === 'log_visit') { LS.setItem('mock:visits', JSON.stringify([...JSON.parse(LS.getItem('mock:visits') || '[]'), (args && args.p_visitor) || ''])); return { data: null, error: null }; }
       if (fn !== 'is_admin') return { data: null, error: { message: 'unknown function ' + fn } };
       if (LS.getItem('mock:notable')) return { data: null, error: { code: 'PGRST202', message: 'function not found' } };
       return { data: !!LS.getItem('mock:admin'), error: null };

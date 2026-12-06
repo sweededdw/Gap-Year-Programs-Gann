@@ -24,10 +24,11 @@ function serve(port, mode) {
       if (!/^Bearer tok-/.test(q.headers.authorization || "")) return json(r, 401, { error: "Please log in again." });
       const ago = (d) => new Date(Date.now() - d * 86400000).toISOString();
       return json(r, 200, { people: [
-        { name: "Gal Google", email: "gal@example.com", providers: ["google"], created: ago(2), lastSignIn: ago(0), confirmed: true, saved: 4 },
-        { name: "Eli Email", email: "eli@example.com", providers: ["email"], created: ago(1), lastSignIn: null, confirmed: false, saved: 0 },
-        { name: "", email: "old@example.com", providers: ["email", "google"], created: ago(40), lastSignIn: ago(10), confirmed: true, saved: 9 },
-      ] });
+        { name: "Gal Google", email: "gal@example.com", providers: ["google"], created: ago(2), lastSignIn: ago(0), confirmed: true, saved: 4, visits: 3, logins: 1 },
+        { name: "Eli Email", email: "eli@example.com", providers: ["email"], created: ago(1), lastSignIn: null, confirmed: false, saved: 0, visits: 0, logins: 0 },
+        { name: "", email: "old@example.com", providers: ["email", "google"], created: ago(40), lastSignIn: ago(10), confirmed: true, saved: 9, visits: 12, logins: 5 },
+      ], traffic: { since: ago(20), visits: 40, visitors: 10, withAccount: 3, visitors7: 6, withAccount7: 2,
+        days: Array.from({ length: 30 }, (_, i) => ({ d: ago(29 - i).slice(0, 10), v: i === 29 ? 4 : i === 20 ? 2 : 0, a: i === 29 ? 1 : 0 })) } });
     }
     if (u === "/api/resend-confirmation") {
       if (q.method !== "POST") return json(r, 405, { error: "Use POST." });

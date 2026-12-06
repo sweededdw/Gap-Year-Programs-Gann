@@ -20,7 +20,7 @@
   let history = null;        // earlier versions of the open item
   let errors = null;         // rows from client_errors
   let people = null;         // People tab: { rows } from /api/people, or { error }
-  let peopleSort = "recent"; // "recent" (last signed in), "new" (joined), "saved"
+  let peopleSort = "recent"; // "recent" (last signed in), "new" (joined), "saved", "visits"
   const resent = {};         // People tab: email -> "sending" | "sent" | an error message, for "Resend confirmation"
   let ideas = null;          // rows from suggestions: Home › Contact, and "We want your help!" (kind 'info')
   let commentsSub = "information"; // Comments tab: "information" or "suggestions"
@@ -354,26 +354,57 @@
       '</div><div class="ppl-axis small muted"><span>' + C.esc(label(days[0].d)) + "</span><span>" + C.esc(label(days[15].d)) + "</span><span>Today</span></div>";
     const order = { recent: (a, b) => (Date.parse(b.lastSignIn) || 0) - (Date.parse(a.lastSignIn) || 0),
       new: (a, b) => (Date.parse(b.created) || 0) - (Date.parse(a.created) || 0),
-      saved: (a, b) => b.saved - a.saved || (Date.parse(b.lastSignIn) || 0) - (Date.parse(a.lastSignIn) || 0) };
+      saved: (a, b) => b.saved - a.saved || (Date.parse(b.lastSignIn) || 0) - (Date.parse(a.lastSignIn) || 0),
+      visits: (a, b) => (b.visits || 0) - (a.visits || 0) || (b.logins || 0) - (a.logins || 0) || (Date.parse(b.lastSignIn) || 0) - (Date.parse(a.lastSignIn) || 0) };
+    const hasVisits = P.some((p) => p.visits != null), hasLogins = P.some((p) => p.logins != null);
+    const numCell = (v) => '<td class="num">' + (v == null ? '<span class="muted">–</span>' : v) + "</td>";
     const rows = P.slice().sort(order[peopleSort]);
     const sortBtn = (k, t) => '<button class="btn sm' + (peopleSort === k ? " primary" : "") + '" type="button" data-adm="ppl-sort" data-k="' + k + '" aria-pressed="' + (peopleSort === k) + '">' + t + "</button>";
-    return '<p class="muted">Everyone with an account. Only admins can see this page.</p>' +
+    return '<p class="muted">Everyone with an account, and everyone who visits. Only admins can see this page.</p>' +
+      trafficView(people.traffic, P.length) +
       '<div class="card stats ppl-stats">' +
         stat("Accounts", n.all, n.new7 + " new this week") +
         stat("Signed in this week", n.back7, n.all ? Math.round((n.back7 / n.all) * 100) + "% of accounts" : "") +
         stat("Google · Email", n.google + " · " + n.email, n.unconfirmed ? n.unconfirmed + " email sign-up" + (n.unconfirmed === 1 ? "" : "s") + " not confirmed yet" : "All confirmed") +
         stat("Saved a program", n.saving, n.all ? Math.round((n.saving / n.all) * 100) + "% of accounts" : "") +
       "</div>" +
-      '<div class="card ppl-card"><h3>Sign-ups, last 30 days <span class="muted small">(' + total30 + ")</span></h3>" + chart + "</div>" +
-      '<div class="ppl-tools"><span class="small muted">Sort by</span>' + sortBtn("recent", "Last signed in") + sortBtn("new", "Newest") + sortBtn("saved", "Most saved") +
+      '<div class="card ppl-card ppl-signups"><h3>Sign-ups, last 30 days <span class="muted small">(' + total30 + ")</span></h3>" + chart + "</div>" +
+      '<div class="ppl-tools"><span class="small muted">Sort by</span>' + sortBtn("recent", "Last signed in") + sortBtn("new", "Newest") + sortBtn("saved", "Most saved") + (hasVisits || hasLogins ? sortBtn("visits", "Most visits") : "") +
         '<button class="btn sm" type="button" data-adm="ppl-reload" style="margin-left:auto">Refresh</button></div>' +
-      (rows.length ? '<div class="ppl-wrap"><table class="ppl-table"><thead><tr><th>Name</th><th>Email</th><th>Signs in with</th><th>Joined</th><th>Last signed in</th><th class="num">Saved</th></tr></thead><tbody>' +
+      (rows.length ? '<div class="ppl-wrap"><table class="ppl-table"><thead><tr><th>Name</th><th>Email</th><th>Signs in with</th><th>Joined</th><th>Last signed in</th>' +
+        (hasVisits ? '<th class="num" title="Times they opened the site while logged in, since visit counting began">Visits</th>' : "") +
+        (hasLogins ? '<th class="num" title="Times they typed their password or used a sign-in link (all time)">Log-ins</th>' : "") +
+        '<th class="num">Saved</th></tr></thead><tbody>' +
         rows.map((p) => "<tr><td>" + (p.name ? C.esc(p.name) : '<span class="muted">No name</span>') + "</td>" +
           "<td>" + C.esc(p.email) + (p.confirmed ? "" : ' <span class="chip">Not confirmed</span>' + resendBtn(p)) + "</td>" +
           "<td>" + p.providers.map((k) => '<span class="chip">' + C.esc(METHOD[k] || k) + "</span>").join(" ") + "</td>" +
           "<td>" + C.esc(p.created ? new Date(p.created).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "") + "</td>" +
-          "<td>" + C.esc(ago(p.lastSignIn)) + '</td><td class="num">' + p.saved + "</td></tr>").join("") +
+          "<td>" + C.esc(ago(p.lastSignIn)) + "</td>" + (hasVisits ? numCell(p.visits) : "") + (hasLogins ? numCell(p.logins) : "") +
+          '<td class="num">' + p.saved + "</td></tr>").join("") +
         "</tbody></table></div>" : '<p class="muted" style="margin-top:12px">No accounts yet.</p>');
+  }
+  // Visitors vs accounts (migration 0013). A visitor is one browser, counted once per tab session.
+  function trafficView(t, accounts) {
+    if (!t) return '<div class="card ppl-card ppl-traffic"><h3>Visitors</h3><p class="muted small" style="margin:0">Visit counting starts once migration 0013_visits.sql is run in Supabase › SQL Editor.</p></div>';
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "–");
+    const stat = (label, value, sub) => '<div class="stat"><div class="label">' + label + '</div><div class="value">' + value + '</div><div class="sub">' + sub + "</div></div>";
+    const since = t.since ? new Date(t.since).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
+    const days = (t.days || []).map((x) => ({ d: new Date(x.d + "T12:00:00"), v: x.v || 0, a: x.a || 0 }));
+    const max = Math.max(1, ...days.map((x) => x.v));
+    const label = (d) => d.toLocaleDateString([], { month: "short", day: "numeric" });
+    const chart = days.length ? '<div class="ppl-chart ppl-visits" role="img" aria-label="Visitors per day, last 30 days">' +
+      days.map((x) => '<span class="ppl-bar' + (x.v ? "" : " zero") + '" style="--h:' + Math.round((x.v / max) * 100) + "%;--a:" + (x.v ? Math.round((x.a / x.v) * 100) : 0) + '%" title="' +
+        C.esc(label(x.d) + ": " + x.v + " visitor" + (x.v === 1 ? "" : "s") + ", " + x.a + " with an account") + '">' + (x.v ? "<b>" + x.v + "</b>" : "") + "</span>").join("") +
+      '</div><div class="ppl-axis small muted"><span>' + C.esc(label(days[0].d)) + "</span><span>" + C.esc(label(days[Math.min(15, days.length - 1)].d)) + "</span><span>Today</span></div>" +
+      '<div class="ppl-legend small muted"><span><i class="sw acct"></i>Has an account</span><span><i class="sw guest"></i>No account</span></div>' : "";
+    return '<div class="card stats ppl-traffic-stats">' +
+        stat("Visitors", t.visitors, t.visitors7 + " this week") +
+        stat("Have an account", t.withAccount, pct(t.withAccount, t.visitors) + " of visitors") +
+        stat("No account", t.visitors - t.withAccount, pct(t.visitors - t.withAccount, t.visitors) + " of visitors") +
+        stat("Visits", t.visits, since ? "since " + C.esc(since) : "") +
+      "</div>" +
+      '<div class="card ppl-card ppl-traffic"><h3>Visitors per day, last 30 days</h3>' + chart +
+        '<p class="small muted" style="margin:10px 0 0">A visitor is one browser, so someone on a phone and a laptop counts twice. Accounts total: ' + accounts + ".</p></div>";
   }
   // Email sign-ups that never confirmed: send them the "confirm your email" message again (api/resend-confirmation.js).
   function resendBtn(p) {
@@ -417,10 +448,12 @@
     try {
       const { data: sess } = await C.sb.auth.getSession();
       const token = sess && sess.session && sess.session.access_token;
-      res = await fetch("/api/people", { headers: { Authorization: "Bearer " + token } });
+      let tz = "UTC";
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (e) { /* keep UTC */ }
+      res = await fetch("/api/people?tz=" + encodeURIComponent(tz), { headers: { Authorization: "Bearer " + token } });
       body = await res.json().catch(() => null);
     } catch (e) { res = null; }
-    people = res && res.ok && body && Array.isArray(body.people) ? { rows: body.people }
+    people = res && res.ok && body && Array.isArray(body.people) ? { rows: body.people, traffic: body.traffic || null }
       : { error: (body && body.error) || "Couldn't load the list. Try again in a minute." };
     if (tab === "people") paint();
   }

@@ -309,3 +309,45 @@ ok("unknown group type refused", !!(await as("f", `insert into student_groups (n
   r = await as("admin", `insert into site_settings (id, data) values ('big', jsonb_build_object('x', repeat('a', 60000))) returning id`);
   ok("oversized settings are refused", /site_settings_data_size/.test(r.error || ""));
 }
+
+// ---- 0013 visits: anyone logs a visit through log_visit(); only admins read the sums through visit_stats().
+{
+  USERS.v = "00000000-0000-0000-0000-0000000000f7";
+  await db.exec(`insert into auth.users values ('${USERS.v}', 'v@x')`);
+  const V1 = "11111111-1111-4111-8111-111111111111", V2 = "22222222-2222-4222-8222-222222222222", V3 = "33333333-3333-4333-8333-333333333333";
+  let r = await as("anon", "select * from site_visits");
+  ok("anon can't read visits", !!r.error);
+  r = await as("student", "select * from site_visits");
+  ok("students can't read visits", !!r.error);
+  r = await as("anon", `insert into site_visits (visitor) values ('${V1}')`);
+  ok("nobody writes the visits table directly", !!r.error);
+  r = await as("anon", `select public.log_visit('${V1}')`);
+  ok("a guest can log a visit", !r.error);
+  await as("anon", `select public.log_visit('${V1}')`);
+  ok("the same browser counts once per 30 minutes", (await db.query(`select count(*)::int n from site_visits where visitor = '${V1}'`)).rows[0].n === 1);
+  await as("v", `select public.log_visit('${V1}')`); // the guest signs up (or logs in) in the same browser
+  await as("v", `select public.log_visit('${V1}')`);
+  await db.exec(`update site_visits set at = now() - interval '2 days' where visitor = '${V1}'`);
+  await as("v", `select public.log_visit('${V1}')`); // comes back two days later
+  await as("anon", `select public.log_visit('${V2}')`);   // a guest who never signs up
+  await db.exec(`insert into site_visits (at, visitor) values (now() - interval '20 days', '${V3}')`); // an older guest
+  r = await as("student", `select public.log_visit(null)`);
+  ok("an empty id is ignored", !r.error && (await db.query("select count(*)::int n from site_visits")).rows[0].n === 5);
+  r = await as("student", "select public.visit_stats('UTC') s");
+  ok("students can't read visit stats", !!r.error);
+  r = await as("anon", "select public.visit_stats('UTC') s");
+  ok("anon can't read visit stats", !!r.error);
+  r = await as("admin", "select public.visit_stats('Not/AZone') s");
+  ok("a bad time zone falls back to UTC", !r.error);
+  r = await as("admin", "select public.visit_stats('America/New_York') s");
+  const s = r.rows && r.rows[0].s;
+  ok("stats: 3 visitors, 1 of them with an account, 5 visits", s && s.visitors === 3 && s.withAccount === 1 && s.visits === 5);
+  ok("stats: this week 2 visitors, 1 with an account", s && s.visitors7 === 2 && s.withAccount7 === 1);
+  ok("stats: 30 days, today last, older guest on its day", s && s.days.length === 30 && s.days.reduce((a, d) => a + d.v, 0) === 4 && s.days.reduce((a, d) => a + d.a, 0) === 2);
+  ok("stats: an account's visits (2) and last visit", s && s.users[USERS.v].visits === 2 && !!s.users[USERS.v].last);
+  ok("stats: log-ins are null where Supabase's auth log isn't there", s && s.logins === null);
+  await db.exec(`create table auth.audit_log_entries (id uuid primary key default gen_random_uuid(), payload json, created_at timestamptz default now());
+    insert into auth.audit_log_entries (payload) values ('{"action":"login","actor_id":"${USERS.v}"}'), ('{"action":"login","actor_id":"${USERS.v}"}'), ('{"action":"token_refreshed","actor_id":"${USERS.v}"}');`);
+  r = await as("admin", "select public.visit_stats('UTC') s");
+  ok("stats: log-ins counted from the auth log (refreshes left out)", r.rows && r.rows[0].s.logins[USERS.v] === 2);
+}

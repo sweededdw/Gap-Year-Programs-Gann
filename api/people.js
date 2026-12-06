@@ -1,6 +1,7 @@
 // Vercel serverless function: GET /api/people
 // The admin page's People tab: every account, how it signs in, when it joined and last signed in, and how many
-// programs it has saved. Only for site admins (public.admins): the asker's own login token is checked with
+// programs it has saved, plus visit counts (migration 0013): how many browsers opened the site, how many of them
+// have an account, and how often each account came back and logged in. Only for site admins (public.admins): the asker's own login token is checked with
 // Supabase, and is_admin() is called AS them, before the secret key is used to read the account list.
 //
 // Needs SUPABASE_SECRET_KEY (or the legacy SUPABASE_SERVICE_ROLE_KEY) in Vercel; the same key account deletion uses.
@@ -35,6 +36,13 @@ module.exports = async (req, res) => {
     const adm = await fetch(url + "/rest/v1/rpc/is_admin", { method: "POST", headers: asMe, body: "{}" });
     if (!adm.ok || (await adm.json().catch(() => false)) !== true) return json(res, 403, { error: "Admins only." });
 
+    // Visit counts, asked as the admin (visit_stats() checks is_admin() itself). Null until 0013 is run.
+    let tz = "UTC";
+    try { tz = new URL(req.url || "/", "http://x").searchParams.get("tz") || "UTC"; } catch (e) { /* keep UTC */ }
+    if (!/^[A-Za-z0-9_+\-\/]{1,60}$/.test(tz)) tz = "UTC";
+    const visitsP = fetch(url + "/rest/v1/rpc/visit_stats", { method: "POST", headers: asMe, body: JSON.stringify({ tz }) })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
     // 2. Every account (the auth admin API pages through them), and each one's saved list.
     const H = secret.startsWith("sb_secret_") ? { apikey: secret } : { apikey: secret, Authorization: "Bearer " + secret };
     const users = [];
@@ -49,6 +57,8 @@ module.exports = async (req, res) => {
     const t = await fetch(url + "/rest/v1/gap_year_trackers?select=user_id,updated_at,saved:state->saved&limit=20000", { headers: H });
     if (t.ok) ((await t.json()) || []).forEach((row) => { lists[row.user_id] = row; });
 
+    const v = await visitsP;
+    const vu = (v && v.users) || {}, logins = v && v.logins;
     const people = users.filter((u) => u && u.id).map((u) => {
       const meta = u.user_metadata || {};
       const app = u.app_metadata || {};
@@ -63,9 +73,14 @@ module.exports = async (req, res) => {
         confirmed: !!(u.email_confirmed_at || u.confirmed_at),
         saved: row ? count(row.saved) : 0,
         lastActive: row ? row.updated_at : null,
+        visits: v ? (vu[u.id] && vu[u.id].visits) || 0 : null,
+        lastVisit: (vu[u.id] && vu[u.id].last) || null,
+        logins: logins ? logins[u.id] || 0 : null,
       };
     });
-    return json(res, 200, { people, at: new Date().toISOString() });
+    const traffic = v && Array.isArray(v.days) ? { since: v.since || null, visits: v.visits || 0, visitors: v.visitors || 0, withAccount: v.withAccount || 0,
+      visitors7: v.visitors7 || 0, withAccount7: v.withAccount7 || 0, days: v.days } : null;
+    return json(res, 200, { people, traffic, at: new Date().toISOString() });
   } catch (e) {
     console.error("people:", e && e.message);
     return json(res, 502, { error: "Couldn't reach the account server. Try again in a minute." });

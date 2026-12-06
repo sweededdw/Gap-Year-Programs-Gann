@@ -1097,7 +1097,7 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .admin-hist { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .admin-hist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; }
 /* Admin › People */
-.ppl-stats { margin: 14px 0; }
+.ppl-stats, .ppl-traffic-stats { margin: 14px 0; }
 .ppl-card { padding: 16px 18px; margin-bottom: 14px; }
 .ppl-card h3 { margin: 0 0 12px; font-size: 15px; }
 .ppl-chart { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; align-items: end; height: 120px; }
@@ -1105,6 +1105,11 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .ppl-bar.zero { background: var(--border); }
 .ppl-bar b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--muted); padding-bottom: 2px; }
 .ppl-axis { display: flex; justify-content: space-between; margin-top: 6px; }
+.ppl-visits .ppl-bar:not(.zero) { background: linear-gradient(to top, var(--accent) var(--a), color-mix(in srgb, var(--accent) 32%, transparent) var(--a)); }
+.ppl-legend { display: flex; gap: 16px; margin-top: 8px; }
+.ppl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ppl-legend .sw { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+.ppl-legend .sw.guest { background: color-mix(in srgb, var(--accent) 32%, transparent); }
 .ppl-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
 .ppl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .ppl-table { width: 100%; border-collapse: collapse; font-size: 14px; }
