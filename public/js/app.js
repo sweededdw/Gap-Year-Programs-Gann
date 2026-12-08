@@ -1243,13 +1243,15 @@
     const tile = (icon, label, value, sub, jump) =>
       "<" + (jump ? 'a href="#' + jump + '" data-jump="' + jump + '"' : "div") + ' class="kf-tile' + (jump ? " link" : "") + '"><span class="kf-txt"><span class="kf-label">' + label + '</span><span class="kf-value">' + value + "</span>" +
       (sub ? '<span class="kf-sub">' + sub + "</span>" : "") + "</span></" + (jump ? "a" : "div") + ">";
+    const costTile = !r ? "" : tile("cost", "Real cost, estimated", r.tuitionKnown ? "$" + Math.round(r.net).toLocaleString("en-US") : "Price not published", r.tuitionKnown ? esc(listed || "Tuition") + (r.masa ? ", after the Masa grant" : "") + (r.flights ? ", with flights" : "") : "Ask the program", "sec-cost");
+    // The price is one fact among the others, not the headline (it sits after where you'd live and the community).
     const tiles = [
-      r ? tile("cost", "Real cost, estimated", r.tuitionKnown ? "$" + Math.round(r.net).toLocaleString("en-US") : "Price not published", r.tuitionKnown ? esc(listed || "Tuition") + (r.masa ? ", after the Masa grant" : "") + (r.flights ? ", with flights" : "") : "Ask the program", "sec-cost") : "",
       tile("cal", "Length", esc(p.length.split(" · ")[0].split(" (")[0]), p.semesterOption ? "Semester option" : "Full year"),
       tile("clock", "Next deadline", nd.kind === "date" ? fmtDate(nd.d.date, { month: "short", day: "numeric" }) : nd.kind === "rolling" ? "Rolling" : "Not posted",
         nd.kind === "date" ? esc(nd.d.label) + " " + countdown(nd.d.date) : nd.kind === "rolling" ? "Apply early, it can fill" : "Confirm with the program", "sec-deadlines"),
       tile("pin", "Where you live", esc(p.base.split(" (")[0]), ""),
       tile("candle", "Community", esc(L.orientation[p.orientation]), esc(L.gender[p.gender])),
+      costTile,
       tile("users", "Israeli peers", esc(L.israeliPeers[p.israeliPeers]), ""),
       tile("check", "College credit", p.credit === true ? "Yes" : p.credit === false ? "No" : "Not researched", ""),
       top.length ? tile("work", "Most of the week", top.map((c) => esc(c[1]) + " " + tVal(t, c[0])).join(", "), "hours a week", "sec-time") : "",

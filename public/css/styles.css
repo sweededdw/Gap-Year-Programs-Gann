@@ -1458,7 +1458,6 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .kf-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .kf-value { font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .kf-sub { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
-.kf-tile:first-child .kf-value { font-family: var(--serif); font-size: 22px; color: var(--gold); }
 .acc-nav { align-items: center; }
 .acc-nav .acc-all { margin-left: auto; flex: none; }
 details.acc { padding: 0; }
@@ -1691,8 +1690,6 @@ a { text-underline-offset: .2em; }
 .kf-label { font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
 .kf-value { font-size: 16px; font-weight: 650; }
 .kf-sub { font-size: 13px; }
-.kf-tile[data-jump="sec-cost"] { grid-column: 1 / -1; padding-bottom: 16px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 22%, var(--border)); }
-.kf-tile[data-jump="sec-cost"] .kf-value { font-family: var(--serif); font-size: clamp(30px, 1.2vw + 22px, 40px); line-height: 1.1; color: var(--gold); margin: 2px 0; }
 .kf-points li::before { left: 6px; top: .55em; width: 7px; height: 7px; box-shadow: none; }
 @media (max-width: 700px) { .kf-tile { padding: 0; } .kf-tiles { gap: 14px 16px; } }
 

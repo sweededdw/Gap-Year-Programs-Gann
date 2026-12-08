@@ -41,11 +41,15 @@ await ev('localStorage.clear(); localStorage.setItem("gyf:tour-test","1"); true'
 await click('#guest',1400);
 ok('new guest: the tour opens on the quiz', (await hash())==='#/start' && await has('.tour') && /Start with the quiz/.test(await txt('.tour-title')));
 ok('step 1 of 6 · Quiz', /^1 of 6 · Quiz/.test(await where()));
-ok('the quiz can’t be skipped: no Skip, no End tour', !(await has('.tour [data-tour="skip"]')) && !(await has('.tour [data-tour="end"]')) && !(await has('.tour-actions')));
+ok('the quiz step has no "Skip Quiz", but "Skip the tour" from the start', !(await has('.tour [data-tour="skip"]')) && (await txt('.tour [data-tour="end"]'))==='Skip the tour' && !(await has('.tour-actions')));
 ok('the quiz has no dimming (the student is answering)', !(await ringOn()));
 ok('the panel is a labelled dialog', (await ev(`document.querySelector('.tour').getAttribute('role')`))==='dialog' && (await ev(`document.querySelector('.tour').getAttribute('aria-label')`))==='Site tour');
 ok('tour progress is saved with the guest list', JSON.stringify(await tourState())==='{"i":0}');
 await shot('tour-quiz');
+await act('end',500);
+ok('"Skip the tour" closes it at once and offers Undo', !(await has('.tour')) && /Tour ended/.test(await txt('.undo-toast .ut-text')) && (await tourState())==='done' && (await hash())==='#/start');
+await click('.undo-toast .ut-undo',800);
+ok('… Undo brings it back on the quiz step', await has('.tour') && /^1 of 6 · Quiz/.test(await where()) && JSON.stringify(await tourState())==='{"i":0}');
 await nav(B+'/#/browse'); await sleep(200);
 ok('leaving the quiz: only "Back to the quiz", still no skip', /Back to the quiz/.test(await txt('.tour-actions')) && !(await has('.tour [data-tour="skip"]')));
 await act('back-to',900);

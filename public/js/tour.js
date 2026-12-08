@@ -1,7 +1,7 @@
 // The site tour: the first time someone signs in or joins as a guest, it takes them through the quiz (which
 // can't be skipped), the swipe deck, Home (watch the video), their youth group, Colleges, and ends on Browse all, where
-// they're free to explore. Every section after the quiz can be skipped, and the tour can be ended (with
-// Undo) or taken again from the footer.
+// they're free to explore. Every section after the quiz can be skipped, and the tour can be ended from any step,
+// the first one included ("Skip the tour", with Undo), or taken again from the footer.
 //
 // app.js creates it with GYF_TOUR(ctx) and calls sync() after every render. Progress lives in the student's
 // saved state (state.tour): { i: <step index> } while it runs, "done" once it's finished or ended. So it
@@ -210,7 +210,7 @@ window.GYF_TOUR = function (ctx) {
     }
     dock.innerHTML =
       '<div class="tour-top"><span class="tour-where">' + (st.si + 1) + " of " + total + " · " + esc(st.sec.label) + (st.of > 1 ? ' <span class="tour-sub">' + (st.k + 1) + "/" + st.of + "</span>" : "") + "</span>" +
-        (locked || st.end ? "" : '<button type="button" class="tour-end" data-tour="end">End tour</button>') + "</div>" +
+        (st.end ? "" : '<button type="button" class="tour-end" data-tour="end">' + (st.si === 0 ? "Skip the tour" : "End tour") + "</button>") + "</div>" +
       '<ol class="tour-pips" aria-hidden="true">' + pips + "</ol>" +
       '<div class="tour-body" aria-live="polite"><h2 class="tour-title">' + esc(st.title) + '</h2><p class="tour-text">' + esc(st.text) + "</p></div>" +
       (actions ? '<div class="tour-actions">' + actions + "</div>" : "");
