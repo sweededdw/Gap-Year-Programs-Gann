@@ -8,13 +8,13 @@
     const orgById = {};
     ORGS.orgs.forEach((o) => (orgById[o.id] = o));
     const S = { loaded: false, loading: null, off: false, failed: false, profiles: {}, members: [], interest: [], bans: {}, editing: false, formError: "", flash: "",
-      groups: {}, groupsOff: false, reports: [], groupForm: false, groupError: "",
+      groups: {}, groupsOff: false, reports: [], groupForm: false, groupKind: "", groupError: "",
       photos: {}, photoUrl: {}, photosOff: true, strikes: 0, photoBusy: false,
       nudgeJoined: [], scrollTo: "", hint: "", nudgeKind: "" };
     // The join card's tabs: [kind in orgs.js, tab label, how the heading asks]. A kind with no orgs is left out,
     // and with only one there are no tabs.
-    const NUDGE_KINDS = [["movement", "Youth groups", "youth group"], ["school", "Schools", "Jewish day school"]];
-    const GROUP_KIND = { chapter: "Chapter of an organization", school: "School club", camp: "Camp", friends: "Friends", other: "Student group" };
+    const NUDGE_KINDS = [["movement", "Youth groups", "youth group"]];
+    const GROUP_KIND = { chapter: "Chapter of an organization", school: "School", camp: "Camp", friends: "Friends", other: "Student group" };
     const RULES = ["No racism, antisemitism, xenophobia or hate toward any group of people", "No bullying, threats or harassment", "No phone numbers, addresses, links or social media", "An admin reviews every new group before other students can see it"];
     // Organizations from orgs.js, or a student group from the database ("g-" + its id).
     function org(id) {
@@ -333,13 +333,15 @@
     }
     function groupForm() {
       const opts = ORGS.orgs.map((o) => '<option value="' + o.id + '">' + esc(o.name) + "</option>").join("");
+      const school = S.groupKind === "school";
       return '<div class="card sec comm-form group-form">' +
+        (school ? '<h3 style="margin:0 0 10px">Add your school</h3>' : "") +
         (S.groupError ? '<p class="callout bad small" role="alert">' + esc(S.groupError) + "</p>" : "") +
         '<div class="form-grid">' +
-        '<label class="field">Group name<input class="input" id="cg-name" maxlength="60" autocomplete="off" placeholder="e.g. BBYO Boston seniors"></label>' +
-        '<label class="field">Type<select class="input" id="cg-kind">' + Object.keys(GROUP_KIND).map((k) => '<option value="' + k + '">' + esc(GROUP_KIND[k]) + "</option>").join("") + "</select></label>" +
+        '<label class="field">Group name<input class="input" id="cg-name" maxlength="60" autocomplete="off" placeholder="' + (school ? "Your school's name" : "e.g. BBYO Boston seniors") + '"></label>' +
+        '<label class="field">Type<select class="input" id="cg-kind">' + Object.keys(GROUP_KIND).map((k) => '<option value="' + k + '"' + (k === (S.groupKind || "chapter") ? " selected" : "") + ">" + esc(GROUP_KIND[k]) + "</option>").join("") + "</select></label>" +
         '<label class="field">Part of (optional)<select class="input" id="cg-parent"><option value="">None</option>' + opts + "</select></label></div>" +
-        '<label class="field" style="margin-top:10px">What it\'s about<textarea class="textarea" id="cg-desc" maxlength="300" placeholder="Who it\'s for and what you\'ll talk about. 300 characters at most."></textarea></label>' +
+        '<label class="field" style="margin-top:10px">What it\'s about<textarea class="textarea" id="cg-desc" maxlength="300" placeholder="' + (school ? "Where it is and who it\'s for, like seniors thinking about a gap year. 300 characters at most." : "Who it\'s for and what you\'ll talk about. 300 characters at most.") + '"></textarea></label>' +
         '<div class="comm-rules"><strong>Community rules</strong><ul>' + RULES.map((r) => "<li>" + esc(r) + "</li>").join("") + "</ul>" +
         '<label class="check"><input type="checkbox" id="cg-rules"> I agree to these rules</label></div>' +
         '<div class="comm-actions"><button class="btn primary" data-act="comm-group-save">Send for review</button><button class="btn ghost" data-act="comm-group-cancel">Cancel</button></div></div>';
@@ -348,11 +350,15 @@
       if (S.groupsOff) return "";
       const list = Object.keys(S.groups).map((id) => org("g-" + id)).filter((o) => o.group.status === "approved" || o.group.created_by === uid())
         .sort((a, b) => (b.group.created_by === uid()) - (a.group.created_by === uid()) || membersOf(b.id).length - membersOf(a.id).length || a.name.localeCompare(b.name));
+      const schools = list.filter((o) => o.group.kind === "school"), others = list.filter((o) => o.group.kind !== "school");
+      const grid = (l) => '<div class="org-grid">' + l.map(orgCard).join("") + "</div>";
       return '<h2 class="group-h" id="student-groups">Student groups</h2>' +
         '<p class="small muted" style="margin:4px 0 12px">Checked by an admin before others see them.</p>' +
-        (S.groupForm ? groupForm() : me() ? '<p><button class="btn" data-act="comm-group-new">+ Create a group</button></p>'
-          : '<p class="small muted">Make a profile above to create a group.</p>') +
-        (list.length ? '<div class="org-grid">' + list.map(orgCard).join("") + "</div>" : '<p class="small muted">No student groups yet.</p>');
+        (S.groupForm ? groupForm() : me() ? '<p class="comm-actions"><button class="btn" data-act="comm-group-new">+ Create a group</button><button class="btn" data-act="comm-group-new" data-id="school">+ Add your school</button></p>'
+          : '<p class="small muted">Make a profile above to create a group or add your school.</p>') +
+        (!list.length ? '<p class="small muted">No student groups yet.</p>'
+          : schools.length ? '<h3 class="comm-kind">Schools</h3>' + grid(schools) + (others.length ? '<h3 class="comm-kind">Other groups</h3>' + grid(others) : "")
+          : grid(others));
     }
 
     // ---------- "Are you in a youth group?" card ----------
@@ -409,6 +415,7 @@
         '<div class="gn-foot">' +
         '<button type="button" class="btn ghost sm" data-act="comm-goto" data-id="orgs">More organizations</button>' +
         '<button type="button" class="btn ghost sm" data-act="comm-group-start">My group isn\'t listed</button>' +
+        '<button type="button" class="btn ghost sm" data-act="comm-group-start" data-id="school">Add my school</button>' +
         (joined.length ? '<button type="button" class="btn sm" data-act="comm-nudge-done">Done</button>'
           : '<button type="button" class="btn ghost sm" data-act="comm-nudge-off">I\'m not in a group</button>') +
         "</div></section>";
@@ -572,7 +579,7 @@
         "</div>" +
         '<aside class="side">' +
         (n ? "" : '<div class="card"><h3>' + (o.group ? "What members are looking at" : "What " + esc(o.short) + " students are looking at") + "</h3>" + rankList(rank(ids), "None of these students have marked a program yet.") + "</div>") +
-        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + (o.kind === "school" ? ". Check details with the school.</p>" : ". Details vary by local chapter, so check with yours.</p>") + "<div class=\"sources\">" +
+        (o.group ? "" : '<div class="card"><h3>Sources</h3><p class="small muted">Researched ' + esc(ctx.fmtDate(o.asOf || ORGS.asOf)) + ". Details vary by local chapter, so check with yours.</p>" + "<div class=\"sources\">" +
         o.sources.map((u) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.replace(/^https?:\/\/(www\.)?/, "")) + "</a>").join("") + "</div></div>") +
         "</aside></div>";
     }
@@ -626,8 +633,8 @@
       if (act === "comm-edit") { S.editing = true; S.formError = ""; return ctx.render(); }
       if (act === "comm-cancel") { S.editing = false; S.formError = ""; return ctx.render(); }
       if (act === "comm-save") return saveProfile(el);
-      if (act === "comm-group-new") { S.groupForm = true; S.groupError = ""; ctx.render(); const f = document.getElementById("cg-name"); if (f) f.focus(); return; }
-      if (act === "comm-group-cancel") { S.groupForm = false; S.groupError = ""; return ctx.render(); }
+      if (act === "comm-group-new") { S.groupForm = true; S.groupKind = id === "school" ? "school" : ""; S.groupError = ""; ctx.render(); const f = document.getElementById("cg-name"); if (f) f.focus(); return; }
+      if (act === "comm-group-cancel") { S.groupForm = false; S.groupKind = ""; S.groupError = ""; return ctx.render(); }
       if (act === "comm-group-save") return saveGroup(el);
       if (act === "comm-nudge-off") {
         ctx.setNudgeOff(true);
@@ -640,7 +647,7 @@
       // Go to a part of the Community page (the page scrolls there once it's drawn).
       if (act === "comm-goto" || act === "comm-group-start") {
         S.scrollTo = act === "comm-group-start" ? (me() ? "student-groups" : "comm-profile") : id;
-        if (act === "comm-group-start" && me()) { S.groupForm = true; S.groupError = ""; }
+        if (act === "comm-group-start" && me()) { S.groupForm = true; S.groupKind = id === "school" ? "school" : ""; S.groupError = ""; }
         if (act === "comm-group-start" && !me()) S.hint = "Make a profile first. Then you can create your group under Student groups.";
         if (location.hash === "#/community") ctx.render(); else location.hash = "#/community";
         return;
@@ -800,7 +807,7 @@
       if (error) return again(wordingMsg(error) || (/up to 3 groups/i.test(error.message || "") ? "You can create up to 3 groups." : "Couldn't create the group. Check your connection and try again."));
       const g = (data && data[0]) || { id: "local-" + Date.now(), name: name, description: desc, kind: kind, parent_org: parent, created_by: uid(), status: "pending" };
       S.groups[g.id] = g;
-      S.groupForm = false; S.groupError = "";
+      S.groupForm = false; S.groupKind = ""; S.groupError = "";
       S.flash = "Your group was sent for review. Other students will see it once an admin approves it. You can join it now.";
       ctx.render();
     }
