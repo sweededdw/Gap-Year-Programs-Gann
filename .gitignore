@@ -13,3 +13,6 @@ node_modules
 # A port-shifted copy of tests/ for running two test sessions at once; never commit
 tests-alt/
 tests-alt2/
+
+# Private working notes (names real people); the repo is public
+NOTES.md
