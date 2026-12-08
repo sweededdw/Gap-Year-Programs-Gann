@@ -468,16 +468,23 @@ window.GYF_DETAILS = {
   };
 
   P["lev-hatorah"] = {
-    week: "Morning seder has five options, each matched to your level, and every morning shiur has a shoel u'meshiv who learns with you in the beit midrash. The afternoon break has chesed, an intramural basketball league, a music room, Jewish meditation, a weight room and optional chavrutot and mentoring. Afternoon classes include Chumash, Chasidut, Rav Kook, Halacha, Tefilla, Machshava, Bein Adam l'Chaveiro and Essentials, then Kinyan Torah chavrusa learning (or Shana Bet bekiyus Gemara or Shana Aleph ulpan) and electives such as Dating & Marriage, Personal Growth, Campus Leadership, 21st Century Zionism and Machshevet HaRav Soloveitchik. Tuesday night is free (Ma'ariv at 6:30). Thursday night ends with a sicha and mishmar with tcholent and kugel.",
+    week: "Morning seder has five options, each matched to your level, and every morning shiur has a shoel u'meshiv who learns with you in the beit midrash and mentors you outside it. The afternoon break has chesed, an intramural basketball league on a full court, a music room, Jewish meditation, a weight room and optional chavrutot and personal mentoring. Afternoon classes at 3:00: Chumash, Chasidut, Rav Kook, Halacha and Tefilla on Sunday and Monday; Machshava, Halacha, Bein Adam l'Chaveiro and Essentials Tuesday to Thursday. Then Kinyan Torah chavrusa learning, or Shana Bet bekiyus Gemara, or Shana Aleph ulpan. Electives at 5:00: Dating & Marriage, Personal Growth, Untold Tales of Tanach, Chasidut and Essentials on Sunday and Monday; Campus Leadership, Sichot Mussar, Loving Our Fellow Jews, Machshevet HaRav Soloveitchik, 21st Century Zionism and Emunah & Bitachon Tuesday to Thursday. Tuesday night is free (Ma'ariv at 6:30). Thursday night ends with a sicha and mishmar with tcholent and kugel.",
     day: "8:00 Shacharit · 9:00 Breakfast · 9:30 Morning seder (five levels) · 1:00 Mincha, lunch and afternoon break · 3:00 Afternoon classes · 4:00 Kinyan Torah chavrusa learning, Shana Bet bekiyus Gemara or Shana Aleph ulpan · 5:00 Electives · 6:00 Dinner and evening break · 7:45 Shana Aleph / Shana Bet chavrutot · 8:30 Night shiur (five options) · 9:30 Ma'ariv · 9:45 Optional late-night learning",
+    housing: "You live in Ramat Shilo, a warm Religious Zionist neighborhood, in mini-apartments of 2–3 bedrooms on floors 2–4 of the yeshiva building. Madrichim live in the dorms, and most rebbeim live a short walk away, so you can join them at their Shabbat tables.",
     shabbat: "Shabbatonim, and Shabbat Ba'aretz with Lev HaTorah alumni who have made aliyah. Celebrations for Yom HaAtzmaut and Yom Yerushalayim and a commemoration of Yom HaZikaron.",
     trips: "Tiyulim that take a fresh look at places you think you already know, and a journey to Poland. Guest speakers and \"Baderech\" programming.",
-    staff: "Rosh HaYeshiva Rav Boaz Mori and S'gan Rosh Yeshiva Rav Michael Cytrin. Most rebbeim live a short walk from the yeshiva, many have served or still serve in the IDF, and there is a director of guidance.",
+    staff: "Rosh HaYeshiva Rav Boaz Mori and S'gan Rosh Yeshiva Rav Michael Cytrin lead the yeshiva. Rav Jake Vidomlanski directs Shana Aleph, Rav Noam directs Shana Bet, Rav Michael Siev is Rosh Beit Midrash, Rav Asher Friedman is director of guidance, Rav Mordechai Kaplan runs programming and tiyulim, and Rav Dudi Winkler directs Lev LaChayal. Rav Marc Merrill, a Lev HaTorah alumnus, is alumni coordinator and co-head of recruiting. Many rebbeim have served or still serve in the IDF.",
     tracks: [
+      { name: "Shana Aleph", desc: "The first-year program: morning seder at your level, afternoon classes and electives, an optional ulpan, and evening chavrutot and night shiur." },
+      { name: "Shana Bet", desc: "A second year, with its own morning seder rebbe and afternoon bekiyus Gemara." },
+      { name: "Shiur Elyon", desc: "The most advanced shiur, directed by Rav Tsvi Levy." },
       { name: "Lev LaChayal", desc: "The yeshiva's lone-soldier center (since 2015) for students who draft into the IDF and want a yeshiva's support: more than 340 alumni and 60 active soldiers, with another 50 preparing for their 2027 draft." },
     ],
-    downloads: [{ label: "Brochure 5787 (PDF)", url: "programs/lev-hatorah/brochure-5787.pdf" }],
-    sources: ["https://levhatorah.org/wp-content/uploads/2026/11/brochure-5787.pdf", "https://levhatorah.org/student-life/"],
+    downloads: [
+      { label: "Brochure 5787 (PDF)", url: "programs/lev-hatorah/brochure-5787.pdf" },
+      { label: "Lev HaTorah video", url: "https://youtu.be/kF0DrbP9CeQ", note: "on YouTube" },
+    ],
+    sources: ["https://levhatorah.org/wp-content/uploads/2026/11/brochure-5787.pdf", "https://levhatorah.org/student-life/", "https://levhatorah.org/faq/"],
   };
 
   P["beit-yisrael-mechina"] = {
@@ -925,7 +932,6 @@ window.GYF_DETAILS = {
       sources: ["https://levaharon.com/schedule", "https://levaharon.com/learning"],
     },
     "lev-aryeh": { week: "Full-time Torah study in small shiurim: talmidim prepare the Gemara and commentaries themselves in the iyun seder, with private tutors when needed.", sources: ["https://levaryeh.com/about/"] },
-    "lev-hatorah": { housing: "Mini-apartments of 2–3 bedrooms on floors 2–4 of the yeshiva building; madrichim live in the dorms.", sources: ["https://levhatorah.org/faq/"] },
     "midrash-shmuel": {
       day: "7:00 Mishna seder · 7:15 Shacharis, then Chumash and Rashi · 8:30 Breakfast · 9:00 Iyun seder · 12:00 Iyun shiur · 12:40 Halacha seder · 1:00 Lunch · 3:00 Mincha, then second seder · 6:00 Bekius shiur · 7:00 Halacha seder · 7:20 Mussar seder · 7:30 Dinner · 8:15 Maariv, then night seder · 10:15 Optional Masmidim seder",
       housing: "Dormitories a few minutes from the yeshiva in Shaarei Chessed, mostly 3–4 to a room. Curfew is 12:15am.",
