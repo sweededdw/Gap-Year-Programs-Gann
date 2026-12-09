@@ -20,6 +20,12 @@ ok('finish -> swipe deck', await ev('location.hash')==='#/swipe' && !!(await ev(
 ok(`deck shows "1 of ${n}"`, (await ev('document.querySelector(".swipe-head p").textContent')).startsWith('1 of '+n));
 ok('match % shown', /% match/.test(await ev('document.querySelector(".scard.top .scard-match")?.textContent||""')));
 ok('card lists matched reasons', (await ev('document.querySelectorAll(".scard.top .chips .chip").length')) > 0);
+// A logo card's hero is the light logo panel: the program name must be dark there (it was white on white), and white on a white logo's dark panel.
+ok('logo cards: the name is readable on the logo panel', await ev(`(async()=>{const h=[...document.querySelectorAll(".scard-hero.has-logo")][0]; if(!h) return "no logo card";
+  const lum=(c)=>{const m=c.match(/\\d+/g).map(Number); return (m[0]*299+m[1]*587+m[2]*114)/1000;};
+  const light=lum(getComputedStyle(h.querySelector("h2")).color)<90 && lum(getComputedStyle(h).backgroundColor)>200;
+  const img=h.querySelector("img"); const src=img.src; img.src=src.split("#")[0]+"#dark"; await new Promise(r=>setTimeout(r,50));
+  const dark=lum(getComputedStyle(h.querySelector("h2")).color)>200 && lum(getComputedStyle(h).backgroundColor)<90; img.src=src; return light && dark;})()`) === true);
 const first = await ev('document.querySelector(".scard.top").dataset.id');
 await click('[data-act=swipe-like]'); await sleep(200);
 ok('♥ saves the card', await ev(`JSON.parse(localStorage.getItem("gyf:v1")).saved["${first}"]===true`) && await ev('document.getElementById("saved-count").textContent')==='1');

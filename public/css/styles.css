@@ -1274,6 +1274,14 @@ a.acct-item { color: var(--text); text-decoration: none; }
 .ph.has-logo > img.ph-logo { left: 16%; top: 20%; width: 68%; height: 62%; object-fit: contain; }
 .ph.has-logo .type-badge { box-shadow: 0 0 0 1px rgba(16,24,40,.12); }
 .ph.has-logo .ph-mark, .scard-hero.has-logo .scard-mark { display: none; }
+/* Swipe card with a logo: the hero is the light logo panel, so the name and tags are dark (they were white on white),
+   and the logo sits above them. White logos keep their dark panel and white text. */
+.scard-hero.has-logo { color: #1f1a14; }
+.scard-hero.has-logo .scard-title { text-shadow: none; }
+.scard-hero.has-logo .scard-tag:not(.aud) { background: rgba(16, 24, 40, .08); }
+.scard-hero.has-logo > img.ph-logo { top: 8%; height: 38%; }
+.scard-hero.has-logo:has(img[src$="#dark"]) { color: #fff; }
+.scard-hero.has-logo:has(img[src$="#dark"]) .scard-tag:not(.aud) { background: rgba(255, 255, 255, .22); }
 .cmp-ph.has-logo { display: grid; place-items: center; }
 .logo.has-logo-img { background: var(--logo-panel); padding: 6px; }
 /* A logo tile always uses the logo panel, never the community color the initials tiles get (those rules are
