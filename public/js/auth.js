@@ -10,10 +10,17 @@
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   const query = new URLSearchParams(location.search);
   const arrivedForRecovery = hash.get("type") === "recovery";
-  const linkError = hash.get("error_description") || query.get("error_description");
+  const linkError = (!hash.get("state") && hash.get("error_description")) || query.get("error_description");
 
   // Email links come back here; the app itself lives at "/".
   const RETURN_URL = location.origin + "/login";
+
+  // Coming back from Google (see googleDirect): the answer is in the hash. Take it out of the address bar right
+  // away, so it isn't left in the history or picked up by the analytics script.
+  const GOOGLE_PENDING = "gyf:google"; // { state, nonce } of the sign-in this tab started
+  const googleReturn = hash.get("state") && (hash.get("id_token") || hash.get("error"))
+    ? { state: hash.get("state"), token: hash.get("id_token"), error: hash.get("error") } : null;
+  if (googleReturn) history.replaceState(null, "", location.pathname + location.search);
 
   const MODES = {
     start: { title: "Find your gap year", sub: "Every Israel gap year program in one place, free.", button: "", pw: "", auto: "", doc: "Log in or sign up" },
@@ -164,6 +171,31 @@
     google: { label: "Continue with Google", icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.99.66-2.25 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" fill="#34A853"/><path d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.97 10.97 0 0 0 12 1 11 11 0 0 0 2.18 7.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z" fill="#EA4335"/></svg>' },
     apple: { label: "Continue with Apple", icon: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.33 1.9-3.45 1.99-3.5a4.3 4.3 0 0 0-3.37-1.82c-1.43-.15-2.8.84-3.53.84-.73 0-1.85-.82-3.04-.8a4.5 4.5 0 0 0-3.8 2.31c-1.63 2.82-.42 6.98 1.16 9.27.78 1.12 1.7 2.37 2.9 2.33 1.17-.05 1.6-.75 3.01-.75 1.4 0 1.8.75 3.03.73 1.25-.02 2.04-1.14 2.8-2.27a9.9 9.9 0 0 0 1.27-2.61 4.06 4.06 0 0 1-2.42-3.73zM14.06 5.77A4.1 4.1 0 0 0 15 2.8a4.2 4.2 0 0 0-2.73 1.41 3.9 3.9 0 0 0-.97 2.84 3.46 3.46 0 0 0 2.76-1.28z"/></svg>' },
   };
+  // Google, straight back to this page: Google's screen says "to continue to myisraelgapyear.com" instead of the
+  // Supabase address. Google returns a signed ID token in the hash and finishGoogle() hands it to Supabase. The
+  // nonce ties that token to this tab: Google gets its SHA-256, Supabase gets the original and compares the two.
+  async function googleDirect(clientId) {
+    const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, "0")).join("");
+    const state = random(), nonce = random();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
+    const hashed = Array.from(new Uint8Array(digest), (x) => x.toString(16).padStart(2, "0")).join("");
+    sessionStorage.setItem(GOOGLE_PENDING, JSON.stringify({ state, nonce }));
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+      client_id: clientId, redirect_uri: RETURN_URL, response_type: "id_token", scope: "openid email profile", state, nonce: hashed,
+    }));
+  }
+  // True when the person is now logged in.
+  async function finishGoogle() {
+    let sent = null;
+    try { sent = JSON.parse(sessionStorage.getItem(GOOGLE_PENDING)); sessionStorage.removeItem(GOOGLE_PENDING); } catch (e) { /* ignore */ }
+    if (googleReturn.error === "access_denied") { show("warn", "Google sign-in was cancelled. You can try again any time."); return false; }
+    if (googleReturn.error || !sent || sent.state !== googleReturn.state) { show("bad", "Google sign-in didn't finish. Please try again."); return false; }
+    show("ok", "Signing you in…");
+    let error;
+    try { ({ error } = await sb.auth.signInWithIdToken({ provider: "google", token: googleReturn.token, nonce: sent.nonce })); } catch (e) { error = e; }
+    if (error) { show("bad", friendly(error)); return false; }
+    return true;
+  }
   async function setupProviders(cfg) {
     if (!cfg || !cfg.url || !cfg.key) return;
     let on = {};
@@ -179,6 +211,10 @@
       b.innerHTML = PROVIDERS[k].icon + "<span>" + PROVIDERS[k].label + "</span>";
       b.addEventListener("click", async () => {
         b.disabled = true;
+        if (k === "google" && cfg.googleClientId) {
+          // If the browser blocks storage or hashing, carry on with the ordinary route below.
+          try { return await googleDirect(cfg.googleClientId); } catch (e) { /* fall through */ }
+        }
         const { error } = await sb.auth.signInWithOAuth({ provider: k, options: { redirectTo: RETURN_URL } });
         if (error) { b.disabled = false; show("bad", friendly(error)); }
       });
@@ -277,6 +313,7 @@
     sb.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setMode("reset", true);
     });
+    if (googleReturn) { if (await finishGoogle()) goToApp(); return; }
     const { data } = await sb.auth.getSession();
     // Already logged in (or just clicked a confirmation link) → straight to the app.
     if (data.session && !arrivedForRecovery && mode !== "reset") goToApp();

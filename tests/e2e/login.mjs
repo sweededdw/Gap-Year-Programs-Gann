@@ -1,14 +1,19 @@
 // The login page: scenery that changes on its own, a first-visit choice screen, the forms, and the
 // Google / Apple buttons that appear only when Supabase has them switched on.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const SP = process.argv[2], B = 'http://localhost:3124', MOCK = readFileSync(new URL('../mock-supabase.js', import.meta.url), 'utf8');
 let list; for (let i=0;i<40;i++){ try { list = await (await fetch('http://localhost:9342/json/list')).json(); break; } catch { await new Promise(r=>setTimeout(r,250)); } }
 const ws = new WebSocket(list.find(t=>t.type==='page').webSocketDebuggerUrl); await new Promise(r=>ws.onopen=r);
-let id=0; const pend=new Map(); const errs=[];
+let id=0; const pend=new Map(); const errs=[]; let googleUrl='';
 const WX = JSON.stringify({current:{temperature_2m:21.4,weather_code:0,cloud_cover:5}});
 const cmd=(method,params={})=>new Promise(r=>{const i=++id;pend.set(i,r);ws.send(JSON.stringify({id:i,method,params}));});
 ws.onmessage = async m => { const d=JSON.parse(m.data);
   if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); }
+  if (d.method==='Fetch.requestPaused' && /^https:\/\/accounts\.google\.com/.test(d.params.request.url)) { // stand in for Google's page
+    if (/\/o\/oauth2\//.test(d.params.request.url)) googleUrl = d.params.request.url; // (not the favicon)
+    cmd('Fetch.fulfillRequest',{requestId:d.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'text/html'}],body:Buffer.from('<title>Google</title>').toString('base64')}); return;
+  }
   if (d.method==='Fetch.requestPaused') {
     const wx = /open-meteo/.test(d.params.request.url);
     cmd('Fetch.fulfillRequest',{requestId:d.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:wx?'application/json':'text/javascript'},{name:'Access-Control-Allow-Origin',value:'*'}],body:Buffer.from(wx?WX:MOCK).toString('base64')});
@@ -25,7 +30,7 @@ const shot=async n=>{ const r=await cmd('Page.captureScreenshot',{format:'png'})
 const out=[]; const ok=(n,c)=>out.push((c?'PASS ':'FAIL ')+n);
 const shown=(sel)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); return !!e && !!e.offsetParent})()`);
 const txt=(sel)=>ev(`document.querySelector(${JSON.stringify(sel)})?.textContent||""`);
-await cmd('Page.enable'); await cmd('Runtime.enable'); await cmd('Fetch.enable',{patterns:[{urlPattern:'*supabase-js*'},{urlPattern:'*api.open-meteo.com*'}]});
+await cmd('Page.enable'); await cmd('Runtime.enable'); await cmd('Fetch.enable',{patterns:[{urlPattern:'*supabase-js*'},{urlPattern:'*api.open-meteo.com*'},{urlPattern:'https://accounts.google.com/*'}]});
 const click=async(sel)=>{ const r=await ev(`(()=>{const b=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]})()`); for (const type of ['mousePressed','mouseReleased']) await cmd('Input.dispatchMouseEvent',{type,x:r[0],y:r[1],button:'left',clickCount:1}); };
 await vp(1366,820);
 
@@ -127,6 +132,24 @@ await ev('document.querySelector("[data-mode=forgot]").click(); true'); await sl
 ok('but not on Forgot password', !(await shown('.auth-provider.p-google')) && !(await shown('#providers-or')));
 await ev('localStorage.setItem("gyf:has-account","1"); true'); await nav(B+'/login'); await sleep(300);
 ok('a returning user (straight to Log in) sees Google too', /^Log in$/.test(await txt('#title')) && await shown('.auth-provider.p-google'));
+await click('.auth-provider.p-google'); await sleep(300);
+ok('without a Google client ID (previews): sign-in goes through Supabase', !googleUrl && await ev('JSON.parse(localStorage.getItem("mock:lastOAuth")||"{}").provider')==='google');
+await ev('localStorage.clear(); true');
+
+// ---- Google straight back to this page (the live site) ----
+const BG = 'http://localhost:3127', start = async()=>{ googleUrl=''; await nav(BG+'/login'); await ev('localStorage.clear(); true'); await nav(BG+'/login'); await sleep(300); await click('.auth-provider.p-google'); for (let i=0;i<50&&!googleUrl;i++) await sleep(100); await sleep(300); return new URL(googleUrl||'http://none').searchParams; };
+let g = await start();
+ok('Google button: asks Google for an ID token, coming back to /login on this site', g.get('client_id')==='test-client' && g.get('redirect_uri')===BG+'/login' && g.get('response_type')==='id_token' && /^[0-9a-f]{64}$/.test(g.get('nonce')) && /^[0-9a-f]{64}$/.test(g.get('state')));
+await nav(BG+'/login#state='+g.get('state')+'&id_token=good.token&authuser=0');
+ok('back from Google: logged in and in the app', await until('location.pathname==="/" && JSON.parse(localStorage.getItem("mock:session")||"{}").user?.email==="gal@example.com"'));
+const sentNonce = await ev('JSON.parse(localStorage.getItem("mock:lastIdToken")).nonce');
+ok('Supabase gets the token and the nonce whose SHA-256 Google got', await ev('JSON.parse(localStorage.getItem("mock:lastIdToken")).token')==='good.token' && createHash('sha256').update(sentNonce).digest('hex')===g.get('nonce'));
+g = await start(); await nav(BG+'/login#state='+g.get('state')+'&id_token=bad');
+ok('a refused token: an error, still on the login page, nothing left in the address bar', /Bad ID token/.test(await txt('#msg')) && await ev('location.pathname+location.hash')==='/login');
+g = await start(); await nav(BG+'/login#state=someone-elses&id_token=good.token');
+ok('a sign-in this tab did not start is refused', /didn.t finish/.test(await txt('#msg')) && await ev('localStorage.getItem("mock:session")===null && localStorage.getItem("mock:lastIdToken")===null'));
+g = await start(); await nav(BG+'/login#state='+g.get('state')+'&error=access_denied');
+ok('cancelled at Google: says so, and the button works again', /cancelled/.test(await txt('#msg')) && await ev('!document.querySelector(".auth-provider.p-google").disabled'));
 await ev('localStorage.clear(); true');
 await cmd('Page.removeScriptToEvaluateOnNewDocument',{identifier:stub.result.identifier});
 

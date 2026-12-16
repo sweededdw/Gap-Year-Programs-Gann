@@ -6,6 +6,7 @@
 //   mock:admin = "1"                makes is_admin() return true
 //   mock:notable = "1"              every table "doesn't exist" (migrations not run)
 //   mock:lastCaptcha                the captchaToken sent with the last auth call
+//   mock:lastIdToken, mock:lastOAuth  what the last Google sign-in was called with
 window.supabase = { createClient: function () {
   const LS = localStorage, J = (k, d) => JSON.parse(LS.getItem(k) || d), W = (k, v) => LS.setItem(k, JSON.stringify(v));
   const listeners = [];
@@ -29,6 +30,12 @@ window.supabase = { createClient: function () {
       if (!u.confirmed) return { data: {}, error: { message: 'Email not confirmed' } };
       const s = sessionFor(u); W('mock:session', s); return { data: { session: s }, error: null };
     },
+    async signInWithIdToken(a) { // the token "bad" is refused; any other logs in gal@example.com
+      W('mock:lastIdToken', a);
+      if (a.token === 'bad') return { data: {}, error: { message: 'Bad ID token' } };
+      const s = sessionFor({ id: 'uid-google', email: 'gal@example.com', user_metadata: { full_name: 'Gal Google' } }); W('mock:session', s); return { data: { session: s }, error: null };
+    },
+    async signInWithOAuth(a) { W('mock:lastOAuth', a); return { data: {}, error: null }; },
     async signOut() { LS.removeItem('mock:session'); return { error: null }; },
     onAuthStateChange(cb) { listeners.push(cb); return { data: { subscription: { unsubscribe() {} } } }; },
     async resend({ options }) { captcha(options); W('mock:resent', 1); return { error: null }; },

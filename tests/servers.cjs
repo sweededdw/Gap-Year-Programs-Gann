@@ -3,7 +3,7 @@
 //   3124  app with a fake Supabase config (pages swap in tests/mock-supabase.js), account deletion on
 //   3125  no Supabase config (the "not connected" message)
 //   3126  like 3124, plus a Turnstile site key (bot check on the login page)
-//   3127  like 3124, with guest mode off (as on the live site)
+//   3127  like 3124, with guest mode off and Google sign-in coming straight back to /login (as on the live site)
 //   4010  real files, real CSP, a CSP-violation recorder injected, no backend (browser-only mode)
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = process.argv[2] || path.join(__dirname, "..");
@@ -18,7 +18,7 @@ function serve(port, mode) {
     let u = decodeURIComponent(new URL(q.url, "http://x").pathname);
     if (u === "/api/config") {
       if (mode === "noconfig" || mode === "csp") return json(r, 503, { error: "Supabase is not configured", missing: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] });
-      return json(r, 200, { url: "https://mock.supabase.co", key: "sb_publishable_test", accountDeletion: true, emails: true, turnstileSiteKey: mode === "turnstile" ? "1x00000000000000000000AA" : null, guestMode: mode !== "noguest" });
+      return json(r, 200, { url: "https://mock.supabase.co", key: "sb_publishable_test", accountDeletion: true, emails: true, turnstileSiteKey: mode === "turnstile" ? "1x00000000000000000000AA" : null, guestMode: mode !== "noguest", googleClientId: mode === "noguest" ? "test-client" : null });
     }
     if (u === "/api/people") {
       if (!/^Bearer tok-/.test(q.headers.authorization || "")) return json(r, 401, { error: "Please log in again." });

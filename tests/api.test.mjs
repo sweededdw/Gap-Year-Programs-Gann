@@ -42,6 +42,11 @@ test("config: public values only; features off by default", async () => {
   assert.equal(r.json.accountDeletion, false);
   assert.equal(r.json.turnstileSiteKey, null);
 });
+test("config: Google comes straight back to the site on the live address only", async () => {
+  env(BASE);
+  assert.match((await call(config, { headers: { host: "www.myisraelgapyear.com" } })).json.googleClientId, /\.apps\.googleusercontent\.com$/);
+  for (const host of ["gap-year-git-x.vercel.app", "localhost:3000", "myisraelgapyear.com"]) assert.equal((await call(config, { headers: { host } })).json.googleClientId, null);
+});
 test("config: never leaks the secret key, only that it exists", async () => {
   env({ ...BASE, SUPABASE_SECRET_KEY: "sb_secret_TOPSECRET", TURNSTILE_SITE_KEY: "0x4AAA" });
   const r = await call(config);
