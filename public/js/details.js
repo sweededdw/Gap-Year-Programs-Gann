@@ -3,29 +3,30 @@
  * internships and tracks. Researched 2026-11-25 from each program's official site
  * (Masa only as a backup). Only what a source states; anything not stated is left out.
  *
- * Fields (all optional): week, day, housing, meals, shabbat, trips, staff, included,
+ * Fields (all optional): people (who else is on the program), week, day, housing, meals, shabbat, trips, staff, included,
  * internships: { offered, how, hours, sectors: [] }, tracks: [{ name, desc }], sources: [].
  */
 window.GYF_DETAILS = {
   asOf: "2026-11-25",
   programs: {
     "year-course": {
-      week: "Jerusalem semester: small-group classes plus informal experiences around Israel. Tel Aviv semester: your chosen track four days a week, plus a professionally guided trip each week.",
+      people: "Mostly Americans, plus 18 Israeli teens doing the year before the IDF, 5 to 10 students from the UK and a handful from Canada. The Israelis are fully part of the group; while others are at internships, they volunteer.",
+      week: "Jerusalem semester: small-group classes plus informal experiences around Israel. Tel Aviv semester: your chosen track four days a week, plus a professionally guided trip every Wednesday.",
       housing: "Jerusalem: dorm suites of four at the Machon Institute campus in Kiryat Moriah (Armon HaNatziv). Tel Aviv: two hostel buildings, usually two roommates and up to six suitemates. Every suite has its own bathroom.",
       meals: "Full meal plan in Jerusalem. In Tel Aviv you get groceries every two weeks and cook in your suite. All program food is kosher.",
-      shabbat: "Mandatory Shabbat or holiday programming is rare and always Shabbat-friendly. Friday-night group meals are common; regular prayer isn't required.",
+      shabbat: "Up to you. Staff share synagogue lists for every denomination, and Friday-night group meals are common. The whole group spends about 3 or 4 Shabbatot together on campus. Optional add-on: Road Trip with the Rabbi, five Shabbat-observant weekends away, with stops like a winery or strawberry picking.",
       trips: "Weekly guided trips in the Tel Aviv semester and a week in Vienna and Budapest in the Jerusalem semester (included). Zman Yachad, the month between semesters, has Israel trips and volunteering, plus optional global trips (past ones: Rwanda, Portugal, Lapland, Thailand).",
       staff: "An education team and Year Course education director (instructors can help with academic accommodations), plus a security officer and committee.",
       included: "Housing, the Jerusalem meal plan and Tel Aviv groceries, health insurance, college credits, a transportation stipend, weekly trips and the European trip. Some tracks and global trips cost extra; airfare isn't included.",
-      internships: { offered: true, how: "Year Course staff run a personal placement process to match you with a company or organization you choose. It includes interviews and skills assessments, and a placement isn't guaranteed.", hours: "Four days a week in the Tel Aviv semester.", sectors: ["Technology", "Entrepreneurship", "Arts and culture"] },
+      internships: { offered: true, how: "You meet one-on-one with placement staff, starting 6 to 8 weeks before the semester. It usually takes 2 to 4 meetings to settle on a placement, with interviews and skills assessments; a placement isn't guaranteed. You can also bring your own internship: staff will agree the schedule and expectations with the company.", hours: "Four days a week in the Tel Aviv semester. Wednesdays are for field trips.", sectors: ["Business", "Startups", "Real estate", "Financial services", "High-tech (experience needed)", "Arts and culture"] },
       tracks: [
-        { name: "Internship track", desc: "Hands-on work in tech, entrepreneurship or arts and culture." },
+        { name: "Internship track", desc: "Hands-on work in fields like business, startups or arts and culture. High-tech placements are for students who already have coding experience." },
         { name: "MDA medical volunteer track", desc: "Train and ride on Magen David Adom ambulances, in eight-hour shifts with Israeli volunteers around Tel Aviv." },
         { name: "Marva (IDF) track", desc: "Eight weeks of army-style training, hikes and drills in real army conditions." },
         { name: "Kibbutz Ketura track", desc: "Two months living and volunteering on Kibbutz Ketura in the Arava." },
-        { name: "Pardes Jewish learning", desc: "Optional Jerusalem-semester add-on: Talmud, Midrash, Halacha and Machshava." },
+        { name: "Pardes Jewish learning", desc: "Jerusalem semester: study at the Pardes Institute two days a week in place of standard classes. Talmud, Midrash, Halacha and Machshava." },
       ],
-      sources: ["https://www.youngjudaea.org/tel-aviv", "https://www.youngjudaea.org/jerusalem", "https://www.youngjudaea.org/custom-tracks", "https://www.youngjudaea.org/yc-faq", "https://www.youngjudaea.org/tuition"],
+      sources: ["https://www.youngjudaea.org/tel-aviv", "https://www.youngjudaea.org/jerusalem", "https://www.youngjudaea.org/custom-tracks", "https://www.youngjudaea.org/yc-faq", "https://www.youngjudaea.org/tuition", "Young Judaea Year Course (call, Dec 16, 2026)"],
     },
     aardvark: {
       week: "About 16–20 hours a week at your internship or volunteer placement, plus weekly field trips, educational activities and Hebrew ulpan. Most weekends are free, with optional activities.",

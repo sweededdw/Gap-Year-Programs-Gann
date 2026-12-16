@@ -20,14 +20,14 @@ const has=t=>ev(`document.querySelector("#sec-cost").textContent.includes(${JSON
 const type=async (k,v)=>{ await ev(`(()=>{const i=document.querySelector('#sec-cost [data-cost="${k}"]'); i.focus(); i.value=${JSON.stringify(v)}; i.dispatchEvent(new Event("input",{bubbles:true})); return true;})()`); await sleep(120); };
 const pick=async (k,v)=>{ await ev(`(()=>{const s=document.querySelector('#sec-cost [data-cost="${k}"]'); if(s.type==="checkbox") s.checked=${JSON.stringify(v)}; else s.value=${JSON.stringify(v)}; s.dispatchEvent(new Event("change",{bubbles:true})); return true;})()`); await sleep(200); };
 
-// Year Course: priced after the standard Masa grant, flights not included, insurance included
+// Year Course: priced before Masa, with its own $800 full-year grant, flights not included, insurance included
 await go('#/program/year-course');
 ok('program page has a Real cost section and tab', !!(await ev('!!document.querySelector("#sec-cost .costcalc")')) && await ev('[...document.querySelectorAll(".tabs a")].some(a=>a.textContent==="Real cost")'));
-ok('tuition prefilled from the published price', await ev('document.querySelector("#sec-cost [data-cost=tuition]").value')==='32100');
-ok('price already after Masa: grant not subtracted again', await has('already takes off the standard Masa grant') && !(await ev('[...document.querySelectorAll("#sec-cost .cc-line")].some(l=>/Masa grant/.test(l.textContent))')));
+ok('tuition prefilled from the published price', await ev('document.querySelector("#sec-cost [data-cost=tuition]").value')==='32900');
+ok('Year Course: its own $800 Masa grant is taken off once', await has('the full year qualifies for $800 from Masa') && await ev('[...document.querySelectorAll("#sec-cost .cc-line")].some(l=>/Masa grant/.test(l.textContent) && /\\$800/.test(l.textContent))'));
 ok('reads what the price covers: flights out, insurance in', await has('Flights not included') && await has('Health insurance included') && !(await ev('!!document.querySelector("#sec-cost [data-cost=insurance]")')));
 ok('flights added from New York at the middle of the 2026 fare range ($980)', await ev('document.querySelector("#sec-cost [data-cost=flightsOn]").checked') && await ev('document.querySelector("#sec-cost [data-cost=flights]").value')==='980');
-ok(`estimate = tuition + flights ($33,080) (${await net()})`, (await net())==='$33,080');
+ok(`estimate = tuition + flights - Masa ($33,080) (${await net()})`, (await net())==='$33,080');
 await ev('document.getElementById("sec-cost").scrollIntoView(); scrollBy(0,-70); true'); await sleep(300); await shot('cost-yc');
 await type('prog','5000');
 ok('typing a scholarship updates the total right away', (await net())==='$28,080');
@@ -39,6 +39,10 @@ await pick('flightsOn', false);
 ok('turning off flights removes them', (await net())==='$27,100' && !(await ev('!!document.querySelector("#sec-cost [data-cost=flights]")')));
 await ev('location.reload(); true'); await sleep(900); await go('#/program/year-course');
 ok('your numbers are saved for next time', await ev('document.querySelector("#sec-cost [data-cost=prog]").value')==='5000' && (await net())==='$27,100');
+
+// FZY Year Course: priced after Masa
+await go('#/program/fzy-year-course');
+ok('price already after Masa: grant not subtracted again', await has('already takes off the standard Masa grant') && !(await ev('[...document.querySelectorAll("#sec-cost .cc-line")].some(l=>/Masa grant/.test(l.textContent))')));
 
 // Kivunim: round-trip airfare from New York is in the price
 await go('#/program/kivunim');
@@ -74,8 +78,8 @@ await go('#/program/'+nid);
 ok(`unpublished price (${nid}): no total until you enter one`, (await net())==='—' && await has("hasn\u2019t published its price"));
 
 // Compare shows the Masa grant row
-await go('#/compare/aardvark,year-course,'+yid);
-ok('Compare: Masa grant row', await ev('[...document.querySelectorAll(".cmp tbody th")].some(t=>/Masa grant/.test(t.textContent))') && /In the price/.test(await ev('[...document.querySelectorAll(".cmp tbody tr")].find(t=>/Masa grant/.test(t.querySelector("th").textContent)).textContent')));
+await go('#/compare/aardvark,year-course,fzy-year-course');
+ok('Compare: Masa grant row', await ev('[...document.querySelectorAll(".cmp tbody th")].some(t=>/Masa grant/.test(t.textContent))') && /\$800.*In the price/.test(await ev('[...document.querySelectorAll(".cmp tbody tr")].find(t=>/Masa grant/.test(t.querySelector("th").textContent)).textContent')));
 
 // Phone
 await vp(390,844); await go('#/program/aardvark'); await ev('document.getElementById("sec-cost").scrollIntoView(); scrollBy(0,-60); true'); await sleep(300);

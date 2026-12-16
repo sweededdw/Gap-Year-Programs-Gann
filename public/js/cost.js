@@ -54,8 +54,11 @@
   const val = (v, d) => (v == null || v === "" ? d : v);
 
   function masaFor(p, age, cat) {
-    const c = MASA_CATS[cat] || MASA_CATS.unsure, r = age === "22" ? c.o22 : c.u22;
-    return { lo: r[0], hi: r[1], label: c.label, note: age === "22" ? c.o22Note : c.u22Note };
+    const c = MASA_CATS[cat] || MASA_CATS.unsure;
+    // masaUSD: the exact full-year grant, when the program told us (it replaces the general range for its own type).
+    const exact = p.masaUSD != null && age !== "22" && cat === defaultCat(p);
+    const r = exact ? [p.masaUSD, p.masaUSD] : age === "22" ? c.o22 : c.u22;
+    return { lo: r[0], hi: r[1], exact: exact, label: c.label, note: age === "22" ? c.o22Note : c.u22Note };
   }
   const defaultCat = (p) => DEFAULT_CAT[p.type] || "unsure";
   function compactMasa(p) { // for Compare: the under-22 range for the program's usual type
@@ -124,7 +127,7 @@
     const covLine = (k, what) => r.cov[k] === "in" ? '<span class="chip ok">' + what + " included</span>" : r.cov[k] === "out" ? '<span class="chip warn">' + what + " not included</span>" : '<span class="chip">' + what + ": not stated</span>";
     const lpNote = r.lp.cur === "ils" ? "Listed as ₪" + r.lp.amount.toLocaleString("en-US") + ", converted at ₪" + r.rate + " to the dollar (" + RATES.ilsAsOf + ")."
       : r.lp.cur === "gbp" ? "Listed as £" + r.lp.amount.toLocaleString("en-US") + ", converted at $" + r.rate + " to the pound (" + RATES.gbpAsOf + ")."
-      : r.lp.cur === "usd" ? "From the program's published price: " + esc(p.costText) : "This program hasn't published its price. Enter it once you have it.";
+      : r.lp.cur === "usd" ? "From the program's published price: " + p.costText : "This program hasn't published its price. Enter it once you have it.";
     const catOpts = Object.keys(MASA_CATS).map((k) => '<option value="' + k + '"' + (k === r.cat ? " selected" : "") + ">" + esc(MASA_CATS[k].label) + "</option>").join("");
     const cityOpts = Object.keys(FLIGHTS).map((k) => '<option value="' + k + '"' + (k === r.city ? " selected" : "") + ">" + FLIGHTS[k][0] + " ($" + FLIGHTS[k][1].toLocaleString() + "–$" + FLIGHTS[k][2].toLocaleString() + ")</option>").join("");
     const progAid = (p.app && p.app.aid && p.app.aid.program) || [];
@@ -141,7 +144,7 @@
       (r.inPrice ? '<p class="small">The listed price already takes off the standard Masa grant, so it isn\'t subtracted again.</p>' :
         '<div class="cc-row"><label class="field cc-field">Your age when the program starts<select class="select" data-cost="age" data-id="' + id + '"><option value="u22"' + (r.age === "u22" ? " selected" : "") + '>Under 22</option><option value="22"' + (r.age === "22" ? " selected" : "") + ">22 or older</option></select></label>" +
         '<label class="field cc-field">Masa program type<select class="select" data-cost="cat" data-id="' + id + '">' + catOpts + "</select></label></div>" +
-        '<p class="small">' + (r.masaRange.hi ? "Masa's 2026–27 grant for this type: <strong>" + money(r.masaRange.lo) + (r.masaRange.hi !== r.masaRange.lo ? "–" + money(r.masaRange.hi) : "") + "</strong>. We count " + money(r.masaRange.lo) + " to be safe." : "<strong>No base grant counted.</strong> " + esc(r.masaRange.note || "")) + "</p>" +
+        '<p class="small">' + (r.masaRange.exact ? "The program says the full year qualifies for <strong>" + money(r.masaRange.lo) + "</strong> from Masa. For a semester, check with Masa." : r.masaRange.hi ? "Masa's 2026–27 grant for this type: <strong>" + money(r.masaRange.lo) + (r.masaRange.hi !== r.masaRange.lo ? "–" + money(r.masaRange.hi) : "") + "</strong>. We count " + money(r.masaRange.lo) + " to be safe." : "<strong>No base grant counted.</strong> " + esc(r.masaRange.note || "")) + "</p>" +
         '<label class="check small"><input type="checkbox" data-cost="masaOff" data-id="' + id + '"' + (c.masaOff ? " checked" : "") + "> This program isn't Masa-recognized (don't count the grant)</label>") +
       inp("need", "Masa need-based aid", c.need, NEED_HINT) +
       '<p class="small muted"><a href="' + MASA_RULES + '" target="_blank" rel="noopener">Masa\'s eligibility rules ↗</a> · <a href="' + MASA_SRC + '" target="_blank" rel="noopener">2026–27 amounts ↗</a></p>' +

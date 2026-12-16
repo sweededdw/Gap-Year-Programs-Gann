@@ -112,9 +112,9 @@
       costText: "$32,100 early / $33,600 standard (after Masa) · semester $16,900",
       credit: true,
       israeliPeers: "some",
-      focus: ["internships", "volunteering", "travel", "tech", "kibbutz", "culinary"],
+      focus: ["internships", "volunteering", "travel", "kibbutz", "culinary"],
       blurb:
-        "The largest and longest-running Israel gap year. A semester each in Jerusalem and Tel Aviv. Tracks include internships, MDA, IDF experience, a coding bootcamp, kibbutz, Pardes learning and culinary. A European heritage trip is included.",
+        "The largest and longest-running Israel gap year. A semester each in Jerusalem and Tel Aviv. Tracks include internships, MDA, IDF experience, kibbutz, Pardes learning and culinary. A European heritage trip is included. Each year 18 Israeli teens join for a year before the IDF, fully part of the group.",
       website: "https://www.youngjudaea.org/programs/yearcourse/",
       app: {
         deadlines: [
@@ -1053,7 +1053,7 @@
   // Based only on what the program publishes (see each program's blurb and sources).
   const TEXT = { jewish: "Torah and Jewish text study" };
   const FIELDS = {
-    "year-course": { business: "Internship track and Business package", tech: "Coding bootcamp track", medicine: "MDA (Magen David Adom) volunteer track", military: "IDF experience track", jewish: "Pardes Jewish learning package", culinary: "Culinary package", sports: "Fitness package", agriculture: "Kibbutz track" },
+    "year-course": { business: "Internship track and Business package", tech: "High-tech internships, if you already have coding experience", medicine: "MDA (Magen David Adom) volunteer track", military: "IDF experience track", jewish: "Pardes Jewish learning package", culinary: "Culinary package", sports: "Fitness package", agriculture: "Kibbutz track" },
     aardvark: { business: "Classic track: internships at Tel Aviv and Jerusalem companies", tech: "Tech track: hi-tech training and internships", social: "Service track: volunteering", culinary: "Culinary track: culinary course and internships", medicine: "MDA add-on", military: "Marva add-on (IDF experience)", sports: "Sea Sports add-on", advocacy: "StandWithUs add-on" },
     nativ: { jewish: "Masorti learning and US-accredited courses", social: "Volunteering and internship placements", education: "Leadership training" },
     kivunim: { global: "Arabic, Hebrew and Middle East studies, with travel to up to 12 countries", arts: "Art course with an artist-in-residence", jewish: "Jewish civilization core curriculum" },
@@ -4329,7 +4329,7 @@
 
   // ---- Swipe-card highlights: three quick bullets per program, taken from the facts above and in details.js ----
   const HIGHLIGHTS = {
-    "year-course": ["A semester in Jerusalem, a semester in Tel Aviv", "Tracks: internships, MDA, IDF, coding, kibbutz", "Europe heritage trip included"],
+    "year-course": ["A semester in Jerusalem, a semester in Tel Aviv", "Tracks: internships, MDA, IDF, kibbutz", "Europe heritage trip included"],
     aardvark: ["Your own apartment in Jerusalem or Tel Aviv", "Internship or volunteering, about 16–20 hours a week", "Classic, Tech, Service or Culinary track"],
     nativ: ["Conservative/Masorti movement's gap year", "Egalitarian, Shomer Shabbat community", "Ulpan, accredited courses, volunteering or internships"],
     kivunim: ["Based in Jerusalem, travel to up to 12 countries", "Arabic, Hebrew and Middle East studies", "Up to 30 college credits"],
@@ -5738,6 +5738,28 @@
     a.decision = Object.assign({}, a.decision, { releaseText: "Mid-January for Early Action; rolling for everyone else", note: "Early Action applicants hear in mid-January. Everyone else hears on a rolling basis, as each application is completed. " + (a.decision.note || "") });
   });
 
+  // Young Judaea Year Course (call with its staff, Dec 16, 2026). Prices are shown before Masa: the $32,100 and $33,600 on
+  // its tuition page already have Masa's $800 taken off. Its staff said the semester price does not (the page's footnote says
+  // it does; the staff's answer wins). Masa's $800 is for the full year; what a semester gets changes every year.
+  AUD("year-course", ["Young Judaea Year Course (call, Dec 16, 2026)"], function (p, a) {
+    p.costUSD = 32900;
+    p.masaUSD = 800;
+    p.costText = "Before Masa: $32,900 early action / $34,400 standard (2027-28) · semester $16,900. The full year qualifies for $800 off from Masa (Year Course's site shows $32,100 and $33,600, with the $800 already off). For a single semester, Masa eligibility varies, so check with Masa directly. Discounts for Jewish summer camp, youth group, RootOne and AMHSI alumni (ask Year Course) end Dec 31, 2026.";
+    a.deadlines = a.deadlines.map(function (d) {
+      if (d.label === "Financial aid application") return dl("Financial aid application", null, "rolling", "Open since Dec 1, 2026, and reviewed on a rolling basis, so apply early. Your Year Course application must be complete first.");
+      if (d.label === "Standard admission") return dl(d.label, d.date, d.type, "Rolling until Jun 1, 2027 ($34,400 before Masa).");
+      return d;
+    });
+    essays(a, [{ prompt: "An autobiographical essay, or a video instead.", limit: "Video: 3 to 5 minutes" }], "You can upload a video in place of the written essay.");
+    a.interview = { required: "case", format: "Not everyone has one. Year Course may ask for a short follow-up, more often if you send an essay rather than a video.", note: null };
+    a.deferral = [
+      "Contact Year Course before you ask your college for a deferral. They'll give you a letter to send with your request, explaining that you aren't a matriculated student and asking for a religious exemption.",
+      "If your college doesn't allow courses for credit, you can opt out of credit on Year Course.",
+      "If your college says \"no deferrals\", ask anyway. Year Course says its students have gotten them with this letter, including at the University of Florida.",
+      "If you do want the credit (through Hebrew College), ask your college how many credits you can bring in and still start as a first-year.",
+    ];
+  });
+
   // HaAguda LeHitnadvut, the Israeli Volunteer Association (email, Dec 1, 2026): it no longer uses the name Ziv.
   // Its flyer and both logos (English shown; Hebrew kept in the same folder).
   AUD("ziv-sherut", ["HaAguda LeHitnadvut (email and flyer, Dec 1, 2026)", "https://sherut-leumi.co.il/"], function (p, a) {
@@ -5849,7 +5871,8 @@
     },
     deferralGuidance: [
       "Most colleges let admitted students defer for a gap year, but usually only after you commit and pay the deposit (typically by May 1). The deferral request deadline is often between May 1 and June 1. Check each college.",
-      "Many colleges do not allow a deferred student to take courses for credit elsewhere during the gap year. If your program gives college credit (Year Course, Kivunim, TAU, Hebrew U, Bar-Ilan, Aardvark/JTS), ask the college whether that affects your deferral or your first-year status.",
+      "Many colleges do not allow a deferred student to take courses for credit elsewhere during the gap year. If your program gives college credit (Year Course, Kivunim, TAU, Hebrew U, Bar-Ilan, Aardvark/JTS), ask the college whether that affects your deferral or your first-year status. Some programs let you opt out of credit.",
+      "Contact the college even if its site is unclear or says no deferrals. Policies change, and some students get exceptions.",
       "Get the deferral approval in writing, and note any requirements during the year (some colleges ask for a plan or a mid-year check-in).",
     ],
   };

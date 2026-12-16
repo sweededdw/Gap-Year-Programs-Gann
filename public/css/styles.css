@@ -2458,7 +2458,7 @@ body:has(> .undo-toast) .island { bottom: max(92px, calc(env(safe-area-inset-bot
 .in-their-words h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
 .in-their-words p { margin: 0 0 8px; }
 .in-their-words p:last-child { margin-bottom: 0; }
-.sources .src-text { color: var(--muted); }
+.sources .src-text { display: block; margin-top: 4px; word-break: normal; color: var(--muted); }
 
 /* ---------- Site tour (tour.js) ----------
    A panel in the corner (the whole width on phones) walks a new student through the quiz and each page.

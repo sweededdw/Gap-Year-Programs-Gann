@@ -1102,7 +1102,7 @@
         row("Meals", (q) => clip(det(q).meals)) +
         row("Internships", (q) => { const it = det(q).internships; return it && it.offered ? "Yes" + (it.hours ? '<div class="small muted">' + esc(it.hours) + "</div>" : "") : it && it.offered === false ? "No" : '<span class="muted">Not stated</span>'; }) +
         row("Tracks", (q) => { const tr = det(q).tracks || []; return tr.length ? esc(tr.map((x) => x.name).join(", ")) : '<span class="muted">—</span>'; }) +
-        row("Interview", (q) => (q.app.interview.required === true ? "Yes" : q.app.interview.required === false ? "No" : '<span class="muted">Not stated</span>')) +
+        row("Interview", (q) => (q.app.interview.required === true ? "Yes" : q.app.interview.required === false ? "No" : q.app.interview.required === "case" ? "Case by case" : '<span class="muted">Not stated</span>')) +
         row("Deposit", (q) => (q.app.fees.deposit ? esc(q.app.fees.deposit) : '<span class="muted">Not published</span>'));
     }
     const ms = n ? matches() : [];
@@ -1289,7 +1289,7 @@
     const out = [];
     const ts = timeSection(p);
     if (ts) out.push(ts);
-    const life = [["cal", "A typical week", d.week], ["clock", "A typical day", d.day], ["home", "Housing", d.housing], ["meals", "Meals", d.meals],
+    const life = [["users", "Who's there", d.people], ["cal", "A typical week", d.week], ["clock", "A typical day", d.day], ["home", "Housing", d.housing], ["meals", "Meals", d.meals],
       ["candle", "Shabbat & holidays", d.shabbat], ["map", "Trips & travel", d.trips], ["users", "Staff & support", d.staff], ["check", "Included in the price", d.included]].filter((x) => x[2]);
     // Files the program sent us (schedules, catalogs, brochures): ours are served from programs/<id>/, others link out.
     const dl = (d.downloads || []).filter((x) => x && x.url && x.label);
@@ -1341,7 +1341,7 @@
       (a.rolling ? '<div class="callout warn" style="margin-bottom:12px"><span aria-hidden="true">' + I("alert") + '</span><div><strong>Rolling admissions.</strong> Spots go to complete applications as they arrive, and popular programs can fill months before any posted date. Apply as early as you can.</div></div>' : "") +
       (a.deadlines.length
         ? '<div class="rows">' + a.deadlines.map((d) =>
-            '<div class="row date-row"><div class="when">' + (d.date ? fmtDate(d.date) : '<span class="muted">Date not posted</span>') + '</div><div class="grow"><div class="title">' + esc(d.label) + ' <span class="pill ' + d.type + '">' + esc(d.type === "other" ? "Other" : d.type) + "</span></div>" +
+            '<div class="row date-row"><div class="when">' + (d.date ? fmtDate(d.date) : '<span class="muted">' + (d.type === "rolling" ? "No fixed date" : "Date not posted") + "</span>") + '</div><div class="grow"><div class="title">' + esc(d.label) + ' <span class="pill ' + d.type + '">' + esc(d.type === "other" ? "Other" : d.type) + "</span></div>" +
             (d.note ? '<div class="sub">' + esc(d.note) + "</div>" : "") + "</div>" + (d.date ? countdown(d.date) : "") + "</div>"
           ).join("") + "</div>"
         : unknown("No deadlines published yet. Check the program site, and treat it as rolling until you hear otherwise."));
@@ -1382,7 +1382,7 @@
     // ---- 4. Interview
     const iv = a.interview;
     const interviewBody =
-      '<div class="kv" style="margin-bottom:12px"><div><div class="k">Interview</div><div class="v">' + (iv.required === true ? "Yes" : iv.required === false ? "No" : "Not stated") + "</div></div>" +
+      '<div class="kv" style="margin-bottom:12px"><div><div class="k">Interview</div><div class="v">' + (iv.required === true ? "Yes" : iv.required === false ? "No" : iv.required === "case" ? "Case by case" : "Not stated") + "</div></div>" +
       '<div style="grid-column:span 2"><div class="k">Format</div><div class="v" style="font-weight:500">' + esc(iv.format || iv.note || "Not published") + "</div></div></div>" +
       '<div class="form-grid"><label class="field">Your interview date<input class="input" type="date" value="' + esc(s.interviewDate || "") + '"' + bindAttr(["interviewDate"]) + "></label></div>" +
       '<label class="field" style="margin-top:10px">Prep notes<textarea class="textarea" placeholder="Why this program? What do you want to ask them? Stories to tell…"' + bindAttr(["interviewNotes"]) + ">" + esc(s.interviewNotes || "") + "</textarea></label>";
@@ -1456,7 +1456,7 @@
       ? state.colleges.map((c) => collegeInfo(c.name)).filter((ci) => ci && ci.creditLevel === "none")
       : [];
     const defBody =
-      '<ul class="plain small">' + D.deferralGuidance.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>" +
+      '<ul class="plain small">' + (a.deferral || []).concat(D.deferralGuidance).map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>" +
       (conflicts.length
         ? '<div class="callout bad" style="margin-top:12px"><span aria-hidden="true">' + I("alert") + '</span><div><strong>Credit conflict:</strong> this program offers college credit, but ' +
           conflicts.map((c) => esc(c.name)).join(", ") + " " + (conflicts.length > 1 ? "don't" : "doesn't") +
@@ -1796,10 +1796,12 @@
     if (n.length < 3) return null;
     return COLLEGES.colleges.find((c) => norm(c.name) === n) || null;
   }
-  const DEFER_LABEL = { yes: ["ok", "Deferral allowed"], case: ["warn", "Case-by-case"], no: ["bad", "No deferrals"], open: ["ok", "Open enrollment"] };
-  const CREDIT_LABEL = { yes: ["ok", "Gap-year credit accepted"], none: ["bad", "No college credit"], limited: ["warn", "Limited credit"], unclear: ["muted", "Credit rule not stated"] };
-  const deferBadge = (c) => { const l = DEFER_LABEL[c.deferral] || ["muted", "Not stated"]; return '<span class="pbadge ' + l[0] + '">' + l[1] + "</span>"; };
-  const creditBadge = (c) => { const l = CREDIT_LABEL[c.creditLevel] || CREDIT_LABEL.unclear; return '<span class="pbadge ' + l[0] + '">' + l[1] + "</span>"; };
+  const DEFER_LABEL = { yes: ["ok", "Deferral allowed"], case: ["warn", "Case-by-case"], no: ["warn", "Contact the college"], open: ["ok", "Open enrollment"] };
+  const CREDIT_LABEL = { yes: ["ok", "Gap-year credit accepted"], none: ["bad", "No college credit"], limited: ["warn", "Limited credit"], unclear: ["muted", "Ask the college about credit"] };
+  // Only a stated "no credit" rule is shown as final. A college that says no to deferrals, or says nothing, reads
+  // "Contact the college": some students get exceptions. Its own words stay under "Full policy".
+  const deferBadge = (c) => { const l = DEFER_LABEL[c.deferral] || ["muted", "Contact the college"]; return '<span class="pbadge ' + l[0] + '">' + l[1] + "</span>"; };
+  const creditBadge = (c) => { if ((c.deferral === "no" || !DEFER_LABEL[c.deferral]) && (c.creditLevel || "unclear") === "unclear") return ""; const l = CREDIT_LABEL[c.creditLevel] || CREDIT_LABEL.unclear; return '<span class="pbadge ' + l[0] + '">' + l[1] + "</span>"; };
   function collegeSummary(c) {
     return [DEFER_LABEL[c.deferral] ? DEFER_LABEL[c.deferral][1] : "", c.deadline ? "request by " + c.deadline : "", c.credit || ""].filter(Boolean).join(" · ");
   }
@@ -1820,10 +1822,12 @@
       "<div><dt>Request deferral by</dt><dd>" + (c.deadline ? esc(c.deadline) + (c.deadlineDate ? " " + countdown(c.deadlineDate) : "") : '<span class="muted">Not stated</span>') + "</dd></div>" +
       "<div><dt>How long</dt><dd>" + esc(c.length || "Not stated") + "</dd></div>" +
       '<div class="wide"><dt>How to ask</dt><dd>' + esc(c.how || "Not stated") + (c.deposit ? " Requires your enrollment deposit." : "") + "</dd></div>" +
-      '<div class="wide"><dt>Credit during the gap year</dt><dd>' + esc(c.credit || "Not stated. Ask admissions.") + "</dd></div>" +
+      '<div class="wide"><dt>Credit during the gap year</dt><dd>' + esc(c.credit || "Not stated. Contact the college.") + "</dd></div>" +
       (c.grades ? '<div class="wide"><dt>Grades & credits from the gap year</dt><dd>' + esc(c.grades) + "</dd></div>" : "") +
       (c.israel ? '<div class="wide"><dt>Israel programs</dt><dd>' + esc(c.israel) + "</dd></div>" : "") +
       "</dl>" +
+      (c.deferral === "no" ? '<p class="small"><strong>Its site says no deferrals.</strong> Contact admissions before you rule it out: some students get exceptions, and your program may give you a letter to send.</p>'
+        : c.creditLevel !== "none" ? '<p class="small">Contact the college to confirm its deferral and credit rules for your program.</p>' : "") +
       (c.quote ? '<blockquote class="college-quote">“' + esc(c.quote) + "”</blockquote>" : "") +
       (c.note ? '<p class="small" style="color:var(--warn)">' + I("alert") + " " + esc(c.note) + "</p>" : "") +
       (c.source ? '<a class="small" href="' + esc(c.source) + '" target="_blank" rel="noopener">Source: ' + esc(c.source.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]) + " ↗</a>" : "");
@@ -1840,7 +1844,7 @@
     if (c.app === "applied") return "Waiting on a decision.";
     if (c.app === "waiting") return "Waitlisted or deferred. Send any update the college asks for.";
     if (c.app === "rejected") return "";
-    if (ci && ci.deferral === "no") return "This college doesn't allow gap year deferrals. Ask admissions about reapplying.";
+    if (ci && ci.deferral === "no") return "Its site says no deferrals. Contact admissions to ask about an exception, or about reapplying.";
     if (!c.status) return "Next: request your gap year deferral" + by(c.deadline);
     if (c.status === "requested") return "Deferral requested. Waiting to hear back.";
     if (c.status === "approved") return "Deferral approved." + (ci && ci.creditLevel === "none" ? " Don't take college-credit courses during the year." : "");
@@ -1862,7 +1866,7 @@
       '<button class="btn ghost sm" data-act="del-college" data-i="' + i + '" aria-label="Remove ' + esc(c.name) + '">' + I("x") + "</button></div>" +
       (open
         ? '<div class="mycol-body">' + (ci ? hillelLine(ci) : "") +
-          '<div class="chips">' + (ci ? deferBadge(ci) + creditBadge(ci) + (ci.noApplyingElsewhere ? '<span class="pbadge warn">Can\'t apply elsewhere</span>' : "") : '<span class="pbadge muted">No published gap year policy</span>') + "</div>" +
+          '<div class="chips">' + (ci ? deferBadge(ci) + creditBadge(ci) + (ci.noApplyingElsewhere ? '<span class="pbadge warn">Can\'t apply elsewhere</span>' : "") : '<span class="pbadge muted">No published gap year policy</span><span class="pbadge warn">Contact the college</span>') + "</div>" +
           (step ? '<p class="mycol-next small">' + step + "</p>" : "") +
           '<div class="mycol-grid">' +
           '<label class="field"><span>Plan</span>' + statusSelect(["colleges", i, "plan"], c.plan, APP_PLAN, "g", "Application plan") + "</label>" +
@@ -1901,7 +1905,7 @@
           '<details class="college-more"><summary>Full policy' + I("chev") + "</summary>" + hillelLine(c) + policyFacts(c) + collegeHelp(c.name, collegeMissing(c)) + "</details></article>").join("") + "</div>" + (hits.length > 12 ? '<p class="small muted" style="margin-top:8px">Showing 12 of ' + hits.length + ". Keep typing to narrow it down.</p>" : "") : "") +
         (nf.length ? '<div class="nf-list">' + nf.map((n) =>
           '<div class="nf-row"><div><strong>' + esc(n.name) + "</strong>" + (n.hillel && n.hillel.rank ? ' <span class="muted small">Hillel #' + n.hillel.rank + "</span>" : "") +
-          '<p class="small muted">No published gap year policy found. Ask the admissions office directly.</p></div>' + addButton(n.name) + "</div>" + collegeHelp(n.name, ["Gap year policy"])).join("") + "</div>" : "") +
+          '<p class="small muted">No published gap year policy found. Contact the college.</p></div>' + addButton(n.name) + "</div>" + collegeHelp(n.name, ["Gap year policy"])).join("") + "</div>" : "") +
         (!exact ? '<p style="margin-top:12px"><button class="btn sm" data-act="col-add" data-name="' + esc(raw) + '">+ Add “' + esc(raw) + "” as my own college</button></p>" : "");
     }
     $app.innerHTML =
@@ -1915,7 +1919,7 @@
       '<input class="search" type="search" placeholder="Search colleges" aria-label="Search colleges" data-act="college-search" value="' + esc(raw) + '">' +
       (q.length >= 2 ? results
         : '' +
-          '<div class="callout info" style="margin-top:12px"><span aria-hidden="true">' + I("info") + '</span><div>Programs that give college credit can clash with colleges marked <span class="pbadge bad">No college credit</span>.</div></div>') +
+          '<div class="callout info" style="margin-top:12px"><span aria-hidden="true">' + I("info") + '</span><div>Programs that give college credit can clash with colleges marked <span class="pbadge bad">No college credit</span>. For any other college, contact admissions: rules change, and some students get exceptions.</div></div>') +
       "</section>";
   }
 
