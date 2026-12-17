@@ -5750,7 +5750,9 @@
       if (d.label === "Standard admission") return dl(d.label, d.date, d.type, "Rolling until Jun 1, 2027 ($34,400 before Masa).");
       return d;
     });
-    essays(a, [{ prompt: "An autobiographical essay, or a video instead.", limit: "Video: 3 to 5 minutes" }], "You can upload a video in place of the written essay.");
+    // (Same spot in the list: people's progress is saved by position.)
+    a.portal.parts = a.portal.parts.map(function (x) { return x === "Regpack application" ? "Regpack application, with an essay or a 3 to 5 minute video" : x; });
+    essays(a, [{ prompt: "An autobiographical essay, or a 3 to 5 minute video instead.", limit: "Your choice: essay or video" }], "The video is optional. You can upload one in place of the written essay.");
     a.interview = { required: "case", format: "Not everyone has one. Year Course may ask for a short follow-up, more often if you send an essay rather than a video.", note: null };
     a.deferral = [
       "Contact Year Course before you ask your college for a deferral. They'll give you a letter to send with your request, explaining that you aren't a matriculated student and asking for a religious exemption.",
