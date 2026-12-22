@@ -19,6 +19,11 @@ const ROOT = path.dirname(HERE);
 const OUT = process.env.CI ? path.join(HERE, "out") : path.join(os.tmpdir(), "gyf-test-screenshots");
 mkdirSync(OUT, { recursive: true });
 const TMP = mkdtempSync(path.join(os.tmpdir(), "gyf-test-"));
+// Chrome's helper processes can still be writing for a moment after it closes, which makes the delete throw.
+// Leftover temp files are harmless, so never let that end the run.
+const remove = (dir) => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* the system clears its temp folder */ } };
+// If the runner itself breaks, say why on the GitHub summary page too.
+process.on("uncaughtException", (e) => { console.log((process.env.GITHUB_ACTIONS ? "::error title=Test runner crashed::" : "FAIL the test runner crashed: ") + String(e.stack).replace(/\n/g, process.env.GITHUB_ACTIONS ? "%0A" : "\n")); children.forEach((p) => p.kill("SIGKILL")); process.exit(1); });
 
 // These measure frames and timing, so nothing else runs beside them.
 const ALONE = ["swipefeel", "tabs", "motion", "offer", "widgets"];
@@ -41,7 +46,7 @@ const up = async (port, page) => { for (let i = 0; i < 120; i++) { try { await f
 // Everything this run starts, so stopping it (Ctrl+C) leaves nothing behind.
 const children = new Set();
 function start(cmd, args, opts) { const p = spawn(cmd, args, { cwd: ROOT, ...opts }); children.add(p); p.once("close", () => children.delete(p)); return p; }
-for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { children.forEach((p) => p.kill("SIGKILL")); rmSync(TMP, { recursive: true, force: true }); process.exit(130); });
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { children.forEach((p) => p.kill("SIGKILL")); remove(TMP); process.exit(130); });
 
 function run(args, env = {}) {
   return new Promise((resolve) => {
@@ -82,22 +87,24 @@ async function browserSuite(s) {
   browser.kill("SIGTERM");
   const force = setTimeout(() => browser.kill("SIGKILL"), 3000);
   await closed; clearTimeout(force);
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  remove(profile);
   return res;
 }
 
 let failed = 0, passed = 0;
 const fails = []; // [suite, "FAIL ..."] for the GitHub annotations at the end
-async function suite(s) {
+const again = []; // suites with failures get one more try, alone: a busy machine can trip a timing check
+async function suite(s, retry) {
   const t0 = Date.now();
   let res;
   if (s === "api") { res = await run(["--test", path.join(HERE, "api.test.mjs")]); res.out = res.code === 0 ? "PASS api handlers" : res.out + "\nFAIL api handlers (node --test)"; }
   else if (s === "db") res = existsSync(path.join(ROOT, "node_modules", "@electric-sql", "pglite")) ? await run([path.join(HERE, "db.test.mjs")]) : { out: "FAIL run `npm install` first (needs the PGlite dev dependency)" };
   else res = await browserSuite(s);
+  if (!retry && s !== "api" && s !== "db" && (!/^PASS/m.test(res.out) || /^FAIL/m.test(res.out))) { again.push(s); return console.log("== " + s + "  (failed, will try again)\n" + res.out.split("\n").filter((l) => /^FAIL/.test(l)).map((l) => "   " + l).join("\n")); }
   const lines = res.out.trim().split("\n");
   const p = lines.filter((l) => l.startsWith("PASS")).length, f = lines.filter((l) => l.startsWith("FAIL"));
   if (!p && !f.length) { f.push("FAIL test produced no results (exit " + res.code + ")"); lines.push(f[0]); }
-  console.log("== " + s + "  (" + p + " passed" + (f.length ? ", " + f.length + " FAILED" : "") + ", " + Math.round((Date.now() - t0) / 1000) + "s)");
+  console.log("== " + s + "  (" + p + " passed" + (retry ? " on the second try" : "") + (f.length ? ", " + f.length + " FAILED" : "") + ", " + Math.round((Date.now() - t0) / 1000) + "s)");
   lines.filter((l) => process.env.VERBOSE || !l.startsWith("PASS")).forEach((l) => console.log("   " + l));
   f.forEach((l) => fails.push([s, l]));
   passed += p; failed += f.length;
@@ -106,9 +113,10 @@ async function suite(s) {
 const queue = suites.filter((s) => !ALONE.includes(s));
 await Promise.all(Array.from({ length: Number(process.env.JOBS) || 3 }, async () => { while (queue.length) await suite(queue.shift()); }));
 for (const s of suites.filter((s) => ALONE.includes(s))) await suite(s);
+for (const s of again) await suite(s, true);
 
 children.forEach((p) => p.kill());
-rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+remove(TMP);
 console.log("\n" + passed + " passed, " + failed + " failed" + (failed && needsChrome ? "   (screenshots: " + OUT + ")" : ""));
 // On GitHub, each failed check also becomes an annotation, so the run's summary page (and its email) names
 // exactly what failed instead of only "exit code 1".

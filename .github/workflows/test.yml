@@ -29,7 +29,7 @@ jobs:
         run: node tests/run.mjs
       - name: Keep screenshots if something failed
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: test-screenshots-${{ matrix.shard }}
           path: tests/out/*.png
