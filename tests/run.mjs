@@ -1,41 +1,51 @@
-// Runs the browser tests in headless Chrome and the API tests in Node.
+// Runs the browser tests in headless Chrome and the API and database tests in Node.
 //   node tests/run.mjs              every test except the live-site check
 //   node tests/run.mjs admin acct   just those
 //   node tests/run.mjs live         checks the deployed site
-// Exits non-zero if any check fails. Screenshots land in tests/out/.
+//   SHARD=2/6 node tests/run.mjs    the second sixth of the suites (GitHub runs all six at once)
+//   JOBS=1 node tests/run.mjs       one suite at a time (default: 3)
+// Exits non-zero if any check fails. Every run picks its own free ports, so several can run at once.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, readdirSync } from "node:fs";
+import net from "node:net";
 import os from "node:os";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(HERE);
-const OUT = path.join(HERE, "out");
+// Screenshots and Chrome profiles stay out of the repo on a Mac: it sits in iCloud, which re-uploaded them on
+// every run and slowed everything down. GitHub keeps tests/out so it can attach the screenshots.
+const OUT = process.env.CI ? path.join(HERE, "out") : path.join(os.tmpdir(), "gyf-test-screenshots");
 mkdirSync(OUT, { recursive: true });
-// Chrome's throwaway profiles (about 1 GB per full run) go in the system temp folder, not tests/out:
-// the repo can sit in a synced folder (iCloud Desktop), which re-uploaded them on every run and slowed the
-// whole Mac down enough to make timing tests fail. tests/out keeps only the screenshots.
-const PROFILES = path.join(os.tmpdir(), "gyf-test-profiles");
-mkdirSync(PROFILES, { recursive: true });
+const TMP = mkdtempSync(path.join(os.tmpdir(), "gyf-test-"));
 
+// These measure frames and timing, so nothing else runs beside them.
+const ALONE = ["swipefeel", "tabs", "motion", "offer", "widgets"];
 // ("photos 2.mjs" and the like are iCloud conflict copies, not suites.)
 const all = readdirSync(path.join(HERE, "e2e")).filter((f) => f.endsWith(".mjs") && !/ \d+\.mjs$/.test(f)).map((f) => f.slice(0, -4));
-const wanted = process.argv.slice(2);
-const suites = wanted.length ? wanted : ["api", "db", ...all.filter((t) => t !== "live")];
+let suites = process.argv.slice(2);
+const unknown = suites.filter((s) => !["api", "db", ...all].includes(s));
+if (unknown.length) { console.log("No such suite: " + unknown.join(", ")); process.exit(1); }
+if (!suites.length) suites = ["api", "db", ...all.filter((t) => t !== "live")];
+if (process.env.SHARD) { const [n, of] = process.env.SHARD.split("/").map(Number); suites = suites.filter((_, i) => i % of === n - 1); }
 
-function findChrome() {
-  const c = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
-  const hit = c.find((p) => p && existsSync(p));
-  if (!hit) throw new Error("Chrome not found. Set CHROME_PATH.");
-  return hit;
-}
+const needsChrome = suites.some((s) => s !== "api" && s !== "db");
+const chrome = [process.env.CHROME_PATH, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find((p) => p && existsSync(p));
+if (needsChrome && !chrome) throw new Error("Chrome not found. Set CHROME_PATH.");
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const PORT = 9342;
+const freePort = () => new Promise((r) => { const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); });
+const up = async (port, page) => { for (let i = 0; i < 120; i++) { try { await fetch("http://localhost:" + port + page); return true; } catch { await sleep(250); } } return false; };
 
-function run(cmd, args, opts = {}) {
+// Everything this run starts, so stopping it (Ctrl+C) leaves nothing behind.
+const children = new Set();
+function start(cmd, args, opts) { const p = spawn(cmd, args, { cwd: ROOT, ...opts }); children.add(p); p.once("close", () => children.delete(p)); return p; }
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { children.forEach((p) => p.kill("SIGKILL")); rmSync(TMP, { recursive: true, force: true }); process.exit(130); });
+
+function run(args, env = {}) {
   return new Promise((resolve) => {
-    const p = spawn(cmd, args, { cwd: ROOT, ...opts });
+    const p = start(process.execPath, args, { env: { ...process.env, ...env } });
     let out = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (out += d));
@@ -44,79 +54,66 @@ function run(cmd, args, opts = {}) {
   });
 }
 
-const servers = spawn(process.execPath, [path.join(HERE, "servers.cjs"), ROOT], { stdio: "ignore" });
-// If the run is stopped (Ctrl+C, or killed), take the test servers and the current Chrome down with it, so
-// nothing is left holding the ports for the next run.
-let browser = null;
-for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { try { servers.kill(); } catch {} try { if (browser) browser.kill("SIGKILL"); } catch {} process.exit(130); });
-await sleep(500);
-let failed = 0, passed = 0;
-const fails = []; // [suite, "FAIL ..."] for the GitHub annotations at the end
-const chrome = suites.some((s) => s !== "api") ? findChrome() : null;
+const PORTS = {};
+if (needsChrome) {
+  for (const p of [3124, 3125, 3126, 3127, 4010]) PORTS[p] = await freePort();
+  start(process.execPath, [path.join(HERE, "servers.cjs"), ROOT], { stdio: "ignore", env: { ...process.env, TEST_PORTS: JSON.stringify(PORTS) } });
+  if (!(await up(PORTS[4010], "/"))) { console.log("FAIL the test servers did not start"); children.forEach((p) => p.kill("SIGKILL")); process.exit(1); }
+}
 
-for (const s of suites) {
-  let res;
-  browser = null;
-  if (s === "api") {
-    res = await run(process.execPath, ["--test", path.join(HERE, "api.test.mjs")]);
-    const ok = res.code === 0;
-    console.log("== api\n" + (ok ? "PASS api handlers (node --test)" : res.out));
-    if (!ok) fails.push(["api", "FAIL api handlers (node --test)"]);
-    ok ? passed++ : failed++;
-    continue;
-  }
-  if (s === "db") {
-    if (!existsSync(path.join(ROOT, "node_modules", "@electric-sql", "pglite"))) { console.log("== db\n   FAIL run `npm install` first (needs the PGlite dev dependency)"); failed++; continue; }
-    res = await run(process.execPath, [path.join(HERE, "db.test.mjs")]);
-    const lines = res.out.trim().split("\n");
-    const p = lines.filter((l) => l.startsWith("PASS")).length, f = lines.filter((l) => l.startsWith("FAIL")).length;
-    console.log("== db  (" + p + " passed" + (f ? ", " + f + " FAILED" : "") + ")");
-    lines.filter((l) => process.env.VERBOSE || !l.startsWith("PASS")).forEach((l) => console.log("   " + l));
-    lines.filter((l) => l.startsWith("FAIL")).forEach((l) => fails.push(["db", l]));
-    if (!p) { failed++; console.log(res.out); fails.push(["db", "FAIL no results"]); }
-    passed += p; failed += f;
-    continue;
-  }
-  // A Chrome left over from an interrupted run would answer on our port, and the suite would quietly drive
-  // that one (with the wrong settings) instead of the fresh browser. Stop and say so instead.
-  try { await fetch("http://localhost:" + PORT + "/json/version"); console.log("FAIL port " + PORT + " is already in use, probably by a test Chrome left from an interrupted run. Stop it with: pkill -f remote-debugging-port=" + PORT); process.exit(1); } catch { /* free: good */ }
-  const profile = path.join(PROFILES, "chrome-" + s);
-  rmSync(profile, { recursive: true, force: true });
-  const flags = ["--headless=new", "--remote-debugging-port=" + PORT, "--user-data-dir=" + profile, "--allow-file-access-from-files", "--no-first-run", "--disable-gpu", "--hide-scrollbars"];
+async function browserSuite(s) {
+  const port = await freePort(), profile = path.join(TMP, s);
+  const flags = ["--headless=new", "--remote-debugging-port=" + port, "--user-data-dir=" + profile, "--allow-file-access-from-files", "--no-first-run", "--disable-gpu"];
+  // No internet for the local suites: each fresh Chrome otherwise waits on Google Fonts and the supabase-js CDN
+  // before the page can start, which made fixed waits too short on a slow connection.
+  // (csp is the exception: it checks the real CDN file against its signature.)
+  if (s !== "live" && s !== "csp") flags.push("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost");
   if (process.platform === "linux") flags.push("--no-sandbox", "--disable-dev-shm-usage");
-  // The map draws with WebGL2; headless Chrome only offers it through software rendering.
-  if (s === "map") flags.splice(flags.indexOf("--disable-gpu"), 1, "--enable-unsafe-swiftshader");
-  // The tab-switch test needs real scrollbars that take room, to catch the page shifting sideways.
-  // On a Mac set to show scroll bars "Automatically" with only a trackpad, they float over the page and take
-  // no room; "-AppleShowScrollBars Always" sets that one macOS preference for this Chrome launch only.
-  if (s === "tabs") { flags.splice(flags.indexOf("--hide-scrollbars"), 1); }
-  // (The macOS preference has to go last and stands in for the start page: headless Chrome takes only one
-  // address, and would read "Always" as a second.)
-  const macBars = s === "tabs" && process.platform === "darwin";
-  browser = spawn(chrome, macBars ? [...flags, "-AppleShowScrollBars", "Always"] : [...flags, "about:blank"], { stdio: "ignore" });
-  for (let i = 0; i < 60; i++) { try { await fetch("http://localhost:" + PORT + "/json/version"); break; } catch { await sleep(250); } }
-  res = await run(process.execPath, [path.join(HERE, "e2e", s + ".mjs"), OUT, ROOT]);
-  // Ask Chrome to quit (SIGTERM) and only force it after 3s: a forced kill is logged by macOS as a crash, and
-  // ReportCrash writing a report for every suite added a lot of load.
-  const closed = new Promise((r) => (browser.exitCode != null || browser.signalCode != null ? r() : browser.once("close", r)));
+  // The tab-switch test needs real scrollbars that take room, to catch the page shifting sideways. On a Mac,
+  // "-AppleShowScrollBars Always" does that for this Chrome only; it has to go last, in place of the start page
+  // (headless Chrome takes only one address, and would read "Always" as a second).
+  if (s !== "tabs") flags.push("--hide-scrollbars");
+  if (s === "tabs" && process.platform === "darwin") flags.push("-AppleShowScrollBars", "Always"); else flags.push("about:blank");
+  const browser = start(chrome, flags, { stdio: "ignore" });
+  const closed = new Promise((r) => browser.once("close", r));
+  await up(port, "/json/version");
+  const res = await run(["--import", pathToFileURL(path.join(HERE, "ports.mjs")).href, path.join(HERE, "e2e", s + ".mjs"), OUT, ROOT], { TEST_PORTS: JSON.stringify({ ...PORTS, 9342: port }) });
+  // Ask Chrome to quit and only force it after 3s: macOS logs a forced kill as a crash, which is slow.
   browser.kill("SIGTERM");
   const force = setTimeout(() => browser.kill("SIGKILL"), 3000);
   await closed; clearTimeout(force);
-  rmSync(profile, { recursive: true, force: true }); // nothing in it is needed after the suite
-  const lines = res.out.trim().split("\n");
-  const p = lines.filter((l) => l.startsWith("PASS")).length, f = lines.filter((l) => l.startsWith("FAIL")).length;
-  console.log("== " + s + "  (" + p + " passed" + (f ? ", " + f + " FAILED" : "") + ")");
-  lines.filter((l) => process.env.VERBOSE || !l.startsWith("PASS")).forEach((l) => console.log("   " + l));
-  lines.filter((l) => l.startsWith("FAIL")).forEach((l) => fails.push([s, l]));
-  if (!p && !f) { console.log("   FAIL test produced no results (exit " + res.code + ")"); failed++; fails.push([s, "FAIL test produced no results (exit " + res.code + ")"]); }
-  passed += p; failed += f;
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  return res;
 }
-servers.kill();
-console.log("\n" + passed + " passed, " + failed + " failed");
+
+let failed = 0, passed = 0;
+const fails = []; // [suite, "FAIL ..."] for the GitHub annotations at the end
+async function suite(s) {
+  const t0 = Date.now();
+  let res;
+  if (s === "api") { res = await run(["--test", path.join(HERE, "api.test.mjs")]); res.out = res.code === 0 ? "PASS api handlers" : res.out + "\nFAIL api handlers (node --test)"; }
+  else if (s === "db") res = existsSync(path.join(ROOT, "node_modules", "@electric-sql", "pglite")) ? await run([path.join(HERE, "db.test.mjs")]) : { out: "FAIL run `npm install` first (needs the PGlite dev dependency)" };
+  else res = await browserSuite(s);
+  const lines = res.out.trim().split("\n");
+  const p = lines.filter((l) => l.startsWith("PASS")).length, f = lines.filter((l) => l.startsWith("FAIL"));
+  if (!p && !f.length) { f.push("FAIL test produced no results (exit " + res.code + ")"); lines.push(f[0]); }
+  console.log("== " + s + "  (" + p + " passed" + (f.length ? ", " + f.length + " FAILED" : "") + ", " + Math.round((Date.now() - t0) / 1000) + "s)");
+  lines.filter((l) => process.env.VERBOSE || !l.startsWith("PASS")).forEach((l) => console.log("   " + l));
+  f.forEach((l) => fails.push([s, l]));
+  passed += p; failed += f.length;
+}
+
+const queue = suites.filter((s) => !ALONE.includes(s));
+await Promise.all(Array.from({ length: Number(process.env.JOBS) || 3 }, async () => { while (queue.length) await suite(queue.shift()); }));
+for (const s of suites.filter((s) => ALONE.includes(s))) await suite(s);
+
+children.forEach((p) => p.kill());
+rmSync(TMP, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+console.log("\n" + passed + " passed, " + failed + " failed" + (failed && needsChrome ? "   (screenshots: " + OUT + ")" : ""));
 // On GitHub, each failed check also becomes an annotation, so the run's summary page (and its email) names
 // exactly what failed instead of only "exit code 1".
 if (process.env.GITHUB_ACTIONS) {
   const clean = (t) => String(t).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").slice(0, 900);
-  fails.slice(0, 40).forEach(([suite, line]) => console.log("::error title=" + clean("Test failed: " + suite).replace(/[:,]/g, " ") + "::" + clean(line.replace(/^FAIL\s*/, ""))));
+  fails.slice(0, 40).forEach(([s, line]) => console.log("::error title=" + clean("Test failed: " + s).replace(/[:,]/g, " ") + "::" + clean(line.replace(/^FAIL\s*/, ""))));
 }
 process.exit(failed ? 1 : 0);

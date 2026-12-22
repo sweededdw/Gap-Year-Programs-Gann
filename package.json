@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node dev-server.js",
     "start": "node dev-server.js --open",
+    "ship": "node ship.mjs",
     "test": "node tests/run.mjs",
     "test:live": "node tests/run.mjs live"
   },

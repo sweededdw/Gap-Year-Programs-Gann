@@ -1,4 +1,5 @@
-# Runs every test on each push and pull request. A red X on GitHub means something broke.
+# Runs every test on each push and pull request, split across six machines. A red X on GitHub means something broke.
+# (Locally, ship.mjs runs only the tests a change can affect; this is the full check.)
 name: Tests
 on:
   push:
@@ -7,23 +8,29 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install test tools
         run: npm ci
       - name: Syntax check
-        run: for f in public/js/*.js api/*.js dev-server.js; do node --check "$f"; done
+        run: for f in public/js/*.js api/*.js dev-server.js ship.mjs; do node --check "$f"; done
       - name: Browser and API tests
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          SHARD: ${{ matrix.shard }}/6
+          JOBS: 1
         run: node tests/run.mjs
       - name: Keep screenshots if something failed
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-screenshots
+          name: test-screenshots-${{ matrix.shard }}
           path: tests/out/*.png
           retention-days: 7

@@ -7,6 +7,7 @@
 //   4010  real files, real CSP, a CSP-violation recorder injected, no backend (browser-only mode)
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = process.argv[2] || path.join(__dirname, "..");
+const PORTS = JSON.parse(process.env.TEST_PORTS || "{}"); // run.mjs gives each run its own free ports
 const H = {};
 JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"))).headers.filter((h) => h.source === "/(.*)").forEach((h) => h.headers.forEach((x) => (H[x.key] = x.value)));
 const T = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".pdf": "application/pdf" };
@@ -72,7 +73,7 @@ function serve(port, mode) {
       r.writeHead(200, Object.assign({}, H, { "Content-Type": T[path.extname(u)] || "application/octet-stream" }));
       r.end(body);
     });
-  }).listen(port);
+  }).listen(PORTS[port] || port);
 }
 serve(3124, "mock");
 serve(3125, "noconfig");
