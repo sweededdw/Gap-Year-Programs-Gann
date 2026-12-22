@@ -83,7 +83,7 @@ await nav(B+'/login'); await sleep(300);
 // ---- Ambient sound ----
 ok('sound starts off', await ev('document.getElementById("sound-btn").getAttribute("aria-pressed")==="false" && GYF_AMBIENT.state().ctx===null'));
 await ev('GYF_SCENE.go(0); true'); await click('#sound-btn'); await sleep(1200);
-ok('the sound button plays the scene’s sound (Dead Sea: lapping water and a breeze)', await ev('(()=>{const s=GYF_AMBIENT.state(); return s.on && s.playing==="lapping breeze:0.8" && s.ctx==="running"})()') && await txt('#sound-name')==='Lapping water and breeze' && await ev('document.getElementById("sound-btn").getAttribute("aria-pressed")==="true"'));
+ok('the sound button plays the scene’s sound (Dead Sea, seen from high over the desert: wind)', await ev('(()=>{const s=GYF_AMBIENT.state(); return s.on && s.playing==="wind:0.8" && s.ctx==="running"})()') && await txt('#sound-name')==='Desert wind' && await ev('document.getElementById("sound-btn").getAttribute("aria-pressed")==="true"'));
 await click('.scene-tap-next'); await sleep(300);
 ok('the sound follows the photo (Western Wall: a real recording of prayer, with chatter)', await ev('GYF_AMBIENT.state().playing==="kotel chatter:0.35"') && await txt('#sound-name')==='Prayer and chatter');
 let kot = false; for (let i = 0; i < 30 && !kot; i++) { await sleep(200); kot = await ev('GYF_AMBIENT.state().recordingsPlaying===1'); }
@@ -160,7 +160,7 @@ ok('guest mode off: no "Continue as a guest"', !(await shown('#guest')) && await
 await nav(BN+'/?guest=1'); await sleep(400);
 ok('guest mode off: ?guest=1 still goes to the login page', await ev('location.pathname')==='/login');
 await ev('localStorage.setItem("gyf:guest","1"); true'); await nav(BN+'/'); await sleep(400);
-ok('guest mode off: a former guest goes to the login page and is told their list comes along', await ev('location.pathname')==='/login' && /saved as a guest comes with you/.test(await txt('#msg')) && !(await shown('#guest')));
+ok('guest mode off: a former guest goes to the login page and is told their list comes along', await ev('location.pathname')==='/login' && /already saved in this browser comes with you/.test(await txt('#msg')) && !(await shown('#guest')));
 await ev('localStorage.clear(); true');
 
 // ---- Phone ----

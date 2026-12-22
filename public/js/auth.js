@@ -284,7 +284,7 @@
     // Guest mode is off: someone who browsed as a guest before is asked to make an account, and keeps their list.
     let was = false;
     try { was = localStorage.getItem("gyf:guest") === "1"; } catch (e) { /* ignore */ }
-    if (was && mode === "start" && !linkError) show("ok", "Make a free account to keep going. Anything you saved as a guest comes with you.");
+    if (was && mode === "start" && !linkError) show("ok", "Make a free account to keep going. Anything you already saved in this browser comes with you.");
   }
   $("guest").addEventListener("click", () => {
     try { localStorage.setItem("gyf:guest", "1"); } catch (e) { /* the ?guest=1 below still works for this visit */ }

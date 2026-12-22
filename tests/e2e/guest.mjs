@@ -28,7 +28,7 @@ await ev('document.getElementById("guest").click(); true'); await sleep(1300);
 ok('guest lands on the site (homepage video)', await path()==='/' && !!(await ev('!!document.querySelector("video.promo-video")')));
 ok('address bar is tidied (no ?guest=1)', (await ev('location.search'))==='');
 ok('header shows Log in / Sign up, no account menu', !(await ev('document.getElementById("guest-tools").hidden')) && await ev('document.getElementById("account").hidden'));
-ok('footer says the list stays in this browser', /As a guest, your list stays in this browser/.test(await txt('#storage-note')));
+ok('footer says the list stays in this browser', /Your list stays in this browser/.test(await txt('#storage-note')));
 await nav(B+'/#/browse');
 await ev(`document.querySelector('.bcard .heart').click(); true`); await sleep(500);
 const savedId = await ev(`Object.keys(JSON.parse(localStorage.getItem('gyf:v1')).saved)[0]`);
@@ -45,7 +45,7 @@ ok('Sign up opens the sign-up form', await path()==='/login' && /Create your acc
 await ev(`document.getElementById('name').value='Guest Student'; document.getElementById('email').value='guest@example.com'; document.getElementById('password').value='gapyear2027'; true`);
 await ev(`document.getElementById('auth-form').requestSubmit(); true`); await sleep(1500);
 ok('after signing up: in the app with an account', await path()==='/' && (await txt('#user-name'))==='Guest Student' && await ev('document.getElementById("guest-tools").hidden'));
-ok('the guest list carried over to the account', (await txt('#saved-count'))==='1' && /saved as a guest/.test(await txt('#banner')));
+ok('the guest list carried over to the account', (await txt('#saved-count'))==='1' && /saved in this browser/.test(await txt('#banner')));
 const rows = await ev(`JSON.parse(localStorage.getItem('mock:rows')||'{}')`);
 const uid = Object.keys(rows)[0];
 ok('and was saved to the account', !!uid && !!rows[uid].state.saved[savedId]);

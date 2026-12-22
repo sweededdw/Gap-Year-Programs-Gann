@@ -3105,7 +3105,7 @@
       if (location.search) history.replaceState(null, "", "/" + location.hash);
       state = loadLocal();
       document.getElementById("guest-tools").hidden = false;
-      document.getElementById("storage-note").textContent = "As a guest, your list stays in this browser.";
+      document.getElementById("storage-note").textContent = "Your list stays in this browser.";
       await loadEdits().catch(() => {});
       if (TOUR) TOUR.maybeStart();
       return route();
@@ -3156,7 +3156,7 @@
           state = g; saveLocal();
           try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
           // Saving clears the banner, so say hello once the copy is safely in the account.
-          Promise.resolve(pushRemote()).then(() => banner("Welcome! Everything you saved as a guest is now in your account."));
+          Promise.resolve(pushRemote()).then(() => banner("Welcome! Everything you saved in this browser is now in your account."));
         }
       }
       document.getElementById("storage-note").textContent = "";
