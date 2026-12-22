@@ -72,7 +72,9 @@ async function browserSuite(s) {
   // No internet for the local suites: each fresh Chrome otherwise waits on Google Fonts and the supabase-js CDN
   // before the page can start, which made fixed waits too short on a slow connection.
   // (csp is the exception: it checks the real CDN file against its signature.)
-  if (s !== "live" && s !== "csp") flags.push("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost");
+  // browse checks that programs' real logos and photos load, so it loses only those two.
+  if (s === "browse") flags.push("--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND , MAP cdn.jsdelivr.net ~NOTFOUND");
+  else if (s !== "live" && s !== "csp") flags.push("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost");
   if (process.platform === "linux") flags.push("--no-sandbox", "--disable-dev-shm-usage");
   // The tab-switch test needs real scrollbars that take room, to catch the page shifting sideways. On a Mac,
   // "-AppleShowScrollBars Always" does that for this Chrome only; it has to go last, in place of the start page

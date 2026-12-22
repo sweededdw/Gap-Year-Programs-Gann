@@ -40,7 +40,7 @@ ok('auto-filled name/policy/deadline', st.name==='University of Michigan' && /No
 ok('credit-conflict warning on Year Course', /Credit conflict/.test(await ev('document.querySelector("#sec-deferral").textContent')));
 const ycText = await ev('document.querySelector("main, #app").textContent');
 ok('Year Course: opt out of credit, and get its letter before asking for a deferral', /opt out of credit on Year Course/.test(ycText) && /Contact Year Course before you ask your college/.test(ycText));
-ok('Year Course: interview case by case, video option, rolling aid, no coding bootcamp', /Case by case/.test(ycText) && /or a video instead/.test(ycText) && /Open since Dec 1, 2026/.test(ycText) && !/bootcamp/i.test(ycText));
+ok('Year Course: interview case by case, video option, rolling aid, no coding bootcamp', /Case by case/.test(ycText) && /or a 3 to 5 minute video instead/.test(ycText) && /Open since Dec 1, 2026/.test(ycText) && !/bootcamp/i.test(ycText));
 ok('badges + source link in row', !!(await ev('!!document.querySelector("#sec-deferral .pbadge.bad") && !!document.querySelector("#sec-deferral a[href*=umich]")')));
 ok('deferral deadline shows in Key dates', /Deferral request: University of Michigan/.test(await ev('document.querySelector(".timeline")?.textContent||""')));
 await ev('document.getElementById("sec-deferral").scrollIntoView(); true'); await shot('c-deferral', 1280, 900);

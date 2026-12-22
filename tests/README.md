@@ -19,6 +19,6 @@ Run `npm install` once first (it installs PGlite, an in-memory Postgres for the 
   (accounts, tracker rows, the programs/colleges edit tables, history, the error log, `is_admin`).
 - `servers.cjs` serves `public/` with the production headers from `vercel.json`.
 - The suites name fixed ports (9342 for Chrome, 3124-3127 and 4010 for the servers), but every run swaps in its own free ports (`ports.mjs`), so several runs can go at once.
-- The suites have no internet access, except `csp` and `live`, so a slow connection can't fail them.
+- The suites have no internet access, except `browse` (real logos and photos), `csp` and `live`, so a slow connection can't fail them.
 - Screenshots go to the system temp folder (the path is printed when something fails), or `tests/out/` on GitHub.
 - Files named like `photos 2.mjs` or `tour 2.js` are iCloud sync conflict copies, not real files. Delete them (the runner would otherwise run a `… 2.mjs` copy as an extra suite).

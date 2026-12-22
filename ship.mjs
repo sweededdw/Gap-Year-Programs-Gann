@@ -14,7 +14,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // Which tests a file can affect. A file may match several rows; a file under public/ that matches none gets SMOKE.
 const SMOKE = ["home", "browse"];
 const RULES = [
-  [/^public\/js\/(data|details|time|stories)\.js$/, ["api", "browse"]],
+  [/^public\/js\/(data|details|time|stories)\.js$/, ["api", "browse", "col"]],
   [/^public\/js\/colleges\.js$/, ["col"]],
   [/^public\/css\//, ["home", "browse", "mobile", "phone"]],
   [/^public\/js\/app\.js$/, ["home", "browse", "match", "swipe", "listedit"]],
