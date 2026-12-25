@@ -96,5 +96,28 @@ ok(`no stars: the best fit is gold (${lr.tag || "none"} ${JSON.stringify(lr.bd.m
 await ev('document.querySelector("[data-act=cmp-star]").click(); true'); await sleep(300);
 lr = await leaderOk();
 ok(`with a starred row: same rule on points (${lr.tag || "none"} ${JSON.stringify(lr.bd.map(x=>[x.n,x.pct,x.champ]))})`, lr.ok);
+// The ring of saved programs, and a fourth program
+await vp(1280,1300);
+await ev(`localStorage.setItem("gyf:v1", JSON.stringify({saved:{aardvark:true,"year-course":true,kivunim:true,hevruta:true,"torah-tech":true}})); true`);
+await go('#/compare');
+const front = () => ev('document.querySelector(".orbit-card.front").dataset.id');
+ok('ring: one card per saved program, each with its key facts', await ev('document.querySelectorAll(".orbit-card").length')===5 && await ev('[...document.querySelectorAll(".orbit-card")].every(c=>c.querySelectorAll("dd").length===4)'));
+const f0 = await front(); await click('.orbit-btn[data-d="1"]'); const f1 = await front();
+ok(`ring: next turns it (${f0} to ${f1})`, f0 !== f1);
+await ev(`document.querySelector('.orbit-card[data-id="${f0}"] .orbit-name').click(); true`); await sleep(200);
+ok('ring: clicking a card behind brings it forward and does not open it', await front()===f0 && await ev('location.hash')==='#/compare');
+for (let i=0;i<4;i++) { await click('.orbit-card.front [data-act=orbit-cmp]'); if (i<3) await click('.orbit-btn[data-d="1"]'); }
+ok('ring: four programs added, four columns', await ev('document.querySelectorAll(".cmp-name").length')===4 && await ev('document.querySelectorAll(".cmp-board td").length')===4);
+await click('.orbit-btn[data-d="1"]');
+ok('ring: a fifth cannot be added', await ev('document.querySelector(".orbit-card.front [data-act=orbit-cmp]").disabled'));
+await sleep(900); await shot('c-ring');
+await vp(375,800); await sleep(1000); await shot('c-ring-mobile');
+ok('phone, four programs: no sideways scroll, table fits', await ev('document.documentElement.scrollWidth <= innerWidth && document.querySelector("table.cmp").scrollWidth <= document.querySelector("table.cmp").clientWidth + 1'));
+await vp(1280,1300);
+await go('#/compare/kivunim,hevruta,aardvark');
+await ev(`(()=>{const s=document.querySelector('.cmp-fourth select'); s.value="year-course"; s.dispatchEvent(new Event("change",{bubbles:true})); return true})()`); await sleep(300);
+ok('the "Add a fourth program" list adds a fourth column', await ev('document.querySelectorAll(".cmp-name").length')===4);
+await ev('document.querySelector(".orbit-card.front .orbit-name").click(); true'); await sleep(400);
+ok('ring: the front card opens its program', /^#\/program\//.test(await ev('location.hash')));
 ok('no JS errors', errs.length===0); if(errs.length) console.log(errs);
 console.log(out.join('\n')); process.exit(0);

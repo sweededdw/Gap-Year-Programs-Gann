@@ -25,7 +25,7 @@ Database changes are not deployed by a push: `supabase/migrations/*.sql` must be
 | Hide a program | `offSite` at the end of `data.js` |
 | College deferral policies | `public/js/colleges.js` |
 | Home, Browse, program page, Compare, Saved, quiz, swipe | `public/js/app.js`: grep `// ----------` for its sections |
-| Styles and themes | `public/css/styles.css`: grep `/\* [-=]` for its sections; colors are at the top |
+| Styles and themes | `public/css/styles.css`: grep `/\* [-=]` for its sections; colors are at the top. Compare's ring of saved programs and its fourth column: `public/css/ring.css` |
 | Login page | `public/login.html`, `public/js/auth.js` |
 | Community and groups | `public/js/community.js`, `orgs.js` |
 | Admin page, quiz designer | `public/js/admin.js`, `quizdesign.js` |

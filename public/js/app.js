@@ -464,7 +464,7 @@
     else if (parts[0] === "community") current = { view: "community", id: parts.slice(1).join("/") || null };
     else if (parts[0] === "contact") current = { view: "contact", id: null };
     else if (parts[0] === "compare") {
-      if (parts[1]) { state.compare = parts[1].split(",").filter((id) => byId[id]).slice(0, 3); save(); }
+      if (parts[1]) { state.compare = parts[1].split(",").filter((id, i, a) => byId[id] && a.indexOf(id) === i).slice(0, CMP_MAX); save(); }
       current = { view: "compare", id: null };
     }
     else if (parts[0] === "results") current = { view: quiz().done ? "results" : "quiz", id: null };
@@ -1005,7 +1005,7 @@
   }
 
   // ---------- Compare (head to head) ----------
-  const CMP_MAX = 3;
+  const CMP_MAX = 4;
   const cmpList = () => (state.compare = (state.compare || []).filter((id) => byId[id]).slice(0, CMP_MAX));
   function renderCompare() {
     const ids = cmpList();
@@ -1017,7 +1017,8 @@
     const opts = (sel) => '<option value="">' + (sel ? "Change program…" : "Add a program…") + "</option>" +
       shownTypes().map((ty) => '<optgroup label="' + esc(TYPE_PLURAL[ty]) + '">' + D.programs.filter((q) => q.type === ty).map((q) => '<option value="' + q.id + '"' + (q.id === sel ? " selected" : "") + ">" + esc(q.name) + "</option>").join("") + "</optgroup>").join("");
     const slots = [];
-    for (let i = 0; i < CMP_MAX; i++) slots.push(P[i] || null);
+    const cols = Math.max(3, n); // three columns; the fourth appears once a fourth program is added
+    for (let i = 0; i < cols; i++) slots.push(P[i] || null);
     const wins = slots.map(() => []);   // per column: labels of rows it leads outright
     let hidden = 0, sameRows = 0, rowNo = 0;
     // "What matters most": rows the student stars count double on the scoreboard.
@@ -1049,7 +1050,7 @@
         "<td" + (i === leader ? ' class="lead"' : leader >= 0 && q ? ' class="lose"' : "") + ">" + texts[i] +
         (i === leader && spec.tag ? '<span class="win-tag">' + spec.tag + "</span>" : "") + "</td>").join("") + "</tr>";
     };
-    const group = (title, sub) => '<tr class="grp"><th colspan="' + (CMP_MAX + 1) + '">' + title + (sub ? ' <span class="grp-sub">' + sub + "</span>" : "") + "</th></tr>";
+    const group = (title, sub) => '<tr class="grp"><th colspan="' + (cols + 1) + '">' + title + (sub ? ' <span class="grp-sub">' + sub + "</span>" : "") + "</th></tr>";
     const v = (fn) => slots.map((q) => (q ? fn(q) : null));
     const tm = (q) => TIME[q.id];
     const det = (q) => DETAILS[q.id] || {};
@@ -1145,21 +1146,113 @@
         (w.length ? '<div class="best-at">Best at: ' + esc(w.slice(0, 3).join(" · ")) + (w.length > 3 ? " +" + (w.length - 3) : "") + "</div>" : '<div class="best-at muted">No outright wins</div>') + "</td>";
     }).join("") + "</tr>" : "";
     $app.innerHTML =
-      '<div class="browse-head cmp-headline"><div><h1>Compare programs</h1></div>' +
+      '<div class="browse-head cmp-headline"><div><h1>Compare programs</h1></div></div>' + ringHTML(ids, matchPct) +
+      '<div class="browse-head cmp-headline">' + (ringList().length && n ? "<h2>Side by side</h2>" : "") +
       (n > 1 && sameRows ? '<label class="switch small"><input type="checkbox" role="switch" data-act="cmp-same"' + (showSame ? " checked" : "") + '><span class="sw-track" aria-hidden="true"></span>Show rows where they\'re the same <span class="muted">(' + sameRows + ")</span></label>" : "") + "</div>" +
       (n > 1 && prio.length ? '<div class="cmp-prio" role="group" aria-label="What matters most to you"><span class="cmp-prio-l">What matters most? Starred rows count double.</span><div class="cmp-chips">' +
         prio.map((k) => '<button type="button" class="pchip' + (cmpPop === k ? " pop" : "") + '" data-act="cmp-star" data-k="' + esc(k) + '" aria-pressed="' + starred(k) + '">' + I("star", starred(k)) + esc(chipName(k)) + "</button>").join("") + "</div></div>" : "") +
-      (n ? '<div class="cmp-pin" aria-hidden="true">' + slots.map((q) => "<span>" + (q ? esc(q.name) : "") + "</span>").join("") + "</div>" : "") +
-      '<div class="card table-wrap cmp-wrap"><table class="cmp"><thead>' + head + "</thead><tbody>" + board +
+      (n === 3 ? '<div class="cmp-fourth"><select class="select sm" data-act="cmp-pick" data-i="3" aria-label="Program 4">' + opts("").replace("Add a program…", "Add a fourth program…") + "</select></div>" : "") +
+      (n ? '<div class="cmp-pin' + (n > 3 ? " cmp4" : "") + '" aria-hidden="true">' + slots.map((q) => "<span>" + (q ? esc(q.name) : "") + "</span>").join("") + "</div>" : "") +
+      '<div class="card table-wrap cmp-wrap' + (n > 3 ? " cmp4" : "") + '"><table class="cmp"><thead>' + head + "</thead><tbody>" + board +
       (n ? group("Basics") + basics + group("Time", "approx. hours a week · ≈ = our estimate") + time +
         (ratings ? group("Your quiz picks", "ratings 1–5") + ratings : "") : "") +
       "</tbody></table></div>" +
       (n ? '<details class="cmp-more"><summary>More details: ' + (answered.length ? "other ratings, " : "ratings, ") + "housing, meals, internships, applying</summary>" +
-        '<div class="card table-wrap cmp-wrap"><table class="cmp"><tbody>' + more + "</tbody></table></div></details>" : "") +
-      (n ? "" : '<div class="card empty" style="margin-top:12px">Choose programs above, or tap "Compare" on any program page. <a href="#/results">Compare your Top 3</a>.</div>') +
+        '<div class="card table-wrap cmp-wrap' + (n > 3 ? " cmp4" : "") + '"><table class="cmp"><tbody>' + more + "</tbody></table></div></details>" : "") +
+      (n ? "" : '<div class="card empty" style="margin-top:12px">Choose programs above, or tap "Compare" on any program page. Programs you save with the heart show up here too. <a href="#/results">Compare your Top 3</a>.</div>') +
       (n ? '<p class="cmp-share">' + shareBtn("#/compare/" + ids.join(","), "Program comparison", "Copy link to this comparison", "sm") + "</p>" : "");
+    wireRing();
     pinCompareNames();
     cmpMotion(ids.join(","));
+  }
+  // The ring at the top of Compare (after 21st.dev's Orbit Carousel): saved programs stand in a circle with
+  // their key facts. Click one to bring it forward; the front one opens, or joins the comparison below.
+  // Unlike the original, every card keeps facing the reader (no mirrored text), nothing repeats, and it
+  // doesn't turn by itself, so the facts can be read.
+  let ringAt = null; // id of the program in front
+  const ringList = () => listInOrder();
+  function ringHTML(ids, matchPct) {
+    const list = ringList();
+    if (!list.length) return "";
+    if (!list.some((p) => p.id === ringAt)) ringAt = list[0].id;
+    const fact = (k, v) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>";
+    return '<section class="orbit" role="group" aria-roledescription="carousel" aria-label="Your saved programs"><div class="orbit-stage">' +
+      list.map((p) => {
+        const on = ids.indexOf(p.id) >= 0, full = !on && ids.length >= CMP_MAX, pct = matchPct(p);
+        return '<article class="orbit-card" data-id="' + p.id + '" aria-label="' + esc(p.name) + '">' +
+          photoBox(p, "orbit-ph", typeBadge(p) + (pct != null ? '<span class="orbit-pct">' + pct + "% match</span>" : "")) +
+          '<div class="orbit-body"><a class="orbit-name" href="#/program/' + p.id + '">' + esc(p.name) + "</a><dl>" +
+          fact("Tuition", '<span title="' + esc(p.costText) + '">' + esc(compactCost(p)) + "</span>") +
+          fact("Length", esc(p.length.split(" · ")[0].split(" (")[0])) +
+          fact("Next deadline", deadlineSummary(p)) +
+          fact("Where", esc(p.base.split(" (")[0])) + "</dl>" +
+          '<button type="button" class="btn sm' + (on ? " on" : full ? "" : " primary") + '" data-act="orbit-cmp" data-id="' + p.id + '" aria-pressed="' + on + '"' + (full ? " disabled" : "") + ">" +
+          (on ? I("check") + " Comparing" : full ? "Comparing " + CMP_MAX + " already" : "Add to compare") + "</button></div></article>";
+      }).join("") + "</div>" +
+      '<div class="orbit-nav">' + (list.length > 1 ? '<button type="button" class="orbit-btn" data-act="orbit-go" data-d="-1" aria-label="Previous program">' + I("chevL") + "</button>" : "") +
+      '<span class="orbit-count" aria-live="polite"></span>' +
+      (list.length > 1 ? '<button type="button" class="orbit-btn" data-act="orbit-go" data-d="1" aria-label="Next program">' + I("chevR") + "</button>" : "") + "</div></section>";
+  }
+  function ringPlace() {
+    const ring = $app.querySelector(".orbit");
+    if (!ring) { if (ringSize) { ringSize.disconnect(); ringSize = null; } return; } // left Compare
+    const cards = [...ring.querySelectorAll(".orbit-card")], n = cards.length;
+    const at = Math.max(0, cards.findIndex((c) => c.dataset.id === ringAt));
+    const w = ring.clientWidth, cw = cards[0].offsetWidth;
+    // Neighbours just clear each other when there's room; a long list shows only the cards near the front.
+    const step = Math.max(360 / n, w < 700 ? 45 : 36);
+    const R = Math.min(w * 0.46, Math.max(cw * 1.5, (cw + 28) / 2 / Math.tan(Math.PI / Math.max(n, 3))));
+    cards.forEach((c, i) => {
+      let d = (i - at + n) % n; if (d > n / 2) d -= n;
+      // Two programs: the other one stands beside the front card, not hidden behind it.
+      const deg = n === 2 ? d * 110 : d * step, a = (deg * Math.PI) / 180, far = Math.abs(deg) > 180, front = d === 0;
+      c.style.transform = "translate3d(" + (far ? 0 : Math.sin(a) * R).toFixed(1) + "px,0," + (far ? -2 * R : (Math.cos(a) - 1) * R).toFixed(1) + "px) rotateY(" + (far ? 0 : Math.sin(a) * 28).toFixed(1) + "deg)";
+      c.style.opacity = far ? 0 : 1;
+      c.style.setProperty("--dim", front ? 0 : Math.min(0.8, 0.2 + Math.abs(deg) / 240).toFixed(2)); // cards behind fade into the panel, but stay solid
+      c.style.zIndex = front ? 200 : Math.round(180 - Math.min(180, Math.abs(deg)));
+      c.style.pointerEvents = far ? "none" : "";
+      c.classList.toggle("front", front);
+      c.setAttribute("aria-hidden", String(!front));
+      c.querySelectorAll("a, button").forEach((b) => { b.tabIndex = front ? 0 : -1; });
+    });
+    ring.querySelector(".orbit-count").innerHTML = '<span class="sr-only">' + esc(byId[ringAt].name) + ", </span>" + (at + 1) + " of " + n;
+  }
+  function ringGo(d) {
+    const l = ringList(); if (l.length < 2) return;
+    ringAt = l[(l.findIndex((p) => p.id === ringAt) + d + l.length) % l.length].id;
+    ringPlace();
+  }
+  let ringSize = null;
+  function wireRing() {
+    if (ringSize) { ringSize.disconnect(); ringSize = null; }
+    const ring = $app.querySelector(".orbit"); if (!ring) return;
+    ringPlace();
+    void ring.offsetWidth; ring.classList.add("ready"); // cards glide only after they are first placed
+    if ("ResizeObserver" in window) { ringSize = new ResizeObserver(ringPlace); ringSize.observe(ring); }
+    ring.addEventListener("keydown", (e) => {
+      const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const inCard = e.target.closest(".orbit-card");
+      ringGo(d);
+      if (inCard) ring.querySelector(".orbit-card.front .orbit-name").focus({ preventScroll: true });
+    });
+    // Swipe sideways to turn it. The click that ends a swipe is ignored.
+    const stage = ring.querySelector(".orbit-stage");
+    let x0 = null, swiped = false;
+    stage.addEventListener("pointerdown", (e) => { x0 = e.clientX; swiped = false; });
+    stage.addEventListener("pointerup", (e) => {
+      const dx = x0 == null ? 0 : e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) { swiped = true; ringGo(dx < 0 ? 1 : -1); setTimeout(() => { swiped = false; }, 50); }
+    });
+    stage.addEventListener("pointercancel", () => { x0 = null; });
+    stage.addEventListener("dragstart", (e) => e.preventDefault());
+    stage.addEventListener("click", (e) => {
+      const c = e.target.closest(".orbit-card");
+      if (!swiped && (!c || c.classList.contains("front"))) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!swiped) { ringAt = c.dataset.id; ringPlace(); }
+    }, true);
   }
   // Compare motion (after Watermelon UI's stepper and continuous-tabs): rows and bars ease in when the
   // line-up changes, scoreboard numbers count to their new value, and pointing at a column lights it.
@@ -1205,7 +1298,7 @@
       });
     }
     if (window.matchMedia && window.matchMedia("(hover: hover)").matches) $app.querySelectorAll(".cmp-wrap").forEach((wrap) => {
-      // Column spotlight: the cell's column index (1 to 3) goes on the wrapper; CSS tints that column.
+      // Column spotlight: the cell's column index (1 to 4) goes on the wrapper; CSS tints that column.
       wrap.addEventListener("mouseover", (e) => {
         const c = e.target.closest && e.target.closest("td, th");
         const i = c && c.parentElement && !c.classList.contains("rowh") ? c.cellIndex : 0;
@@ -1215,7 +1308,7 @@
     });
     cmpSig = sig; cmpPrev = now; cmpPrevW = nowW; cmpPop = null; cmpReveal = false;
   }
-  // Phones: once the program header scrolls away, a slim bar of the three names stays pinned under the top bar.
+  // Phones: once the program header scrolls away, a slim bar of the names stays pinned under the top bar.
   let cmpPinObs = null;
   function pinCompareNames() {
     if (cmpPinObs) { cmpPinObs.disconnect(); cmpPinObs = null; }
@@ -2752,6 +2845,16 @@
       const l = cmpList();
       if (l.indexOf(el.dataset.id) < 0) { if (l.length >= CMP_MAX) l.pop(); l.push(el.dataset.id); }
       save(); location.hash = "#/compare"; return;
+    }
+    if (act === "orbit-go") return ringGo(+el.dataset.d);
+    if (act === "orbit-cmp") {
+      const l = cmpList(), at = l.indexOf(el.dataset.id);
+      if (at >= 0) l.splice(at, 1); else if (l.length < CMP_MAX) l.push(el.dataset.id);
+      const y = window.scrollY;
+      save(); render(); window.scrollTo(0, y);
+      const b = $app.querySelector(".orbit-card.front [data-act=orbit-cmp]");
+      if (b) b.focus({ preventScroll: true });
+      return;
     }
     if (act === "cmp-star") {
       const k = el.dataset.k, l = (state.cmpStar = Array.isArray(state.cmpStar) ? state.cmpStar : []), at = l.indexOf(k);

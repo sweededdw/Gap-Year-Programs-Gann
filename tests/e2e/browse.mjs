@@ -78,7 +78,8 @@ ok('clicking card body opens details', await ev('location.hash')===hid);
 await cmd('Page.navigate',{url:B+'#/program/hevruta'}); await sleep(1500);
 ok('program page lists what you can do there, with how (Year Course: coding bootcamp)', /What you can do here/.test(await ev('document.querySelector("#sec-overview").textContent')));
 ok('detail page with a logo: the logo in the header, no photo banner', await ev('!document.querySelector(".detail-banner") && !!document.querySelector(".school-head .logo.has-logo-img img")'));
-await cmd('Page.navigate',{url:B+'#/program/lev-aryeh'}); await sleep(1500); // no logo found for Lev Aryeh: its photo still shows
+// No logo found for Lev Aryeh, so its photo shows. Its site can refuse the photo, so the layout is checked with one of ours.
+await ev('window.GYF_DATA.programs.find(p=>p.id==="lev-aryeh").photo="media/promo-poster.jpg"; location.hash="#/program/lev-aryeh"; true'); await sleep(1500);
 ok('detail page: photo banner + type label', !!(await ev('!!document.querySelector(".detail-banner")')) && /Yeshiva/.test(await ev('document.querySelector(".school-head .type-badge").textContent')));
 await sleep(1500);
 const ban = await ev(`(()=>{const b=document.querySelector(".detail-banner"); const i=b.querySelector("img[data-fallback]"); const r=b.getBoundingClientRect(); return {fit:getComputedStyle(i).objectFit, fill:!!b.querySelector("img.ph-fill"), loaded:i.complete && i.naturalWidth>0, ar:i.naturalWidth/i.naturalHeight, boxAr:r.width/r.height, h:r.height, maxH:parseFloat(getComputedStyle(b).maxHeight), shade:getComputedStyle(b,"::after").display}})()`);
